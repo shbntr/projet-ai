@@ -1,0 +1,267 @@
+PROJET AGENT IA
+===============
+
+Récapitulatif complet des travaux réalisés depuis le début.
+Date : 30 novembre 2026
+Dossier principal : /home/visiteur/workspace/projet-ai
+
+
+1. OBJECTIF GÉNÉRAL
+-------------------
+
+Créer et faire évoluer « Le Stagiaire du Garage Numérique », un jeu 2D jouable
+dans le navigateur, sans dépendance externe, où le joueur incarne un stagiaire
+pendant 7 jours : accueil des clients, réception et rangement des pièces,
+dialogues avec les habitants, puis réparations d'ordinateurs de plus en plus
+réalistes, avec les outils adaptés à chaque mission.
+
+
+2. FICHIERS DU PROJET
+---------------------
+
+- game.js     (2320 lignes) : moteur du jeu, monde, caméra, collisions, dialogues,
+              dons, stock, missions, réparations, modèles 2D SVG/canvas, audio WebAudio.
+- style.css   ( 651 lignes) : interface HUD, carnet, overlay de réparation, boîte à outils,
+              boîte à vis, vues rapprochées et styles des modèles SVG.
+- index.html  (  57 lignes) : page du jeu, HUD, carnet, canvas et overlay.
+- README.md   ( 178 lignes) : documentation des fonctionnalités, commandes, tests et sauvegarde.
+- AGENTS.md               : instructions initiales pour les agents IA (non modifiées).
+- hello.sh                : script Bash de démonstration (exécutable).
+- scraper.py              : script Python existant, conservé tel quel (titre, liens et texte d'une URL).
+- .gitignore              : exclut __pycache__/ et *.pyc.
+- tests/test-reparation.js     : harnais Node du parcours de réparation actuel.
+- tests/test-vis-historique.js : ancien harnais, conservé à titre historique (étape « tournevis » supprimée).
+- PROJET AGENT IA.txt          : le présent récapitulatif.
+
+
+3. CHRONOLOGIE DES TRAVAUX
+--------------------------
+
+3.1 Socle du jeu
+- Création d'un monde 2D de 1600 x 900 affiché sur un canvas 960 x 540 avec caméra
+  de suivi, mini-carte, animation et ambiance jour/nuit.
+- Boucle de 7 journées de 3 minutes chacune (09:00 -> 18:00), avec quotas quotidiens
+  progressifs : clients, pièces reçues/rangées et réparations.
+- HUD complet : jour, horloge, clients, pièces, réparations, score, réputation, record,
+  bouton audio.
+- Carnet avec commande active, stock de l'entreprise, pièces à ranger et aide.
+- Déplacement flèches/ZQSD, action E, dialogue Entrée et réponses 1-7, pause P.
+- Dialogues de clients et d'habitants, réputation, patience, café (+15 secondes une fois
+  par jour), réserve payante, fin de journée/fin de stage, record sauvegardé en localStorage.
+
+3.2 Monde, orthogonalité et décor
+- Correction orthographique des textes.
+- Collisions ajoutées sur les murs avec gestion de la porte, le mobilier du garage,
+  les 6 maisons, les arbres et les obstacles du quartier : le stagiaire glisse le long
+  des obstacles au lieu de les traverser.
+- Décorations variées dans le garage (comptoir, atelier, réserve, machine à café,
+  point de dons) et dans le quartier.
+
+3.3 Cycle des dons et du stock
+- Ajout du POINT_DONS : un habitant apporte la pièce demandée au garage.
+- Réception : la pièce passe en « à ranger » ; le rangement via la réserve la place
+  dans le stock de l'entreprise ; la réparation consomme le stock.
+- Les maisons ne remettent plus directement de pièces : tout passe par le don.
+- Patience du donateur : PATIENCE_DON_MS = 90000 ms. Un don non reçu est reprogrammé
+  plus tard avec -2 de réputation.
+- Score : +5 points par pièce rangée ; achat en réserve à 10 points (non compté
+  dans l'objectif).
+
+3.4 Première refonte de la réparation (réalisme)
+- Ouverture/fermeture du capot par clic sur le PC 2D.
+- Vis modélisées en SVG, retirées et rangées une par une dans une boîte à vis dédiée,
+  puis reprises une par une pour revissage.
+- Bombe à air pour nettoyer la poussière, ancienne pièce à retirer, nouvelle pièce
+  à prendre dans la boîte à outils puis à installer, bouton d'alimentation pour le test.
+- Délégation des clics via [data-action] pour que les clics sur les SVG imbriqués
+  déclenchent aussi les actions.
+- Mauvaise manipulation : -8 secondes, -15 points et -10 points de réputation.
+- Harnais de test dédié aux vis, mis à jour au fur et à mesure.
+
+3.5 Tournevis magnétique et modèles 2D réalistes
+- Le tournevis est magnétique PAR DÉFAUT : suppression de l'état tournevisAimante,
+  de l'action « aimanter », du bouton correspondant (svgAimant) et de tous les textes
+  qui parlaient d'aimantation. Les vis sont captées, tenues et rangées directement.
+- Modèles SVG et canvas affinés :
+  - Tournevis : manche, rainures, tige métallique, collerette magnétique, pointe plate.
+  - Ordinateurs : portable, tour, tablette, PC tout-en-un et netbook (écran, châssis,
+    clavier, pied, ports, bouton selon le type). Le boîtier affiche le bon type pour
+    la commande en cours.
+  - Pièces : RAM (PCB, puces, contacts dorés), SSD (puces, connecteur), ventilateur
+    (pales et cadre), alimentation (ventilateur, prise, câbles), carte graphique
+    (double ventilateur, connecteur PCIe, équerre), câbles (gainés et connecteur).
+
+3.6 Refonte complète du système de missions (dernière évolution)
+- Remplacement des 4 anciens types de missions (classique, diagnostic, mise à jour,
+  nettoyage) par 6 missions spécialisées, chacune avec symptôme, type de PC, outils
+  et liste d'étapes propres.
+- « Tout faire soi-même » : plus d'action unique, chaque geste est demandé et validé
+  séparément, avec uniquement les outils nécessaires affichés dans la boîte à outils.
+- Vue rapprochée du PC agrandie : overlay à 1120 px, boîtier à 560 x 360 px,
+  zones de nettoyage, zone de pâte thermique, symptôme affiché en haut de l'overlay.
+- etapesReparation(mission) utilise désormais directement la liste d'étapes de la
+  mission (avec une liste de secours si aucune n'est définie).
+- Ajout de OUTILS_INFO, libelleOutil(), iconeOutil() et outilsPourMission() : les
+  outils et leurs icônes sont générés selon la mission.
+- Étapes simples (diagnostic, sauvegarde, extinction, débranchement, bracelet ESD,
+  multimètre, rebranchement, vérification finale) validées par un bouton d'action
+  dédié ; ouverture = 4 vis puis capot ; fermeture = capot ; vissage = reprise des vis
+  dans la boîte puis revissage une par une ; nettoyage = bombe à air ou pinceau ;
+  pâte thermique = sélection puis application.
+
+
+4. ÉTAT ACTUEL DÉTAILLÉ
+-----------------------
+
+4.1 Constantes principales (game.js)
+- JOURS = 7
+- DUREE_JOUR_MS = 180000 (3 minutes par jour)
+- PATIENCE_CLIENT_MS = 60000
+- PATIENCE_DON_MS = 90000
+- BONUS_CAFE_MS = 15000
+- LARGEUR_MONDE = 1600, HAUTEUR_MONDE = 900, VITESSE_JOUEUR = 210
+- Types de pièces : RAM, SSD, Ventilateur, Alimentation, Carte graphique, Câbles
+- Types d'ordinateurs : portable, tour, tablette, PC tout-en-un, netbook
+
+4.2 Objectifs quotidiens
+Jour 1 : 1 client, 1 pièce, 1 réparation
+Jour 2 : 2 clients, 2 pièces, 2 réparations
+Jour 3 : 2 clients, 2 pièces, 2 réparations
+Jour 4 : 3 clients, 3 pièces, 3 réparations
+Jour 5 : 3 clients, 3 pièces, 3 réparations
+Jour 6 : 4 clients, 4 pièces, 4 réparations
+Jour 7 : 4 clients, 4 pièces, 4 réparations
+
+4.3 Les 6 missions
+1) Ajout / remplacement de RAM — tour
+   Symptôme : le PC rame, se fige et affiche des erreurs mémoire.
+   Outils : tournevis magnétique, tapis, bracelet, bombe à air, pâte thermique, RAM.
+   Étapes : diagnostic, sauvegarde, extinction, débranchement, bracelet, ouverture,
+   nettoyage, retrait, installation, fermeture, vissage, branchement, allumage, vérification.
+
+2) Remplacement du SSD — portable
+   Symptôme : le système est très lent et le disque signale des erreurs.
+   Outils : tournevis, tapis, bracelet, disque USB de sauvegarde, bombe à air, SSD.
+   Étapes : diagnostic, sauvegarde, extinction, débranchement, bracelet, ouverture,
+   retrait, installation, fermeture, vissage, branchement, allumage, vérification.
+
+3) Nettoyage / remplacement du ventilateur — PC tout-en-un
+   Symptôme : l'ordinateur chauffe, fait du bruit et s'éteint.
+   Outils : tournevis, tapis, bracelet, bombe à air, pinceau, pâte thermique, ventilateur.
+   Étapes : diagnostic, extinction, débranchement, bracelet, ouverture, nettoyage,
+   retrait, pâte thermique, installation, fermeture, vissage, branchement, allumage, vérification.
+
+4) Remplacement de l'alimentation — tour
+   Symptôme : le PC ne démarre plus du tout.
+   Outils : tournevis, tapis, bracelet, multimètre, alimentation.
+   Étapes : diagnostic, débranchement, bracelet, ouverture, test multimètre, retrait,
+   installation, fermeture, vissage, branchement, allumage, vérification.
+
+5) Remplacement de la carte graphique — tour
+   Symptôme : artefacts à l'écran, plantages en jeu ou pas d'affichage.
+   Outils : tournevis, tapis, bracelet, bombe à air, carte graphique.
+   Étapes : diagnostic, extinction, débranchement, bracelet, ouverture, nettoyage,
+   retrait, installation, fermeture, vissage, branchement, allumage, vérification.
+
+6) Remplacement / vérification des câbles — tour
+   Symptôme : coupures aléatoires, périphériques non détectés.
+   Outils : tournevis, tapis, bracelet, multimètre, câbles.
+   Étapes : diagnostic, débranchement, bracelet, ouverture, test multimètre, retrait,
+   installation, fermeture, vissage, branchement, allumage, vérification.
+
+4.4 Parcours de réparation-Type (vue rapprochée)
+- Lire le symptôme et confirmer le diagnostic.
+- Sauvegarder si demandé (disque USB), éteindre et débrancher.
+- Installer le tapis et le bracelet antistatiques.
+- Prendre le tournevis magnétique, retirer les 4 vis une par une dans la boîte à vis.
+- Cliquer sur le capot pour ouvrir ; nettoyer avec l'air/pinceau ; retirer l'ancienne pièce.
+- Appliquer la pâte thermique si l'étape est demandée ; installer la nouvelle pièce.
+- Refermer le capot ; reprendre chaque vis de la boîte et la revisser.
+- Rebrancher, appuyer sur le bouton d'alimentation, valider le test final.
+
+4.5 Technique
+- HTML/CSS/JavaScript vanilla, canvas 2D, aucune bibliothèque ni asset externe.
+- Audio synthétisé à la volée avec WebAudio.
+- Persistance locale : record, score/reputation via localStorage.
+- Gestion des clics déléguée aux éléments [data-action] (SVG compris).
+- Tests Node sans dépendance, avec un faux DOM et un faux localStorage.
+
+
+5. COMMANDES UTILES
+-------------------
+
+Lancer le jeu (serveur local) :
+  python3 -m http.server 8000 --bind 127.0.0.1 --directory /home/visiteur/workspace/projet-ai
+  Puis ouvrir http://127.0.0.1:8000
+
+Arrêter le serveur :
+  kill <PID>
+
+Vérifications :
+  node --check game.js
+  bash -n hello.sh
+  node tests/test-reparation.js
+
+Tests historiques :
+  node tests/test-vis-historique.js  (ancien flux, non utilisé)
+
+
+6. TESTS ET VALIDATION
+----------------------
+
+- node --check game.js : syntaxe OK.
+- bash -n hello.sh : syntaxe OK.
+- tests/test-reparation.js : OK, parcours complet d'une réparation réaliste avec
+  diagnostic, sauvegarde, sécurité ESD, 4 vis, capot, nettoyage, pâte thermique,
+  retrait/installation de la pièce, revissage, branchement, allumage, vérification
+  et appel au dessin 2D.
+- Ancien harnais de vis adapté au tournevis magnétique puis conservé sous le nom
+  tests/test-vis-historique.js (il ne correspond plus au flux actuel).
+- Serveur de jeu vérifié : http://127.0.0.1:8000 retourne HTTP 200 (PID 47399 au
+  moment de la rédaction ; dire « arrete » pour le couper).
+
+
+7. SAUVEGARDE
+-------------
+
+- Dépôt Git initialisé dans /home/visiteur/workspace/projet-ai :
+    757821d  Sauvegarde complète du jeu et des outils de test
+    0d06fca  Documenter les tests et la sauvegarde
+- Archive complète (fichiers + historique Git) :
+    /home/visiteur/workspace/sauvegardes/projet-ai-20261130-163413.tar.gz
+    SHA-256 : 48cac71c45a49940ef535f3ddaa81bb419ceb509276f8518a39331800c01dcc1
+- Restauration :
+    tar -xzf /home/visiteur/workspace/sauvegardes/projet-ai-20261130-163413.tar.gz -C /home/visiteur/workspace
+
+
+8. POINTS DE VIGILANCE
+----------------------
+
+- Le README contient encore un modèle générique (badges LICENSE/CHANGELOG, commandes
+  npm start / npm run dev, .env.example, API_KEY) qui ne correspondent pas au jeu
+  réel, lequel fonctionne sans dépendance ni configuration.
+- tests/test-vis-historique.js est obsolète : il cible l'ancienne étape « tournevis ».
+- Dans la mission RAM, la pâte thermique figure dans les outils mais pas dans la
+  liste d'étapes ; c'est la mission Ventilateur qui comprend l'étape « pâte ».
+- Aucun secret, clé API ou donnée sensible n'a été ajouté au projet.
+- AGENTS.md n'a pas été modifié.
+
+
+9. DEMANDES UTILISATEUR SUCCESSIVES (trace)
+-------------------------------------------
+
+- Développer le jeu et améliorer monde, dialogues, missions, graphismes, animation,
+  difficulté, audio et interface.
+- Corriger l'orthographe, ajouter les collisions et varier les décorations.
+- Rendre la réparation réaliste (tournevis, capot, nettoyage, pièce, vissage, test).
+- Faire apporter les pièces par les habitants au garage, puis les ranger dans le stock.
+- Retirer l'aimantation manuelle : tournevis magnétique par défaut et modèles 2D
+  plus réalistes (tournevis, PC, pièces).
+- Lancer le jeu, puis l'arrêter.
+- Recomencer le système de missions : tout faire soi-même, outils nécessaires à
+  chaque mission et vue agrandie du PC à réparer.
+- Relancer le jeu.
+- Sauvegarder tout le travail (Git + archive).
+- Créer le présent fichier texte intitulé PROJET AGENT IA.
+
+Fin du récapitulatif.
