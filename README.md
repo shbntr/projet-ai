@@ -1,7 +1,7 @@
 # Le Stagiaire du Garage Numérique
 
 > Jeu 2D en HTML/CSS/JavaScript pur : incarnez un stagiaire au Garage Numérique pendant
-> 7 jours. Monde explorable avec caméra, dialogues, missions variées et réparations algorithmiques.
+> 7 jours. Monde explorable avec caméra, dialogues, missions variées et réparations réalistes étape par étape.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
@@ -29,7 +29,7 @@ Expliquez ici le contexte et l'objectif du projet : quel problème il résout, p
 
 - Monde 2D de 1600×900 avec caméra, mini-carte, animation et ambiance jour/nuit
 - Système de dialogues avec réponses au clavier ou à la souris
-- 4 types de missions clients (classique, diagnostic, mise à jour, nettoyage) + interventions à domicile
+- 6 types de missions clients (RAM, SSD, ventilateur, alimentation, carte graphique, câbles) + interventions à domicile
 - Réparation réaliste : débrancher, saisir le tournevis magnétique, retirer les vis une par une
   dans une boîte dédiée, ouvrir le capot, nettoyer la poussière, retirer l'ancienne pièce,
   installer la nouvelle, reprendre les vis pour revisser et tester
@@ -110,12 +110,12 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
 - Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
   (mission bonus dès le jour 3). Les interventions rapportent 40 points.
-- À l'**atelier**, manipulez le PC 2D : saisissez le tournevis magnétique puis retirez les quatre vis
-  une par une ; elles restent dans la **boîte à vis**. Cliquez sur le capot, choisissez la bombe à air et
-  nettoyez la poussière, retirez l'ancienne pièce, prenez la nouvelle pièce dans la boîte à outils et
-  placez-la dans l'emplacement, refermez le capot, reprenez chaque vis de la boîte pour la revisser,
-  puis appuyez sur le bouton d'alimentation.
-  Les missions particulières ajoutent une sauvegarde, un test au multimètre ou la vérification du câble.
+- À l'**atelier**, manipulez le PC en vue rapprochée : suivez le symptôme et les étapes affichées,
+  en utilisant uniquement les outils fournis pour la mission (tournevis magnétique, tapis et bracelet
+  antistatiques, bombe à air, pinceau, pâte thermique, multimètre, disque USB de sauvegarde, pièce).
+  Retirez les quatre vis une par une dans la **boîte à vis**, ouvrez le capot, nettoyez, retirez
+  l'ancienne pièce, installez la nouvelle, refermez, reprenez les vis pour revisser, rebranchez,
+  allumez puis validez le test final.
   Une mauvaise manipulation coûte 8 secondes, 15 points et 10 points de réputation.
 - La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
   acheter une pièce contre 10 points (achat non compté dans l'objectif).
@@ -127,24 +127,37 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 
 ```text
 projet-ai/
-├── src/           # Code source principal
-├── tests/         # Tests unitaires et d'intégration
-├── docs/          # Documentation complémentaire
-├── .env.example   # Exemple de configuration
-├── index.html     # Page du jeu 2D
-├── style.css      # Styles du jeu
-├── game.js        # Logique du jeu (moteur, missions, journées)
-├── scraper.py     # Script de scraping d'une URL
-├── hello.sh       # Script Bash de démonstration
-├── AGENTS.md      # Instructions pour les agents IA
-└── README.md      # Ce fichier
+├── tests/                    # Harnais Node de vérification des réparations
+│   ├── test-reparation.js    # Parcours complet d'une réparation réaliste
+│   └── test-vis-historique.js# Ancien harnais (étape « tournevis », conservé à titre historique)
+├── index.html                # Page du jeu 2D et interface de réparation
+├── style.css                 # Styles du jeu et de l'overlay
+├── game.js                   # Logique du jeu (moteur, missions, modèles 2D)
+├── scraper.py                # Script de scraping d'une URL
+├── hello.sh                  # Script Bash de démonstration
+├── AGENTS.md                 # Instructions pour les agents IA
+└── README.md                 # Ce fichier
 ```
 
 ## Tests
 
+Aucune dépendance externe n'est requise :
+
 ```bash
-npm test
+node --check game.js
+node tests/test-reparation.js
+bash -n hello.sh
 ```
+
+Le harnais `tests/test-reparation.js` parcourt toutes les étapes d'une réparation
+(diagnostic, sauvegarde, sécurité, ouverture, nettoyage, pâte thermique, pièce,
+revissage, rebranchement, allumage et vérification) et vérifie le dessin 2D.
+`tests/test-vis-historique.js` conserve l'ancien parcours de test et n'est plus utilisé.
+
+## Sauvegarde
+
+Le projet est versionné avec Git. Une archive complète (fichiers et historique Git) est
+également conservée dans `/home/visiteur/workspace/sauvegardes/`.
 
 ## Contribution
 
