@@ -1,0 +1,165 @@
+# Le Stagiaire du Garage Numérique
+
+> Jeu 2D en HTML/CSS/JavaScript pur : incarnez un stagiaire au Garage Numérique pendant
+> 7 jours. Monde explorable avec caméra, dialogues, missions variées et réparations algorithmiques.
+
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
+
+## Sommaire
+
+- [À propos](#à-propos)
+- [Fonctionnalités](#fonctionnalités)
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Utilisation](#utilisation)
+- [Le jeu](#le-jeu)
+- [Structure du projet](#structure-du-projet)
+- [Tests](#tests)
+- [Contribution](#contribution)
+- [Licence](#licence)
+- [Auteurs](#auteurs)
+
+## À propos
+
+Expliquez ici le contexte et l'objectif du projet : quel problème il résout, pour qui, et quels sont les choix techniques principaux.
+
+## Fonctionnalités
+
+- Monde 2D de 1600×900 avec caméra, mini-carte, animation et ambiance jour/nuit
+- Système de dialogues avec réponses au clavier ou à la souris
+- 4 types de missions clients (classique, diagnostic, mise à jour, nettoyage) + interventions à domicile
+- Réparation réaliste : débrancher, saisir le tournevis magnétique, retirer les vis une par une
+  dans une boîte dédiée, ouvrir le capot, nettoyer la poussière, retirer l'ancienne pièce,
+  installer la nouvelle, reprendre les vis pour revisser et tester
+- Outils, pièces et ordinateurs modélisés en 2D (SVG dans l'interface, formes dessinées sur le canvas)
+- Dons apportés par les habitants au garage, réception par le stagiaire puis rangement dans le stock de l'entreprise
+- Collisions avec le mobilier, les maisons et les arbres ; décorations variées dans le garage et le quartier
+- Score, réputation, patience des clients et des donateurs, réserve payante, café, pause et record local
+- Audio synthétisé avec WebAudio, sans fichier externe
+- Script `scraper.py` pour extraire titre, liens et texte d'une URL
+
+## Prérequis
+
+- [Node.js](https://nodejs.org/) >= 18 (ou tout autre runtime pertinent)
+- [Git](https://git-scm.com/)
+- Un navigateur moderne (Chrome, Firefox, Edge…)
+- Python 3 (facultatif, pour servir les fichiers localement)
+
+## Installation
+
+```bash
+# Cloner le dépôt
+git clone https://github.com/<utilisateur>/<projet>.git
+
+# Se placer dans le dossier
+cd <projet>
+
+# Installer les dépendances
+npm install
+```
+
+## Configuration
+
+Créez un fichier `.env` à la racine du projet à partir du modèle fourni :
+
+```bash
+cp .env.example .env
+```
+
+Puis renseignez les variables nécessaires :
+
+| Variable        | Description                 | Valeur par défaut |
+| --------------- | --------------------------- | ----------------- |
+| `PORT`          | Port d'écoute du serveur    | `3000`            |
+| `API_KEY`       | Clé d'accès à l'API externe | —                 |
+
+## Utilisation
+
+```bash
+# Démarrer l'application
+npm start
+
+# Mode développement (rechargement automatique)
+npm run dev
+
+# Scraper une URL (titre, liens et extrait de texte, sans dépendance)
+python3 scraper.py https://exemple.com
+
+# Lancer le jeu : ouvrir index.html, ou servir le dossier puis aller sur http://localhost:8000
+python3 -m http.server 8000
+```
+
+Description courte de la commande principale et de ce qu'il faut faire ensuite (ex. : ouvrir `http://localhost:3000`).
+
+## Le jeu
+
+Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000`).
+
+- **Déplacement** : flèches ou `ZQSD` · **Action** : `E` · **Dialogue** : `Entrée`, réponses `1`–`7`
+  · **Pause** : `P` · **Commande active** : clic dans le carnet.
+- Le garage contient un comptoir, un point de dons, un atelier, une réserve et une machine à café. La porte
+  mène à un quartier avec six habitants ; la caméra suit le stagiaire et une mini-carte aide à s'orienter.
+  Le mobilier, les maisons et les arbres sont solides : le stagiaire glisse le long des obstacles.
+- Chaque journée dure 3 minutes (09:00 → 18:00) avec un quota de clients, pièces reçues et rangées,
+  et réparations. Les clients et les donateurs ont une barre de patience : s'ils partent, la réputation baisse.
+- Au **comptoir**, le dialogue révèle le type de mission (réparation classique, diagnostic express,
+  mise à jour du firmware ou nettoyage) et la pièce requise. Accepter rapporte des points.
+- Au **point de dons**, un habitant vient vous confier la pièce dont vous avez besoin : recevez-la
+  (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
+- Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
+  (mission bonus dès le jour 3). Les interventions rapportent 40 points.
+- À l'**atelier**, manipulez le PC 2D : saisissez le tournevis magnétique puis retirez les quatre vis
+  une par une ; elles restent dans la **boîte à vis**. Cliquez sur le capot, choisissez la bombe à air et
+  nettoyez la poussière, retirez l'ancienne pièce, prenez la nouvelle pièce dans la boîte à outils et
+  placez-la dans l'emplacement, refermez le capot, reprenez chaque vis de la boîte pour la revisser,
+  puis appuyez sur le bouton d'alimentation.
+  Les missions particulières ajoutent une sauvegarde, un test au multimètre ou la vérification du câble.
+  Une mauvaise manipulation coûte 8 secondes, 15 points et 10 points de réputation.
+- La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
+  acheter une pièce contre 10 points (achat non compté dans l'objectif).
+- Le **café** rend 15 secondes une fois par jour. Le score final, la réputation et le record sont sauvegardés localement.
+- Remplissez les objectifs avant 18:00 pour passer au jour suivant ; un échec permet de rejouer la journée.
+- Au bout du jour 7, le stage est terminé.
+
+## Structure du projet
+
+```text
+projet-ai/
+├── src/           # Code source principal
+├── tests/         # Tests unitaires et d'intégration
+├── docs/          # Documentation complémentaire
+├── .env.example   # Exemple de configuration
+├── index.html     # Page du jeu 2D
+├── style.css      # Styles du jeu
+├── game.js        # Logique du jeu (moteur, missions, journées)
+├── scraper.py     # Script de scraping d'une URL
+├── hello.sh       # Script Bash de démonstration
+├── AGENTS.md      # Instructions pour les agents IA
+└── README.md      # Ce fichier
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+## Contribution
+
+Les contributions sont les bienvenues !
+
+1. Forkez le projet
+2. Créez une branche (`git checkout -b feature/ma-fonctionnalite`)
+3. Committez vos changements (`git commit -m "Ajout d'une fonctionnalité"`)
+4. Poussez la branche (`git push origin feature/ma-fonctionnalite`)
+5. Ouvrez une pull request
+
+## Licence
+
+Ce projet est distribué sous licence [MIT](LICENSE).
+
+## Auteurs
+
+- [Votre nom](https://github.com/votre-profil) — rôle principal

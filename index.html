@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le Stagiaire du Garage Numérique</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>🛠️ Le Stagiaire du Garage Numérique</h1>
+
+    <div id="hud">
+      <span>Jour <strong id="jour">1</strong>/7</span>
+      <span>⏱️ <strong id="horloge">09:00</strong></span>
+      <span>Clients <strong id="cClients">0/1</strong></span>
+      <span>Pièces rangées <strong id="cPieces">0/1</strong></span>
+      <span>Réparations <strong id="cReparations">0/1</strong></span>
+      <span>Score <strong id="score">0</strong></span>
+      <span>Réputation <strong id="reputation">70%</strong></span>
+      <span>Record <strong id="record">0</strong></span>
+      <button id="audio" type="button" aria-label="Activer ou couper le son">🔊</button>
+    </div>
+
+    <div id="layout">
+      <canvas id="monde" width="960" height="540" aria-label="Monde du jeu en 2D"></canvas>
+
+      <aside id="carnet">
+        <h2>Carnet de bord</h2>
+        <div id="objectifs"></div>
+
+        <h3>Commandes en attente</h3>
+        <ul id="commandes-list"></ul>
+
+        <h3>Missions bonus</h3>
+        <div id="bonus"></div>
+
+        <h3>Stock de l'entreprise et dons à ranger</h3>
+        <div id="inventaire"></div>
+
+        <p id="conseil"></p>
+        <p id="statut"></p>
+      </aside>
+    </div>
+
+    <p id="commandes-aide">
+      Déplacement : <kbd>flèches</kbd> ou <kbd>ZQSD</kbd> · Action/dialogue : <kbd>E</kbd> ·
+      Continuer : <kbd>Entrée</kbd> · Réponses : <kbd>1</kbd>–<kbd>7</kbd> ·
+      Pause : <kbd>P</kbd> · Les habitants apportent les pièces au garage : recevez-les, rangez-les, puis réparez.
+    </p>
+
+    <div id="overlay" class="overlay cache"></div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
