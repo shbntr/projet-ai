@@ -112,14 +112,18 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
 - Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
   (mission bonus dès le jour 3). Les interventions rapportent 40 points.
-- À l'**atelier**, manipulez le PC en vue rapprochée : suivez le symptôme et les étapes affichées,
-  en prenant un **vrai outil** dans la boîte à outils puis en cliquant sur la zone du PC qui va avec
-  (loupe, clé USB, bouton d'arrêt, câble d'alimentation, bracelet de mise à la terre, multimètre,
-  écran de test, tournevis magnétique, bombe à air, pinceau, pince à épiler, pâte thermique, pièce).
-  Les vis sont retirées et revissées une par une dans la **boîte à vis** ; le capot s'ouvre et se
-  referme après dévissage ; l'ancienne pièce est retirée à la pince avant installation de la neuve.
-  Chaque mission utilise son propre modèle de PC, avec un boîtier et des emplacements de vis reconnaissables.
-  Une mauvaise manipulation coûte 8 secondes, 15 points et 10 points de réputation.
+- À l'**atelier**, la réparation est **libre** : une boîte à outils complète est toujours ouverte,
+  avec 16 objets répartis en 5 compartiments (4 tournevis PH1/PH2/plat/Torx, pince à épiler,
+  pinceau, bombe à air, pâte thermique, tapis et bracelet antistatiques, câble secteur, multimètre,
+  clé USB, loupe, écran de test, pièce neuve). Prenez un outil puis cliquez sur la pièce ou la zone
+  du PC à traiter : le bouton d'arrêt, la prise secteur, le plan de travail, le point de terre, le
+  port USB, le point de test ou l'écran de contrôle. Aucun ordre n'est imposé, mais ouvrir un PC
+  allumé ou sans protection est sanctionné. Le capot ne s'ouvre qu'après retrait des 4 vis ; le
+  boîtier ouvert montre **toutes les pièces du modèle** (carte mère, CPU, RAM, stockage, carte
+  graphique, alimentation, ventilateur, câbles, écran, batterie selon le châssis). À la loupe,
+  repérez la pièce défectueuse, retirez-la avec l'outil adapté, installez la pièce neuve, nettoyez
+  les zones poussiéreuses, puis refermez et rebranchez avant le test final. Une mauvaise
+  manipulation coûte 8 secondes, 15 points et 10 points de réputation.
 - La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
   acheter une pièce contre 10 points (achat non compté dans l'objectif).
 - Le **café** rend 15 secondes une fois par jour. Le score final, la réputation et le record sont sauvegardés localement.
@@ -149,13 +153,13 @@ Aucune dépendance externe n'est requise :
 ```bash
 node --check game.js
 node tests/test-reparation.js
-bash -n hello.sh
 ```
 
 Le harnais `tests/test-reparation.js` vérifie que les six modèles de PC produisent
-des SVG distincts, puis parcourt toutes les étapes d'une réparation avec les outils
-réels (loupe, clé USB, câble, bracelet, multimètre, pince, tournevis, air, pâte,
-pièce, écran de test) et contrôle le dessin 2D.
+des SVG distincts, que les quatre tournevis ont des formes différentes, puis parcourt
+une réparation **libre** avec les vrais outils (loupe, clé USB, câble secteur, bracelet,
+tapis, multimètre, pince, tournevis, bombe à air, pièce neuve, écran de test), y compris
+le refus du test final tant que la liste de contrôle est incomplète.
 `tests/test-vis-historique.js` conserve l'ancien parcours de test et n'est plus utilisé.
 
 ## Sauvegarde

@@ -68,8 +68,6 @@ const MISSIONS = [
     ordinateur: "tour de bureau",
     modele: "tour-bureau",
     symptome: "Le PC rame, se fige et affiche des erreurs mémoire.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pate", "pince", "piece"],
-    etapes: ["diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "ssd",
@@ -78,8 +76,6 @@ const MISSIONS = [
     ordinateur: "portable professionnel",
     modele: "portable-pro",
     symptome: "Le système est très lent et le disque signale des erreurs.",
-    outils: ["tournevis", "tapis", "bracelet", "sauvegarde_usb", "air", "pince", "piece"],
-    etapes: ["diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet", "ouvrir", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "ventilateur",
@@ -88,8 +84,6 @@ const MISSIONS = [
     ordinateur: "PC tout-en-un",
     modele: "aio-famille",
     symptome: "L'ordinateur chauffe, fait du bruit et s'éteint.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pinceau", "pate", "pince", "piece"],
-    etapes: ["diagnostic", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "pate", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "alimentation",
@@ -98,8 +92,6 @@ const MISSIONS = [
     ordinateur: "tour gamer",
     modele: "tour-gamer",
     symptome: "Le PC ne démarre plus du tout.",
-    outils: ["tournevis", "tapis", "bracelet", "multimetre", "pince", "piece"],
-    etapes: ["diagnostic", "debrancher", "bracelet", "ouvrir", "multimetre", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "gpu",
@@ -108,8 +100,6 @@ const MISSIONS = [
     ordinateur: "station de travail",
     modele: "station-travail",
     symptome: "Artefacts à l'écran, plantages en jeu ou pas d'affichage.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pince", "piece"],
-    etapes: ["diagnostic", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "cables",
@@ -118,8 +108,6 @@ const MISSIONS = [
     ordinateur: "mini-PC",
     modele: "mini-pc",
     symptome: "Coupures aléatoires, périphériques non détectés.",
-    outils: ["tournevis", "tapis", "bracelet", "multimetre", "pince", "piece"],
-    etapes: ["diagnostic", "debrancher", "bracelet", "ouvrir", "multimetre", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
 ];
 
@@ -150,56 +138,115 @@ const OBSTACLES = [
   ...ARBRES.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 62 })),
 ];
 
-// Tous les choix sont de vrais outils : chacun possède un modèle 2D et doit être
-// sélectionné puis appliqué sur une zone précise du PC.
+// Vraie boîte à outils : chaque outil est un modèle 2D distinct, rangé par
+// compartiment. Le joueur prend un outil, puis agit librement sur le PC.
 const OUTILS_INFO = {
-  tournevis: { label: "Tournevis magnétique", action: "outil" },
-  tapis: { label: "Tapis antistatique", action: "outil" },
-  bracelet: { label: "Bracelet antistatique", action: "outil", cible: "bracelet" },
-  air: { label: "Bombe à air", action: "outil" },
-  pinceau: { label: "Pinceau antistatique", action: "outil" },
-  pince: { label: "Pince à épiler", action: "outil" },
-  pate: { label: "Pâte thermique", action: "outil" },
-  multimetre: { label: "Multimètre", action: "outil", cible: "multimetre" },
-  sauvegarde_usb: { label: "Clé USB de sauvegarde", action: "outil" },
-  sauvegarde: { label: "Clé USB de sauvegarde", action: "outil", cible: "sauvegarde" },
-  diagnostic: { label: "Loupe de diagnostic", action: "outil", cible: "diagnostic" },
-  eteindre: { label: "Bouton d'arrêt", action: "outil", cible: "eteindre" },
-  debrancher: { label: "Câble d'alimentation", action: "outil", cible: "debrancher" },
-  brancher: { label: "Câble d'alimentation", action: "outil", cible: "brancher" },
-  verifier: { label: "Écran de test", action: "outil", cible: "verifier" },
-  piece: { label: "Pièce de remplacement", action: "outil" },
+  "tournevis-ph1": { label: "Tournevis Philips PH1", categorie: "Tournevis" },
+  "tournevis-ph2": { label: "Tournevis Philips PH2", categorie: "Tournevis" },
+  "tournevis-plat": { label: "Tournevis plat 3 mm", categorie: "Tournevis" },
+  "tournevis-torx": { label: "Tournevis Torx T10", categorie: "Tournevis" },
+  pince: { label: "Pince à épiler", categorie: "Précision et nettoyage" },
+  pinceau: { label: "Pinceau antistatique", categorie: "Précision et nettoyage" },
+  air: { label: "Bombe à air", categorie: "Précision et nettoyage" },
+  pate: { label: "Pâte thermique", categorie: "Précision et nettoyage" },
+  tapis: { label: "Tapis antistatique", categorie: "Sécurité" },
+  bracelet: { label: "Bracelet antistatique", categorie: "Sécurité" },
+  cable: { label: "Câble d'alimentation", categorie: "Sécurité" },
+  multimetre: { label: "Multimètre", categorie: "Mesure et test" },
+  sauvegarde_usb: { label: "Clé USB", categorie: "Mesure et test" },
+  diagnostic: { label: "Loupe d'inspection", categorie: "Mesure et test" },
+  verifier: { label: "Écran de test", categorie: "Mesure et test" },
+  piece: { label: "Pièce de remplacement", categorie: "Pièces" },
 };
 
-const INSTRUCTIONS_REPARATION = {
-  diagnostic: "Inspectez les symptômes et confirmez le diagnostic du client.",
-  sauvegarde: "Sauvegardez les données du client sur le disque USB externe.",
-  eteindre: "Éteignez proprement l'ordinateur avant toute intervention.",
-  debrancher: "Débranchez le câble d'alimentation et les périphériques.",
-  bracelet: "Branchez le bracelet antistatique à votre poignet.",
-  ouvrir: "Retirez les vis puis ouvrez le panneau / capot.",
-  nettoyer: "Dépoussiérez la zone avec la bombe à air et le pinceau.",
-  multimetre: "Testez la tension / continuité avec le multimètre.",
-  pate: "Appliquez une fine couche de pâte thermique.",
-  retirer: "Retirez délicatement l'ancienne pièce défectueuse.",
-  installer: "Installez la nouvelle pièce en respectant le sens et les clips.",
-  fermer: "Refermez le panneau / capot.",
-  visser: "Revissez toutes les vis dans la boîte dédiée.",
-  brancher: "Rebranchez l'alimentation et les câbles.",
-  allumer: "Appuyez sur le bouton d'alimentation pour démarrer.",
-  verifier: "Vérifiez que le PC fonctionne correctement et validez le test.",
+const OUTILS_PAR_CATEGORIE = {
+  Tournevis: ["tournevis-ph1", "tournevis-ph2", "tournevis-plat", "tournevis-torx"],
+  "Précision et nettoyage": ["pince", "pinceau", "air", "pate"],
+  Sécurité: ["tapis", "bracelet", "cable"],
+  "Mesure et test": ["multimetre", "sauvegarde_usb", "diagnostic", "verifier"],
+  Pièces: ["piece"],
 };
 
-// Zones du PC sur lesquelles appliquer l'outil sélectionné.
-const CIBLES_REPARATION = {
-  diagnostic: { label: "Inspecter le châssis", icone: "loupe" },
-  sauvegarde: { label: "Port USB", icone: "sauvegarde_usb" },
-  eteindre: { label: "Bouton marche / arrêt", icone: "interrupteur" },
-  debrancher: { label: "Prise d'alimentation", icone: "debrancher" },
-  bracelet: { label: "Point de mise à la terre", icone: "bracelet" },
-  multimetre: { label: "Point de test de la carte", icone: "multimetre" },
-  brancher: { label: "Prise d'alimentation", icone: "brancher" },
-  verifier: { label: "Écran de contrôle", icone: "verifier" },
+// Toutes les pièces présentes dans un PC, selon sa famille. La pièce en panne
+// est mise en évidence dans le boîtier ouvert.
+const COMPOSANTS_PAR_FAMILLE = {
+  tour: ["Carte mère", "CPU", "RAM", "SSD", "Carte graphique", "Alimentation", "Ventilateur", "Câbles"],
+  portable: ["Carte mère", "CPU", "RAM", "SSD", "Batterie", "Ventilateur", "Écran", "Câbles"],
+  aio: ["Carte mère", "CPU", "RAM", "SSD", "Alimentation", "Ventilateur", "Écran", "Câbles"],
+  mini: ["Carte mère", "CPU", "RAM", "SSD", "Alimentation", "Ventilateur", "Câbles"],
+};
+
+// Liste de contrôle indicative : l'ordre des gestes est libre, seules les
+// précautions électriques et la fermeture du boîtier sont vérifiées.
+function objectifsReparation(mission) {
+  const liste = [
+    { id: "diagnostic", label: "Trouver la pièce en panne avec la loupe" },
+    { id: "securite", label: "Éteindre le PC et retirer le câble secteur" },
+    { id: "esd", label: "Poser le tapis et attacher le bracelet à la terre" },
+    { id: "ouvrir", label: "Retirer les 4 vis et ouvrir le boîtier" },
+    { id: "nettoyer", label: "Dépoussiérer les 3 zones intérieures" },
+  ];
+  if (mission?.piece === "SSD") liste.push({ id: "sauvegarde", label: "Sauvegarder les données sur clé USB" });
+  if (mission?.piece === "Ventilateur") liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
+  if (["Alimentation", "Câbles"].includes(mission?.piece)) liste.push({ id: "multimetre", label: "Mesurer la tension au multimètre" });
+  liste.push(
+    { id: "remplacer", label: `Retirer l'ancienne pièce et installer ${mission?.piece || "la neuve"}` },
+    { id: "fermer", label: "Refermer le boîtier et remettre les 4 vis" },
+    { id: "brancher", label: "Rebrancher le câble secteur" },
+    { id: "tester", label: "Allumer et lancer le test final" }
+  );
+  return liste;
+}
+
+function objectifFait(r, id) {
+  switch (id) {
+    case "diagnostic": return r.diagnosticFait;
+    case "securite": return r.arretFait && r.debranchementFait;
+    case "esd": return r.tapisFait && r.esdFait;
+    case "ouvrir": return r.ouvertureFaite;
+    case "nettoyer": return r.poussiere <= 0;
+    case "sauvegarde": return r.sauvegardeFaite;
+    case "pate": return r.pateAppliquee;
+    case "multimetre": return r.mesureFaite;
+    case "remplacer": return r.ancienneRetiree && r.pieceInstallee;
+    case "fermer": return r.fermetureFaite;
+    case "brancher": return r.rebranchementFait;
+    case "tester": return r.verifFaite;
+    default: return false;
+  }
+}
+
+function objectifsManquants(r) {
+  return r.objectifs.filter((o) => o.id !== "tester" && !objectifFait(r, o.id)).map((o) => o.label);
+}
+
+function composantsPourModele(modele, piece) {
+  const famille = MODELLES_PC[modele]?.famille || "tour";
+  const noms = [...(COMPOSANTS_PAR_FAMILLE[famille] || COMPOSANTS_PAR_FAMILLE.tour)];
+  if (!noms.includes(piece)) noms.push(piece);
+  return noms.map((nom) => ({ nom, etat: nom === piece ? "defectueux" : "ok" }));
+}
+
+function estTournevis(cle) {
+  return typeof cle === "string" && cle.startsWith("tournevis");
+}
+
+function outilPourPiece(piece) {
+  if (piece === "RAM" || piece === "Câbles") return "pince";
+  if (piece === "SSD") return "tournevis-ph1";
+  if (piece === "Alimentation" || piece === "Carte graphique" || piece === "Ventilateur") return "tournevis-ph2";
+  return "pince";
+}
+
+// Gestes possibles sur le poste, utilisables dans n'importe quel ordre.
+const GESTES_REPARATION = {
+  power: { label: "Bouton marche / arrêt", outil: null, icone: "interrupteur" },
+  cable: { label: "Prise secteur", outil: "cable", icone: "cable" },
+  tapis: { label: "Plan de travail antistatique", outil: "tapis", icone: "tapis" },
+  esd: { label: "Point de mise à la terre", outil: "bracelet", icone: "bracelet" },
+  sauvegarde: { label: "Port USB", outil: "sauvegarde_usb", icone: "sauvegarde_usb" },
+  mesure: { label: "Point de test de la carte", outil: "multimetre", icone: "multimetre" },
+  test: { label: "Écran de contrôle — test final", outil: "verifier", icone: "verifier" },
 };
 
 const touches = new Set();
@@ -241,26 +288,46 @@ function modele2d(formes, classe = "") {
   return `<svg class="modele-2d ${classe}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${formes}</svg>`;
 }
 
+// Quatre vrais tournevis : manche, tige et embout diffèrent (PH1, PH2, plat, Torx).
+function formeTournevis(cle, manche, clair, pointe) {
+  const id = cle.replace(/[^a-z0-9-]/g, "");
+  return `
+    <defs>
+      <linearGradient id="${id}-manche" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${clair}"/><stop offset="1" stop-color="${manche}"/>
+      </linearGradient>
+      <linearGradient id="${id}-tige" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#eef3f8"/><stop offset="0.5" stop-color="#aebdcb"/><stop offset="1" stop-color="#7f93a6"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="18" width="20" height="12" rx="6" fill="url(#${id}-manche)" stroke="${manche}"/>
+    <rect x="4" y="20" width="16" height="2" rx="1" fill="rgba(255,255,255,0.3)"/>
+    <path d="M7 18v12M11 18v12M15 18v12" stroke="${manche}" stroke-width="1.2" opacity="0.45"/>
+    <rect x="20" y="20" width="18" height="8" rx="2" fill="url(#${id}-tige)"/>
+    <rect x="21" y="22" width="16" height="1.5" fill="rgba(255,255,255,0.35)"/>
+    <rect x="36" y="21.5" width="4" height="5" rx="1" fill="#7ee787" opacity="0.9"/>
+    ${pointe}
+  `;
+}
+
+const POINTES_TOURNEVIS = {
+  ph1: `<path d="M39 20h6v8h-6z" fill="#dfe8f1" stroke="#8d9bab" stroke-width="0.8"/>
+        <path d="M41.5 22h1.5v4h-1.5zM40 23.6h4v1.2h-4z" fill="#6f8296"/>`,
+  ph2: `<path d="M40 19 L47 23 L47 25 L40 29 Z" fill="#dfe8f1" stroke="#8d9bab" stroke-width="0.8"/>
+        <path d="M43 21.5 L46 23.5 L46 24.5 L43 26.5 Z" fill="#6f8296"/>`,
+  plat: `<path d="M38 19h9v10h-9z" fill="#dfe8f1" stroke="#8d9bab" stroke-width="0.8"/>
+         <path d="M38 22h9M38 26h9" stroke="#8d9bab" stroke-width="0.8"/>`,
+  torx: `<polygon points="41,19 44,19 44,21 47,21 47,24 44,24 44,27 41,27 41,24 38,24 38,21 41,21"
+           fill="#dfe8f1" stroke="#8d9bab" stroke-width="0.8"/>`,
+};
+
 function svgOutil(cle) {
   const formes = {
-    tournevis: `
-      <defs>
-        <linearGradient id="m-tige" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#eef3f8"/><stop offset="0.5" stop-color="#aebdcb"/><stop offset="1" stop-color="#7f93a6"/>
-        </linearGradient>
-        <linearGradient id="m-manche" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ff7b66"/><stop offset="1" stop-color="#c94b3a"/>
-        </linearGradient>
-      </defs>
-      <rect x="2" y="18" width="20" height="12" rx="6" fill="url(#m-manche)"/>
-      <rect x="4" y="20" width="16" height="2" rx="1" fill="rgba(255,255,255,0.25)"/>
-      <path d="M7 18v12M11 18v12M15 18v12" stroke="#8f3227" stroke-width="1.2" opacity="0.45"/>
-      <rect x="20" y="20" width="18" height="8" rx="2" fill="url(#m-tige)"/>
-      <rect x="21" y="22" width="16" height="1.5" fill="rgba(255,255,255,0.35)"/>
-      <rect x="36" y="21.5" width="4" height="5" rx="1" fill="#7ee787" opacity="0.9"/>
-      <path d="M40 19 L47 23 L47 25 L40 29 Z" fill="#dfe8f1" stroke="#8d9bab" stroke-width="0.8"/>
-      <path d="M43 21.5 L46 23.5 L46 24.5 L43 26.5 Z" fill="#6f8296"/>
-    `,
+    "tournevis-ph1": formeTournevis("tournevis-ph1", "#c94b3a", "#ff7b66", POINTES_TOURNEVIS.ph1),
+    "tournevis-ph2": formeTournevis("tournevis-ph2", "#2f6ea5", "#4aa3df", POINTES_TOURNEVIS.ph2),
+    "tournevis-plat": formeTournevis("tournevis-plat", "#8a5a2b", "#d59a5c", POINTES_TOURNEVIS.plat),
+    "tournevis-torx": formeTournevis("tournevis-torx", "#a8891f", "#ffd166", POINTES_TOURNEVIS.torx),
+    tournevis: formeTournevis("tournevis", "#c94b3a", "#ff7b66", POINTES_TOURNEVIS.ph2),
     air: `
       <rect x="12" y="14" width="24" height="28" rx="4" fill="#4aa3df"/>
       <rect x="12" y="14" width="24" height="6" fill="#7ee787"/>
@@ -371,6 +438,8 @@ function svgOutil(cle) {
       <rect x="14" y="40" width="20" height="3" rx="1.5" fill="#aebdcb"/>
     `,
   };
+  formes.cable = formes.brancher;
+  formes.diagnostic = formes.loupe;
   const svg = modele2d(formes[cle] || formes.tournevis, "outil-modele");
   return svg.replace("<svg ", `<svg data-modele="${cle}" `);
 }
@@ -439,8 +508,38 @@ function svgPiece(type) {
       <rect x="39" y="6" width="7" height="8" rx="1.5" fill="#dfe8f1" stroke="#8d9bab"/>
       <rect x="40.5" y="3.5" width="1.5" height="3" fill="#8d9bab"/><rect x="43.5" y="3.5" width="1.5" height="3" fill="#8d9bab"/>
     `,
+    "Carte mère": `
+      <rect x="3" y="5" width="42" height="38" rx="2" fill="#1f6b52" stroke="#0f3d33" stroke-width="1"/>
+      <rect x="7" y="9" width="14" height="14" rx="1" fill="#263744" stroke="#8d9bab"/>
+      <path d="M9 12h10M9 16h10M9 20h10" stroke="#5c6773" stroke-width="1"/>
+      <rect x="25" y="9" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
+      <rect x="25" y="17" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
+      <rect x="25" y="25" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
+      <circle cx="12" cy="32" r="4" fill="#263744" stroke="#ffd166"/>
+      <path d="M8 39h32M12 36v6M20 36v6M28 36v6M36 36v6" stroke="#d4af37" stroke-width="1.4"/>
+    `,
+    CPU: `
+      <rect x="8" y="8" width="32" height="32" rx="3" fill="#b8c7d9" stroke="#7f93a6" stroke-width="1.5"/>
+      <rect x="13" y="13" width="22" height="22" rx="2" fill="#dfe8f1" stroke="#8d9bab"/>
+      <text x="17" y="28" font-size="7" fill="#34495e" font-family="sans-serif">CPU</text>
+      <g fill="#d4af37">${Array.from({ length: 8 }, (_, i) => `<rect x="${12 + i * 3}" y="40" width="1.6" height="4"/><rect x="${12 + i * 3}" y="4" width="1.6" height="4"/>`).join("")}</g>
+    `,
+    Batterie: `
+      <rect x="5" y="11" width="38" height="26" rx="3" fill="#2f3e50" stroke="#8d9bab" stroke-width="1.5"/>
+      <rect x="8" y="14" width="24" height="20" rx="2" fill="#263744"/>
+      <text x="12" y="27" font-size="6" fill="#ffd166" font-family="sans-serif">LI-ION</text>
+      <rect x="35" y="18" width="5" height="12" rx="1" fill="#c9d3df"/>
+      <path d="M14 18h12M14 22h12M14 26h8" stroke="#4aa3df" stroke-width="1.5"/>
+    `,
+    Écran: `
+      <rect x="4" y="6" width="40" height="30" rx="2" fill="#263744" stroke="#8d9bab" stroke-width="1.5"/>
+      <rect x="7" y="9" width="34" height="24" rx="1" fill="#4f9ed6"/>
+      <path d="M10 30l8-10 7 7 5-6 8 9z" fill="#2f6ea5" opacity="0.75"/>
+      <rect x="21" y="36" width="6" height="5" fill="#8d9bab"/>
+      <rect x="14" y="41" width="20" height="3" rx="1.5" fill="#c9d3df"/>
+    `,
   };
-  return modele2d(formes[type] || formes.RAM, "piece-modele");
+  return modele2d(formes[type] || formes["Carte mère"], "piece-modele");
 }
 
 // Modèles spécifiques aux missions : chaque boîtier a sa silhouette, ses grilles
@@ -1344,80 +1443,61 @@ function parlerCafe() {
 
 /* ---------- Réparations et missions ---------- */
 
-function etapesReparation(mission) {
-  if (mission && Array.isArray(mission.etapes) && mission.etapes.length) {
-    return [...mission.etapes];
-  }
-  return ["diagnostic", "debrancher", "ouvrir", "retirer", "installer", "fermer", "allumer", "verifier"];
-}
-
 function libelleOutil(cle, commande) {
-  if (cle === "piece") return commande ? commande.piece : "Pièce";
+  if (cle === "piece") return `${commande?.piece || "Pièce"} neuve`;
   return OUTILS_INFO[cle]?.label || cle;
 }
 
 function iconeOutil(cle, commande) {
   if (cle === "piece") return svgPiece(commande?.piece || "RAM");
-  if (cle === "sauvegarde") return svgOutil("sauvegarde_usb");
   return svgOutil(cle);
 }
 
-function outilsPourMission(mission, commande) {
-  const base = mission?.outils?.length ? mission.outils : ["tournevis", "air", "piece"];
-  return base.map((cle) => ({ cle, label: libelleOutil(cle, commande), icone: iconeOutil(cle, commande), action: OUTILS_INFO[cle]?.action || "outil" }));
-}
-
-function ouvrirReparation() {
-  const commande = etat.commandes.find((c) => c.id === etat.commandeActiveId)
-    || etat.commandes[0];
-  if (!commande) {
-    message("Aucune commande à réparer : accueillez d'abord un client.");
-    return;
-  }
-  if (etat.stock[commande.piece] <= 0) {
-    message(`Il manque la pièce ${commande.piece} en stock. Recevez un don, rangez-le ou achetez-la en réserve.`);
-    return;
-  }
-  preparerMiniJeu({
-    commande,
-    mission: commande.mission,
-    intervention: null,
-  });
-}
-
-function ouvrirIntervention(maison) {
-  const intervention = etat.interventions.find((i) => i.maison === maison && !i.faite);
-  if (!intervention) return;
-  const mission = {
-    id: "intervention",
-    label: "Intervention à domicile",
-  };
-  preparerMiniJeu({
-    commande: { nom: maison.nom, piece: "Câbles", mission, ordinateur: "portable professionnel", modele: "portable-pro" },
-    mission,
-    intervention,
-  });
+// La boîte à outils est complète sur toutes les missions : c'est au joueur de
+// choisir le bon outil et la bonne zone, sans suite d'étapes imposée.
+function outilsPourMission(commande) {
+  return Object.entries(OUTILS_PAR_CATEGORIE).flatMap(([categorie, cles]) =>
+    cles.map((cle) => ({
+      cle,
+      categorie,
+      label: libelleOutil(cle, commande),
+      icone: iconeOutil(cle, commande),
+    }))
+  );
 }
 
 function preparerMiniJeu(donnees) {
+  const modele = identifiantModele(donnees.commande);
   etat.reparation = {
     ...donnees,
-    etapes: etapesReparation(donnees.mission),
-    index: 0,
+    modele,
+    objectifs: objectifsReparation(donnees.mission),
+    composants: composantsPourModele(modele, donnees.commande.piece),
     outil: null,
+    allume: true,
+    branche: true,
+    arretFait: false,
+    debranchementFait: false,
+    rebranchementFait: false,
+    tapisFait: false,
+    esdFait: false,
+    diagnosticFait: false,
+    sauvegardeFaite: false,
+    mesureFaite: false,
     visRetirees: [],
     visRemises: [],
     visBoite: 0,
     visEnMain: false,
+    ouvertureFaite: false,
+    fermetureFaite: false,
+    capotOuvert: false,
     poussiere: 3,
     pateAppliquee: false,
     ancienneRetiree: false,
     pieceInstallee: false,
-    capotOuvert: false,
-    diagnosticFait: false,
     verifFaite: false,
     erreur: "",
-    info: "",
+    info: " Choisissez un outil dans la boîte, puis cliquez sur la pièce ou la zone du PC à traiter.",
   };
   etat.mode = "reparation";
   rendreReparation();
@@ -1425,121 +1505,123 @@ function preparerMiniJeu(donnees) {
 
 function rendreReparation() {
   const r = etat.reparation;
-  const etape = r.etapes[r.index];
   const modele = identifiantModele(r.commande);
+  const faits = r.objectifs.filter((o) => objectifFait(r, o.id)).length;
+  const nomModele = MODELLES_PC[modele]?.label || modele;
+
+  const checklist = r.objectifs.map((o) => {
+    const fait = objectifFait(r, o.id);
+    return `<li class="${fait ? "faite" : ""}"><span class="coche">${fait ? "✓" : "○"}</span>${o.label}</li>`;
+  }).join("");
+
   const vis = [0, 1, 2, 3].map((i) => {
-    const retiree = etape === "ouvrir"
-      ? r.visRetirees.includes(i)
-      : etape === "visser" ? !r.visRemises.includes(i) : true;
-    const vissee = etape === "visser" && r.visRemises.includes(i);
-    const titre = vissee ? "Vis revissée" : retiree ? "Trou de vis — placez-y une vis" : "Vis à retirer";
-    const classe = vissee ? "vissee" : retiree ? "enlevee" : "";
-    return `<button type="button" class="vis ${classe}" data-action="vis" data-index="${i}"
-      title="${titre} ${i + 1}" aria-label="${titre} ${i + 1}">${svgVis(retiree)}</button>`;
+    const retiree = r.visRetirees.includes(i);
+    const vissee = r.visRemises.includes(i);
+    const titre = vissee ? "Vis revissée" : retiree ? "Vis rangée dans la boîte" : "Vis en place — prenez un tournevis";
+    return `<button type="button" class="vis ${vissee ? "vissee" : retiree ? "enlevee" : ""}"
+      data-action="vis" data-index="${i}" title="${titre} ${i + 1}" aria-label="${titre} ${i + 1}">
+      ${svgVis(retiree)}</button>`;
   }).join("");
 
   const poussiere = [0, 1, 2].map((i) => `
     <button type="button" class="poussiere ${i < 3 - r.poussiere ? "nettoyee" : ""}"
-      data-action="poussiere" aria-label="Zone à nettoyer ${i + 1}">${svgPoussiere()}</button>
+      data-action="poussiere" data-index="${i}" aria-label="Zone à nettoyer ${i + 1}">
+      ${svgPoussiere()}</button>
   `).join("");
+
+  const composants = r.composants.map((c) => {
+    const estPanne = c.nom === r.commande.piece;
+    const repere = estPanne && r.diagnosticFait;
+    const retire = estPanne && r.ancienneRetiree;
+    const installe = estPanne && r.pieceInstallee;
+    const classe = [repere ? "defectueuse" : "", retire ? "retiree" : "", installe ? "installee" : ""].join(" ");
+    const legende = installe ? `${c.nom} neuve en place`
+      : retire ? `Emplacement ${c.nom} vide`
+        : repere ? `${c.nom} — pièce défectueuse`
+          : c.nom;
+    return `<button type="button" class="composant ${classe}" data-action="composant" data-piece="${c.nom}"
+      title="${legende}">${svgPiece(c.nom)}<span>${legende}</span></button>`;
+  }).join("");
 
   const interieur = r.capotOuvert
     ? `<div class="interieur">
+        <div class="composants">${composants}</div>
         <div class="zone-nettoyage">${poussiere}</div>
-        ${etape === "pate" ? `<button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}" data-action="pate">${iconeOutil("pate", r.commande)}<span>${r.pateAppliquee ? "Pâte appliquée" : "Appliquer la pâte thermique"}</span></button>` : ""}
-        ${r.ancienneRetiree ? "" : `<button type="button" class="ancienne" data-action="ancienne">${svgPiece(r.commande.piece)}<span>Ancienne ${r.commande.piece}</span></button>`}
-        <button type="button" class="emplacement ${r.pieceInstallee ? "occupe" : ""}" data-action="slot">
-          ${r.pieceInstallee ? svgPiece(r.commande.piece) : svgEmplacement()}
-          <span>${r.pieceInstallee ? `Nouvelle ${r.commande.piece}` : "Emplacement ${r.commande.piece}"}</span>
+        <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}" data-action="composant" data-piece="CPU">
+          ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte thermique appliquée" : "CPU — appliquer la pâte thermique"}</span>
         </button>
-        ${etape === "fermer" ? `<button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer le capot</span></button>` : ""}
+        <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer le capot</span></button>
       </div>`
     : `<button type="button" class="capot" data-action="capot">
         ${svgOrdinateur(modele)}
         <span>Cliquez sur le capot pour ouvrir</span>
-        <small>Vue rapprochée du PC</small>
+        <small>Dévissez d'abord les 4 vis et mettez-vous à la terre</small>
       </button>`;
 
-  const outilsDisponibles = outilsPourMission(r.mission, r.commande);
-  const outilEtape = OUTILS_INFO[etape];
-  if (outilEtape && !outilsDisponibles.some((outil) => outil.cle === etape)) {
-    outilsDisponibles.unshift({
-      cle: etape,
-      label: outilEtape.label,
-      icone: iconeOutil(etape, r.commande),
-      action: "outil",
-    });
-  }
-  const outils = outilsDisponibles.map((outil) => `
-    <button type="button" class="outil ${r.outil === outil.cle ? "actif" : ""}"
-      data-action="${outil.action}" data-outil="${outil.cle}" data-valeur="${outil.cle}">
-      ${outil.icone}<span>${outil.label}</span>
-    </button>
+  const outils = Object.entries(OUTILS_PAR_CATEGORIE).map(([categorie, cles]) => `
+    <div class="cat-outils">
+      <h4>${categorie}</h4>
+      ${cles.map((cle) => `
+        <button type="button" class="outil ${r.outil === cle ? "actif" : ""}"
+          data-action="outil" data-outil="${cle}" title="${libelleOutil(cle, r.commande)}">
+          ${iconeOutil(cle, r.commande)}<span>${libelleOutil(cle, r.commande)}</span>
+        </button>`).join("")}
+    </div>
   `).join("");
-  const outilEnMain = r.outil
-    ? `<p class="outil-en-main">Outil en main : <strong>${libelleOutil(r.outil, r.commande)}</strong></p>`
-    : `<p class="outil-en-main">Aucun outil en main.</p>`;
 
-  const cibleInfo = CIBLES_REPARATION[etape];
-  const cible = cibleInfo
-    ? `<button type="button" class="pc-cible cible-${etape}" data-action="cible" data-cible="${etape}">
-        ${svgOutil(cibleInfo.icone)}<span>${cibleInfo.label}</span>
-      </button>`
-    : "";
+  const zones = Object.entries(GESTES_REPARATION)
+    .filter(([id]) => id !== "power")
+    .map(([id, geste]) => `
+      <button type="button" class="zone-geste ${r.outil === geste.outil ? "outil-ok" : ""}"
+        data-action="geste" data-geste="${id}" title="${geste.label}">
+        ${svgOutil(geste.icone)}<span>${geste.label}</span>
+        <small>${geste.outil ? libelleOutil(geste.outil, r.commande) : "sans outil"}</small>
+      </button>
+    `).join("");
 
   const logementsVis = [0, 1, 2, 3].map((i) => {
     const occupe = i < r.visBoite;
-    const desactive = !occupe || etape !== "visser";
     return `<button type="button" class="logement-vis ${occupe ? "occupe" : ""}"
-      data-action="prendre-vis" data-index="${i}" ${desactive ? "disabled" : ""}
+      data-action="prendre-vis" data-index="${i}" ${!occupe || r.visEnMain ? "disabled" : ""}
       aria-label="${occupe ? "Prendre une vis dans la boîte" : "Logement vide"}">${svgVis(!occupe)}</button>`;
   }).join("");
-  const boiteDediee = (r.visBoite > 0 || etape === "ouvrir" || etape === "visser")
-    ? `<div class="boite-a-vis">
-        <span class="boite-titre">Boîte à vis — ${r.visBoite}/4</span>
-        <div class="logements">${logementsVis}</div>
-        ${r.visEnMain
-          ? `<span class="vis-en-main">${svgVis(false)} Vis tenue par le tournevis magnétique : cliquez sur un trou du boîtier.</span>`
-          : ""}
-      </div>`
-    : "";
 
   afficherOverlay(`
     <div class="reparation">
       <h2>${svgOrdinateur(modele)} ${r.mission.label} — ${r.commande.nom}</h2>
-      <p class="reparation-symptome"><strong>Symptôme :</strong> ${r.mission.symptome || ""}</p>
-      <p class="instruction">${INSTRUCTIONS_REPARATION[etape] || ""}
-        <strong>(${Math.min(r.index + 1, r.etapes.length)}/${r.etapes.length})</strong></p>
+      <p class="reparation-symptome"><strong>${nomModele} :</strong> ${r.mission.symptome || ""}</p>
+      <p class="instruction">Réparation libre : prenez un vrai outil et agissez sur le PC ou son environnement.
+        Respectez la sécurité électrique. <strong>${faits}/${r.objectifs.length} objectifs</strong></p>
       <div class="poste-reparation">
         <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
-          <span class="modele-pc-nom">${MODELLES_PC[modele]?.label || modele}</span>
+          <span class="modele-pc-nom">${nomModele}</span>
           <div class="vis-groupe">${vis}</div>
           ${interieur}
-          ${cible}
-          <button type="button" class="bouton-power" data-action="power" aria-label="Bouton d'alimentation">${svgPower()}</button>
+          <button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
+            aria-label="Bouton d'alimentation">${svgPower()}</button>
         </div>
         <div class="boite-a-outils">
           <h3>Boîte à outils</h3>
           ${outils}
-          ${outilEnMain}
-          <p class="astuce">Prenez un vrai outil, puis cliquez sur la zone du PC correspondante.</p>
+          <p class="outil-en-main">Outil en main : <strong>${r.outil ? libelleOutil(r.outil, r.commande) : "aucun"}</strong></p>
+          <p class="astuce">Un outil sélectionné agit sur la zone cliquée. Une erreur coûte du temps et de la réputation.</p>
         </div>
-        ${boiteDediee}
+        <div class="panneau-objectifs">
+          <h3>Liste de contrôle</h3>
+          <ol class="checklist">${checklist}</ol>
+          <h3>Zones d'intervention</h3>
+          <div class="zones-externes">${zones}</div>
+        </div>
+        <div class="boite-a-vis">
+          <span class="boite-titre">Boîte à vis — ${r.visBoite}/4</span>
+          <div class="logements">${logementsVis}</div>
+          ${r.visEnMain ? `<span class="vis-en-main">${svgVis(false)} Vis tenue par le tournevis magnétique : cliquez sur un trou du boîtier.</span>` : ""}
+        </div>
       </div>
       <p class="msg-info">${r.info || ""}</p>
       <p class="msg-erreur">${r.erreur || ""}</p>
     </div>
   `, "carte-reparation");
-}
-
-function avancerReparation() {
-  const r = etat.reparation;
-  r.index++;
-  r.erreur = "";
-  r.info = "";
-  r.visEnMain = false;
-  if (r.index >= r.etapes.length) terminerReparation();
-  else rendreReparation();
 }
 
 function infoReparation(texte) {
@@ -1562,6 +1644,87 @@ function penaliserReparation(texte) {
   rendreReparation();
 }
 
+function prendreOutil(r, attendu, message) {
+  if (!attendu || r.outil === attendu) return true;
+  infoReparation(message || `Prenez d'abord ${libelleOutil(attendu, r.commande).toLowerCase()} dans la boîte à outils.`);
+  return false;
+}
+
+function exigerSecurite(r) {
+  if (r.allume || r.branche) {
+    penaliserReparation("Éteignez le PC et retirez le câble secteur avant toute intervention.");
+    return false;
+  }
+  if (!r.tapisFait || !r.esdFait) {
+    penaliserReparation("Posez le tapis antistatique et attachez le bracelet au point de terre.");
+    return false;
+  }
+  return true;
+}
+
+function gererGeste(r, geste) {
+  if (geste === "power") {
+    if (r.allume) {
+      r.allume = false;
+      r.arretFait = true;
+      infoReparation("PC éteint proprement. Vous pouvez maintenant retirer le câble secteur.");
+    } else if (r.capotOuvert || r.visRemises.length < 4) {
+      penaliserReparation("Refermez le capot et remettez les 4 vis avant de rallumer le PC.");
+    } else {
+      r.allume = true;
+      infoReparation("PC rallumé. Lancez le test avec l'écran de contrôle.");
+    }
+    return;
+  }
+
+  const info = GESTES_REPARATION[geste];
+  if (!info) {
+    penaliserReparation("Zone d'intervention inconnue.");
+    return;
+  }
+  if (!prendreOutil(r, info.outil)) return;
+
+  if (geste === "cable") {
+    if (r.branche) {
+      r.branche = false;
+      r.debranchementFait = true;
+      infoReparation("Câble d'alimentation retiré et rangé sur le plan de travail.");
+    } else {
+      r.branche = true;
+      r.rebranchementFait = true;
+      infoReparation("Câble d'alimentation rebranché.");
+    }
+  } else if (geste === "tapis") {
+    r.tapisFait = true;
+    infoReparation("Tapis antistatique posé sur l'établi.");
+  } else if (geste === "esd") {
+    r.esdFait = true;
+    infoReparation("Bracelet attaché au point de terre : vous êtes protégé contre l'électricité statique.");
+  } else if (geste === "sauvegarde") {
+    r.sauvegardeFaite = true;
+    infoReparation("Sauvegarde des données terminée sur la clé USB.");
+  } else if (geste === "mesure") {
+    if (r.allume) {
+      penaliserReparation("Coupez l'alimentation avant de mesurer la tension aux sondes.");
+      return;
+    }
+    r.mesureFaite = true;
+    infoReparation("Mesure effectuée : la tension relevée est anormale sur le circuit incriminé.");
+  } else if (geste === "test") {
+    if (!r.allume) {
+      infoReparation("Allumez le PC avec le bouton marche / arrêt avant de lancer le test.");
+      return;
+    }
+    const manquants = objectifsManquants(r);
+    if (manquants.length) {
+      infoReparation(`Le test refuse de démarrer. Il reste : ${manquants.join(", ")}.`);
+      return;
+    }
+    r.verifFaite = true;
+    terminerReparation();
+  }
+}
+
 function gererReparation(action, donnees = {}) {
   const r = etat.reparation;
   if (!r || etat.mode !== "reparation") return;
@@ -1569,37 +1732,40 @@ function gererReparation(action, donnees = {}) {
   if (action === "outil") {
     r.outil = donnees.outil;
     r.erreur = "";
-    r.info = "";
+    r.info = `Outil en main : ${libelleOutil(r.outil, r.commande)}.`;
     rendreReparation();
     return;
   }
 
-  const etape = r.etapes[r.index];
-
-
-  const outilEtape = OUTILS_INFO[etape];
-  if (outilEtape?.cible) {
-    if (action === "cible" && donnees.cible === etape) {
-      if (r.outil !== etape) {
-        infoReparation(`Prenez d'abord ${outilEtape.label.toLowerCase()} dans la boîte à outils.`);
-        return;
-      }
-      if (etape === "diagnostic") r.diagnosticFait = true;
-      if (etape === "verifier") r.verifFaite = true;
-      avancerReparation();
-      return;
-    }
-    penaliserReparation(INSTRUCTIONS_REPARATION[etape]);
+  if (action === "geste") {
+    gererGeste(r, donnees.geste);
     return;
   }
 
-  if (etape === "ouvrir") {
-    if (action === "vis") {
-      if (r.outil !== "tournevis") {
-        infoReparation("Prenez le tournevis magnétique pour retirer les vis.");
+  if (action === "vis") {
+    if (!estTournevis(r.outil)) {
+      infoReparation("Prenez un tournevis (PH1, PH2, plat ou Torx) pour manipuler les vis.");
+      return;
+    }
+    const index = Number(donnees.index);
+    if (r.visEnMain) {
+      if (!r.capotOuvert) {
+        infoReparation("Le capot est fermé : replacez la vis dans un trou du boîtier.");
         return;
       }
-      const index = Number(donnees.index);
+      if (r.visRemises.includes(index)) {
+        infoReparation("Cette vis est déjà revissée.");
+        return;
+      }
+      r.visRemises.push(index);
+      r.visEnMain = false;
+      jouerSon("piece");
+      r.info = `Vis ${index + 1} revissée (${r.visRemises.length}/4). Refermez le capot.`;
+      rendreReparation();
+      return;
+    }
+    if (!r.capotOuvert) {
+      if (!exigerSecurite(r)) return;
       if (r.visRetirees.includes(index)) {
         infoReparation("Cette vis est déjà dans la boîte.");
         return;
@@ -1607,147 +1773,124 @@ function gererReparation(action, donnees = {}) {
       r.visRetirees.push(index);
       r.visBoite++;
       jouerSon("piece");
-      r.info = `Vis ${index + 1} rangée dans la boîte (${r.visBoite}/4).`;
+      r.info = `Vis ${index + 1} retirée et rangée dans la boîte (${r.visBoite}/4).`;
       rendreReparation();
       return;
     }
-    if (action === "capot") {
+    infoReparation("Prenez une vis dans la boîte à vis avec le tournevis magnétique.");
+    return;
+  }
+
+  if (action === "prendre-vis") {
+    if (!estTournevis(r.outil)) {
+      infoReparation("Prenez un tournevis magnétique pour saisir une vis.");
+      return;
+    }
+    if (r.visEnMain || r.visBoite <= 0) {
+      infoReparation(r.visBoite <= 0 ? "La boîte à vis est vide." : "Vous tenez déjà une vis.");
+      return;
+    }
+    r.visBoite--;
+    r.visEnMain = true;
+    jouerSon("piece");
+    r.info = "Vis captée par le tournevis magnétique : cliquez sur un trou du boîtier pour la revisser.";
+    rendreReparation();
+    return;
+  }
+
+  if (action === "capot") {
+    if (!r.capotOuvert) {
+      if (!exigerSecurite(r)) return;
       if (r.visRetirees.length < 4) {
-        infoReparation("Retirez d'abord les quatre vis avant d'ouvrir le panneau.");
+        infoReparation(`Retirez les 4 vis avant d'ouvrir le capot (${r.visRetirees.length}/4).`);
         return;
       }
       r.capotOuvert = true;
-      avancerReparation();
-      return;
-    }
-    penaliserReparation(INSTRUCTIONS_REPARATION.ouvrir);
-    return;
-  }
-
-  if (etape === "fermer") {
-    if (action === "capot") {
+      r.ouvertureFaite = true;
+      r.fermetureFaite = false;
+      infoReparation("Capot ouvert. Toutes les pièces sont accessibles : inspectez-les à la loupe.");
+    } else {
+      if (r.visRemises.length < 4) {
+        infoReparation(`Remettez les 4 vis avant de refermer le capot (${r.visRemises.length}/4).`);
+        return;
+      }
       r.capotOuvert = false;
-      avancerReparation();
-      return;
+      r.fermetureFaite = true;
+      infoReparation("Capot refermé et vissé. Rebranchez l'alimentation puis rallumez le PC.");
     }
-    penaliserReparation(INSTRUCTIONS_REPARATION.fermer);
     return;
   }
 
-  if (etape === "visser") {
-    if (action === "prendre-vis") {
-      if (r.outil !== "tournevis") {
-        infoReparation("Reprenez le tournevis magnétique dans la boîte à outils.");
-        return;
-      }
-      if (r.visEnMain) {
-        infoReparation("Vous tenez déjà une vis : placez-la dans un trou du boîtier.");
-        return;
-      }
-      if (r.visBoite <= 0) {
-        infoReparation("La boîte à vis est vide.");
-        return;
-      }
-      r.visBoite--;
-      r.visEnMain = true;
-      r.info = "Vis captée par le tournevis magnétique : cliquez sur un trou du boîtier.";
-      jouerSon("piece");
-      rendreReparation();
-      return;
-    }
-    if (action === "vis") {
-      if (r.outil !== "tournevis") {
-        infoReparation("Reprenez le tournevis pour revisser.");
-        return;
-      }
-      if (!r.visEnMain) {
-        infoReparation("Prenez d'abord une vis dans la boîte à vis.");
-        return;
-      }
-      const index = Number(donnees.index);
-      if (r.visRemises.includes(index)) {
-        infoReparation("Cette vis est déjà revissée.");
-        return;
-      }
-      r.visRemises.push(index);
-      r.visEnMain = false;
-      r.info = `Vis ${index + 1} revissée (${r.visRemises.length}/4).`;
-      jouerSon("piece");
-      if (r.visRemises.length >= 4) avancerReparation();
-      else rendreReparation();
-      return;
-    }
-    penaliserReparation(INSTRUCTIONS_REPARATION.visser);
-    return;
-  }
-
-  if (etape === "nettoyer") {
-    if (action !== "poussiere") {
-      penaliserReparation(INSTRUCTIONS_REPARATION.nettoyer);
-      return;
-    }
+  if (action === "poussiere") {
+    if (!exigerOuvert(r)) return;
     if (r.outil !== "air" && r.outil !== "pinceau") {
-      penaliserReparation("Utilisez la bombe à air ou le pinceau antistatique pour nettoyer.");
+      infoReparation("Prenez la bombe à air ou le pinceau antistatique pour dépoussiérer.");
+      return;
+    }
+    const index = Number(donnees.index);
+    if (index < 3 - r.poussiere) {
+      infoReparation("Cette zone est déjà propre.");
       return;
     }
     r.poussiere--;
-    if (r.poussiere <= 0) avancerReparation();
-    else rendreReparation();
+    jouerSon("piece");
+    r.info = r.poussiere === 0 ? "Intérieur dépoussiéré." : `Zone nettoyée : ${3 - r.poussiere}/3.`;
+    rendreReparation();
     return;
   }
 
-  if (etape === "pate") {
-    if (action === "pate") {
-      if (r.outil !== "pate") {
-        infoReparation("Sélectionnez la pâte thermique dans la boîte à outils.");
-        return;
+  if (action === "composant") {
+    if (!exigerOuvert(r)) return;
+    const nom = donnees.piece;
+    const estPanne = nom === r.commande.piece;
+
+    if (r.outil === "diagnostic") {
+      if (estPanne) {
+        r.diagnosticFait = true;
+        infoReparation(`Diagnostic confirmé : ${nom} est défectueux. Les autres pièces sont saines.`);
+      } else {
+        infoReparation(`${nom} semble en bon état. Continuez l'inspection à la loupe.`);
       }
+      return;
+    }
+
+    if (r.outil === "pate" && nom === "CPU") {
+      if (!exigerSecurite(r)) return;
       r.pateAppliquee = true;
-      avancerReparation();
+      infoReparation("Fine couche de pâte thermique appliquée sur le CPU.");
       return;
     }
-    penaliserReparation(INSTRUCTIONS_REPARATION.pate);
-    return;
-  }
 
-  if (etape === "retirer") {
-    if (action === "ancienne") {
-      if (r.outil !== "pince" && r.outil !== "tournevis") {
-        infoReparation("Prenez la pince à épiler (ou le tournevis) pour retirer l'ancienne pièce.");
-        return;
-      }
+    if (estPanne && !r.ancienneRetiree) {
+      const attendu = outilPourPiece(nom);
+      if (!prendreOutil(r, attendu, `Prenez ${libelleOutil(attendu, r.commande).toLowerCase()} pour retirer ${nom}.`)) return;
       r.ancienneRetiree = true;
-      avancerReparation();
+      jouerSon("piece");
+      infoReparation(`${nom} défectueux retiré. Prenez le ${nom} neuf dans la boîte à outils et cliquez sur son emplacement.`);
       return;
     }
-    penaliserReparation(INSTRUCTIONS_REPARATION.retirer);
-    return;
-  }
 
-  if (etape === "installer") {
-    if (action === "slot") {
-      if (r.outil !== "piece") {
-        penaliserReparation(`Prenez d'abord la pièce ${r.commande.piece} dans la boîte à outils.`);
-        return;
-      }
+    if (estPanne && r.ancienneRetiree && !r.pieceInstallee) {
+      if (!prendreOutil(r, "piece", `Prenez le ${nom} neuf dans la boîte à outils.`)) return;
       r.pieceInstallee = true;
-      avancerReparation();
+      jouerSon("piece");
+      infoReparation(`${nom} neuf installé et clipsé. Refermez le boîtier.`);
       return;
     }
-    penaliserReparation(INSTRUCTIONS_REPARATION.installer);
+
+    infoReparation(`${nom} ne nécessite pas d'intervention avec cet outil.`);
     return;
   }
 
-  if (etape === "allumer") {
-    if (action === "power") {
-      avancerReparation();
-      return;
-    }
-    penaliserReparation(INSTRUCTIONS_REPARATION.allumer);
-    return;
-  }
+  penaliserReparation("Geste non reconnu : utilisez le matériel de l'atelier.");
+}
 
-  penaliserReparation(INSTRUCTIONS_REPARATION[etape] || "Suivez l'étape indiquée.");
+function exigerOuvert(r) {
+  if (!r.capotOuvert) {
+    infoReparation("Ouvrez d'abord le capot pour accéder aux composants.");
+    return false;
+  }
+  return true;
 }
 
 function terminerReparation() {
@@ -1976,7 +2119,25 @@ function dessinerPieceCanvas(type, x, y, taille = 24) {
 
 function dessinerOutilCanvas(cle, x, y, taille = 24) {
   avecModele(x, y, taille, () => {
-    if (cle === "air") {
+    if (estTournevis(cle)) {
+      const couleurs = {
+        "tournevis-ph1": ["#ff7b66", "#c94b3a"],
+        "tournevis-ph2": ["#4aa3df", "#2f6ea5"],
+        "tournevis-plat": ["#d59a5c", "#8a5a2b"],
+        "tournevis-torx": ["#ffd166", "#a8891f"],
+        tournevis: ["#ff7b66", "#c94b3a"],
+      };
+      const [clair, fonce] = couleurs[cle] || couleurs.tournevis;
+      ctx.fillStyle = clair; ctx.fillRect(2, 18, 20, 12);
+      ctx.fillStyle = fonce; ctx.fillRect(2, 26, 20, 4);
+      ctx.fillStyle = "#aebdcb"; ctx.fillRect(20, 20, 18, 8);
+      ctx.fillStyle = "#7ee787"; ctx.fillRect(36, 21.5, 4, 5);
+      ctx.fillStyle = "#dfe8f1";
+      if (cle === "tournevis-plat") ctx.fillRect(38, 19, 9, 10);
+      else {
+        ctx.beginPath(); ctx.moveTo(40, 19); ctx.lineTo(47, 23); ctx.lineTo(47, 25); ctx.lineTo(40, 29); ctx.closePath(); ctx.fill();
+      }
+    } else if (cle === "air") {
       ctx.fillStyle = "#4aa3df"; ctx.fillRect(12, 14, 24, 28);
       ctx.fillStyle = "#7ee787"; ctx.fillRect(12, 14, 24, 6);
       ctx.fillStyle = "#c9d3df"; ctx.fillRect(20, 9, 8, 6);
@@ -2021,11 +2182,17 @@ function dessinerOutilCanvas(cle, x, y, taille = 24) {
       ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(24, 24, 10, 0.5, Math.PI * 2 - 0.5); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(24, 12); ctx.lineTo(24, 24); ctx.stroke();
-    } else if (cle === "brancher" || cle === "verifier") {
+    } else if (cle === "brancher" || cle === "cable") {
       ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(5, 42); ctx.bezierCurveTo(12, 30, 18, 38, 24, 24); ctx.stroke();
       ctx.fillStyle = "#c9d3df"; ctx.fillRect(24, 15, 14, 18);
       ctx.fillStyle = "#7ee787"; ctx.fillRect(41, 18, 4, 12);
+    } else if (cle === "verifier") {
+      ctx.fillStyle = "#2f3e50"; ctx.fillRect(5, 8, 38, 27);
+      ctx.fillStyle = "#1e5a37"; ctx.fillRect(8, 11, 32, 20);
+      ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(15, 21); ctx.lineTo(21, 27); ctx.lineTo(34, 14); ctx.stroke();
+      ctx.fillStyle = "#aebdcb"; ctx.fillRect(14, 40, 20, 3);
     } else {
       ctx.fillStyle = "#d95a45"; ctx.fillRect(2, 18, 20, 12);
       ctx.fillStyle = "#aebdcb"; ctx.fillRect(20, 20, 18, 8);
@@ -2119,18 +2286,20 @@ function dessinerOrdinateurCanvas(type, x, y, taille = 34) {
 function dessinerDecorationsGarage() {
   // Étagère à outils.
   ctx.fillStyle = "#7a5a3a";
-  ctx.fillRect(40, 40, 260, 40);
-  dessinerOutilCanvas("tournevis", 42, 43, 22);
-  dessinerOutilCanvas("pince", 76, 43, 22);
-  dessinerOutilCanvas("multimetre", 110, 43, 22);
-  dessinerOutilCanvas("pinceau", 144, 43, 22);
-  dessinerOutilCanvas("sauvegarde_usb", 178, 43, 22);
-  dessinerOutilCanvas("air", 212, 43, 22);
-  dessinerPieceCanvas("RAM", 246, 44, 22);
-  dessinerPieceCanvas("Câbles", 280, 44, 22);
+  ctx.fillRect(40, 40, 320, 40);
+  dessinerOutilCanvas("tournevis-ph1", 42, 43, 20);
+  dessinerOutilCanvas("tournevis-ph2", 70, 43, 20);
+  dessinerOutilCanvas("tournevis-plat", 98, 43, 20);
+  dessinerOutilCanvas("tournevis-torx", 126, 43, 20);
+  dessinerOutilCanvas("pince", 154, 43, 20);
+  dessinerOutilCanvas("pinceau", 182, 43, 20);
+  dessinerOutilCanvas("multimetre", 210, 43, 20);
+  dessinerOutilCanvas("sauvegarde_usb", 238, 43, 20);
+  dessinerOutilCanvas("air", 266, 43, 20);
+  dessinerOutilCanvas("cable", 294, 43, 20);
   ctx.fillStyle = "#ffd166";
   ctx.font = "bold 12px sans-serif";
-  ctx.fillText("OUTILS ET PIÈCES", 50, 96);
+  ctx.fillText("VRAIE BOÎTE À OUTILS", 50, 96);
 
   // Affiche du garage.
   ctx.fillStyle = "#263744";
@@ -2627,7 +2796,7 @@ overlay.addEventListener("click", (e) => {
     avancerDialogue();
   } else if (action === "dialogue-option") {
     choisirOption(Number(bouton.dataset.option));
-  } else if (["outil", "cible", "vis", "prendre-vis", "capot", "poussiere", "ancienne", "slot", "power"].includes(action)) {
+  } else if (["outil", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
     gererReparation(action, bouton.dataset);
   }
 });

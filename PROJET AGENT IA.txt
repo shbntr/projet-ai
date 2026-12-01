@@ -319,4 +319,48 @@ Demande : « créer différents modèles d'ordi pour les missions de répa » et
   scraper.py ont été supprimés dans l'environnement de travail. Ces changements
   ne proviennent pas de ces travaux et n'ont pas été modifiés/restaurés.
 
+
+11. RÉPARATION LIBRE ET VRAIE BOÎTE À OUTILS (1er décembre 2026)
+----------------------------------------------------------------
+
+Demande : « il faut que les missions soient plus libres et plus réalistes, une
+vraie boîte à outils avec de vrais modèles de tournevis et de vrais modèles de PC
+avec toutes les pièces dedans ».
+
+11.1 Boîte à outils complète
+- 16 outils répartis en 5 compartiments : tournevis PH1, PH2, plat et Torx ;
+  pince à épiler, pinceau, bombe à air, pâte thermique ; tapis, bracelet et câble
+  secteur ; multimètre, clé USB, loupe, écran de test ; pièce de remplacement.
+- Chaque tournevis possède son propre SVG (manche et embout différents) et son
+  dessin sur le canvas de l'étagère. Les autres outils ont également des modèles
+  2D distincts, avec des aliases pour les anciens identifiants.
+- La boîte à outils est identique sur toutes les missions : plus d'outil imposé
+  ni de bouton d'action abstrait.
+
+11.2 Réparation sans ordre imposé
+- Suppression des tableaux « etapes » et « outils » des missions et de la function
+  etapesReparation(). L'état de réparation ne contient plus d'index d'étape.
+- La liste de contrôle (objectifsReparation / objectifFait) est indicative et
+  change selon la pièce : diagnostic à la loupe, sécurité électrique, protection
+  ESD, ouverture, nettoyage, sauvegarde/pâte/mesure si nécessaire, remplacement,
+  fermeture, rebranchement et test final.
+- Nouveaux gestes cliquables : bouton marche/arrêt, prise secteur, plan de travail
+  antistatique, point de terre, port USB, point de test et écran de contrôle.
+  Chaque geste exige l'outil sélectionné (sauf le bouton d'alimentation).
+- Le boîtier ouvert affiche toutes les pièces du modèle selon sa famille
+  (carte mère, CPU, RAM, SSD, carte graphique, alimentation, ventilateur, câbles,
+  écran, batterie), avec des modèles SVG dédiés. La loupe doit inspecter la pièce
+  défectueuse pour valider le diagnostic ; la pièce est ensuite retirée avec
+  l'outil adapté puis remplacée par la pièce neuve.
+- Sécurité : ouvrir sous tension ou sans tapis/bracelet est pénalisé ; rallumer
+  avant d'avoir refermé et revissé est pénalisé. Le test final refuse de démarrer
+  et affiche la liste des opérations restantes au lieu de terminer la mission.
+
+11.3 Vérification
+- node --check game.js : OK.
+- node tests/test-reparation.js : OK. Le harnais vérifie les 6 modèles distincts,
+  les 4 tournevis uniques, l'absence d'actions imposées, le refus du test prématuré,
+  puis un parcours complet dans un ordre libre avec la boîte à outils complète.
+- README.md mis à jour pour décrire la réparation libre.
+
 Fin du récapitulatif.

@@ -42,7 +42,7 @@ context.globalThis = context;
 vm.createContext(context);
 
 let src = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
-src += `\nglobalThis.__api={get etat(){return etat;},preparerMiniJeu,gererReparation,html:()=>overlay.innerHTML,dessiner,svgModelePC,MODELLES_PC,svgOutil};`;
+src += `\nglobalThis.__api={get etat(){return etat;},preparerMiniJeu,gererReparation,html:()=>overlay.innerHTML,dessiner,svgModelePC,svgOutil,MODELLES_PC,OUTILS_INFO,OUTILS_PAR_CATEGORIE};`;
 vm.runInContext(src, context, { filename: "game.js" });
 const api = context.__api;
 
@@ -51,11 +51,17 @@ function ok(condition, message) {
   console.log("OK - " + message);
 }
 
-// Les six missions disposent de modèles de PC visuellement distincts.
 const modeles = Object.keys(api.MODELLES_PC);
 ok(modeles.length === 6, "six modèles de PC sont enregistrés");
 const rendus = modeles.map((modele) => api.svgModelePC(modele));
 ok(new Set(rendus).size === rendus.length, "chaque modèle produit un SVG unique");
+
+const categories = Object.values(api.OUTILS_PAR_CATEGORIE);
+const clesOutils = categories.flat();
+ok(categories.length === 5 && clesOutils.length === 16, "la boîte contient 16 outils répartis en 5 compartiments");
+const tournevis = clesOutils.filter((cle) => cle.startsWith("tournevis-"));
+ok(tournevis.length === 4, "quatre vrais tournevis sont disponibles");
+ok(new Set(tournevis.map((cle) => api.svgOutil(cle))).size === 4, "chaque tournevis a un modèle SVG distinct");
 
 const cmd = {
   id: 1,
@@ -63,14 +69,8 @@ const cmd = {
   piece: "RAM",
   mission: {
     id: "ram",
-    label: "RAM",
+    label: "Ajout / remplacement de RAM",
     symptome: "erreurs mémoire",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pince", "pate", "piece"],
-    etapes: [
-      "diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet",
-      "ouvrir", "nettoyer", "retirer", "pate", "installer", "fermer",
-      "visser", "brancher", "allumer", "verifier",
-    ],
   },
   ordinateur: "tour de bureau",
   modele: "tour-bureau",
@@ -80,84 +80,81 @@ const cmd = {
 api.etat.stock.RAM = 1;
 api.preparerMiniJeu({ commande: cmd, mission: cmd.mission, intervention: null });
 const r = () => api.etat.reparation;
-const step = () => r().etapes[r().index];
 const doA = (action, donnees = {}) => api.gererReparation(action, donnees);
-const etapeOutil = (outil) => {
-  doA("outil", { outil });
-  doA("cible", { cible: outil });
-};
 
 ok(api.html().includes("modele-tour-bureau"), "le boîtier affiche le modèle de la mission");
-ok(api.html().includes('data-modele="loupe"'), "la loupe de diagnostic est un vrai outil SVG");
-ok(!api.html().includes('data-action="action-simple"'), "les anciens choix abstraits ont disparu");
+ok(api.html().includes('data-outil="tournevis-torx"'), "la boîte à outils affiche le tournevis Torx");
+ok(!api.html().includes('data-action="cible"'), "les zones imposées par étape ont disparu");
+ok(!api.html().includes('data-action="action-simple"'), "les boutons d'action abstraite ont disparu");
+ok(r().objectifs.length === 9, "la liste de contrôle contient les objectifs de la mission RAM");
 
-ok(step() === "diagnostic", "étape diagnostic");
-etapeOutil("diagnostic");
-ok(step() === "sauvegarde", "sauvegarde avec la clé USB");
-etapeOutil("sauvegarde");
-ok(step() === "eteindre", "extinction avec le bouton d'arrêt");
-etapeOutil("eteindre");
-ok(step() === "debrancher", "débranchement avec le câble d'alimentation");
-etapeOutil("debrancher");
-ok(step() === "bracelet", "bracelet antistatique appliqué au point de terre");
-etapeOutil("bracelet");
+// Le test final refuse de démarrer tant que la réparation est incomplète.
+doA("outil", { outil: "verifier" });
+doA("geste", { geste: "test" });
+ok(r() !== null && api.html().includes("Il reste"), "le test signale les opérations manquantes");
 
-ok(step() === "ouvrir", "ouverture");
-for (const i of [0, 1, 2, 3]) {
-  doA("outil", { outil: "tournevis" });
-  doA("vis", { index: String(i) });
-}
-ok(r().visBoite === 4, "quatre vis rangées dans la boîte");
+// Sécurité électrique : le joueur agit dans l'ordre de son choix.
+doA("outil", { outil: "tournevis-ph2" });
+doA("geste", { geste: "power" });
+ok(r().arretFait === true, "le PC peut être éteint sans outil");
+doA("outil", { outil: "cable" });
+doA("geste", { geste: "cable" });
+ok(r().debranchementFait === true, "le câble secteur est retiré avec le bon outil");
+doA("outil", { outil: "tapis" });
+doA("geste", { geste: "tapis" });
+doA("outil", { outil: "bracelet" });
+doA("geste", { geste: "esd" });
+ok(r().tapisFait && r().esdFait, "tapis et bracelet sont en place");
+
+// Ouverture avec un des quatre tournevis, vis une par une.
+doA("outil", { outil: "tournevis-ph2" });
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
+ok(r().visBoite === 4, "quatre vis sont rangées dans la boîte");
 doA("capot");
-ok(r().capotOuvert === true, "capot ouvert");
+ok(r().capotOuvert === true, "le capot s'ouvre après dévissage et mise à la terre");
 
-ok(step() === "nettoyer", "nettoyage");
+// Diagnostic : la loupe doit être appliquée à la pièce défectueuse.
+doA("outil", { outil: "diagnostic" });
+doA("composant", { piece: "SSD" });
+ok(r().diagnosticFait === false, "inspecter une pièce saine ne valide pas le diagnostic");
+doA("composant", { piece: "RAM" });
+ok(r().diagnosticFait === true, "la loupe révèle la pièce défectueuse");
+
+// Nettoyage, retrait à la pince et installation de la pièce neuve.
 doA("outil", { outil: "air" });
-doA("poussiere"); doA("poussiere"); doA("poussiere");
-
-ok(step() === "retirer", "retrait avec la pince");
+for (const i of [0, 1, 2]) doA("poussiere", { index: String(i) });
+ok(r().poussiere === 0, "les trois zones sont dépoussiérées");
 doA("outil", { outil: "pince" });
-doA("ancienne");
-
-ok(step() === "pate", "pâte thermique");
-doA("outil", { outil: "pate" });
-doA("pate");
-
-ok(step() === "installer", "installation de la pièce");
+doA("composant", { piece: "RAM" });
+ok(r().ancienneRetiree === true, "l'ancienne RAM est retirée à la pince");
 doA("outil", { outil: "piece" });
-doA("slot");
+doA("composant", { piece: "RAM" });
+ok(r().pieceInstallee === true, "la RAM neuve est installée");
 
-ok(step() === "fermer", "fermeture");
-doA("capot");
-
-ok(step() === "visser", "revissage");
+// Fermeture, rebranchement, allumage puis test final.
 for (const i of [0, 1, 2, 3]) {
-  doA("outil", { outil: "tournevis" });
+  doA("outil", { outil: "tournevis-ph1" });
   doA("prendre-vis", { index: String(i) });
   doA("vis", { index: String(i) });
 }
+ok(r().visRemises.length === 4, "les quatre vis sont revissées");
+doA("capot");
+ok(r().fermetureFaite === true, "le capot est refermé");
+doA("outil", { outil: "cable" });
+doA("geste", { geste: "cable" });
+doA("geste", { geste: "power" });
+doA("outil", { outil: "verifier" });
+doA("geste", { geste: "test" });
+ok(api.etat.reparation === null, "la réparation se termine après un test complet");
 
-ok(step() === "brancher", "rebranchement");
-etapeOutil("brancher");
-ok(step() === "allumer", "allumage");
-doA("power");
-ok(step() === "verifier", "vérification finale avec l'écran de test");
-etapeOutil("verifier");
-
-ok(api.etat.reparation === null, "réparation terminée");
-
-// Le délégué de clic de l'overlay doit transmettre les actions « outil » et « cible ».
+// Le délégué de clic transmet les nouvelles actions.
 api.preparerMiniJeu({ commande: cmd, mission: cmd.mission, intervention: null });
 const clicOverlay = handlers.get("overlay")?.get("click");
 ok(typeof clicOverlay === "function", "le gestionnaire de clics de l'overlay est enregistré");
-clicOverlay({
-  target: { closest: () => ({ dataset: { action: "outil", outil: "diagnostic" } }) },
-});
-ok(r().outil === "diagnostic", "le clic délégué sélectionne la loupe");
-clicOverlay({
-  target: { closest: () => ({ dataset: { action: "cible", cible: "diagnostic" } }) },
-});
-ok(step() === "sauvegarde", "le clic délégué applique l'outil sur la zone du PC");
+clicOverlay({ target: { closest: () => ({ dataset: { action: "outil", outil: "diagnostic" } }) } });
+ok(r().outil === "diagnostic", "le clic délégué prend la loupe");
+clicOverlay({ target: { closest: () => ({ dataset: { action: "composant", piece: "RAM" } }) } });
+ok(r().info.includes("capot"), "cliquer une pièce avant ouverture est refusé sans casser la réparation");
 
 api.dessiner();
 console.log("PASS");

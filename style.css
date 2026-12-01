@@ -725,3 +725,226 @@ kbd {
   color: #7ee787;
   font-size: 0.9rem;
 }
+
+/* ---------- Réparation libre : boîte à outils complète et PC ouvert ---------- */
+
+.carte.carte-reparation {
+  width: min(1380px, 100%);
+  max-height: 94vh;
+}
+
+.carte .poste-reparation {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.carte .panneau-objectifs {
+  flex: 1 1 270px;
+  min-width: 250px;
+  max-width: 300px;
+}
+
+.carte .panneau-objectifs h3 {
+  margin: 0 0 8px;
+  color: #ffd166;
+  font-size: 0.95rem;
+}
+
+.carte .checklist {
+  margin: 0 0 16px;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.carte .checklist li {
+  display: flex;
+  gap: 6px;
+  padding: 5px 6px;
+  margin-bottom: 4px;
+  background: #24303c;
+  border: 1px solid #40546a;
+  border-radius: 5px;
+  color: #c9d3df;
+}
+
+.carte .checklist li.faite {
+  border-color: #7ee787;
+  color: #7ee787;
+  background: #1e3a2b;
+}
+
+.carte .checklist .coche {
+  font-weight: bold;
+}
+
+.carte .zones-externes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.carte .zone-geste {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 78px;
+  margin: 0;
+  padding: 6px 4px;
+  background: #283645;
+  color: #e8eef5;
+  border: 1px solid #40546a;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: normal;
+  text-align: center;
+  cursor: pointer;
+}
+
+.carte .zone-geste:hover {
+  border-color: #ffd166;
+}
+
+.carte .zone-geste.outil-ok {
+  border-color: #ffd166;
+  background: #3a3320;
+}
+
+.carte .zone-geste .modele-2d {
+  width: 28px;
+  height: 28px;
+}
+
+.carte .zone-geste small {
+  color: #9db4cc;
+  font-size: 0.64rem;
+}
+
+.carte .boite-a-outils {
+  flex: 1 1 240px;
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 430px;
+  overflow-y: auto;
+}
+
+.carte .boite-a-outils h3 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 0;
+  background: #1b2530;
+}
+
+.carte .cat-outils {
+  margin-bottom: 10px;
+}
+
+.carte .cat-outils h4 {
+  margin: 0 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #40546a;
+  color: #9db4cc;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.carte .outil {
+  min-height: 42px;
+  padding: 4px 6px;
+  font-size: 0.76rem;
+}
+
+.carte .outil .modele-2d {
+  width: 30px;
+  height: 30px;
+}
+
+.carte .outil[data-outil^="tournevis"] .modele-2d {
+  width: 40px;
+  height: 30px;
+}
+
+.carte .outil span {
+  line-height: 1.15;
+}
+
+.carte .boitier .interieur {
+  inset: 14px;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.carte .composants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.carte .composant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+  margin: 0;
+  padding: 4px 3px;
+  background: #263744;
+  color: #c9d3df;
+  border: 1px solid #5c6773;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: normal;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.carte .composant:hover {
+  border-color: #ffd166;
+  background: #34495e;
+}
+
+.carte .composant .modele-2d {
+  width: 32px;
+  height: 32px;
+}
+
+.carte .composant.defectueuse {
+  border-color: #ff8a8a;
+  background: #5a3030;
+  color: #ffd6d6;
+  box-shadow: 0 0 0 2px rgba(255, 138, 138, 0.25);
+}
+
+.carte .composant.retiree {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+.carte .composant.installee {
+  border-color: #7ee787;
+  background: #1e5a37;
+  color: #b8ffc9;
+}
+
+.carte .zone-nettoyage {
+  gap: 12px;
+  justify-content: center;
+}
+
+.carte .boite-a-vis {
+  flex: 0 1 190px;
+  min-width: 170px;
+}
+
+.carte .bouton-power.allume {
+  box-shadow: 0 0 12px rgba(126, 231, 135, 0.9);
+}
