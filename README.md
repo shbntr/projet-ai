@@ -34,6 +34,8 @@ Expliquez ici le contexte et l'objectif du projet : quel problème il résout, p
   dans une boîte dédiée, ouvrir le capot, nettoyer la poussière, retirer l'ancienne pièce,
   installer la nouvelle, reprendre les vis pour revisser et tester
 - Outils, pièces et ordinateurs modélisés en 2D (SVG dans l'interface, formes dessinées sur le canvas)
+- 6 modèles de PC distincts pour les missions : tour de bureau, portable professionnel,
+  PC tout-en-un, tour gamer RGB, station de travail et mini-PC
 - Dons apportés par les habitants au garage, réception par le stagiaire puis rangement dans le stock de l'entreprise
 - Collisions avec le mobilier, les maisons et les arbres ; décorations variées dans le garage et le quartier
 - Score, réputation, patience des clients et des donateurs, réserve payante, café, pause et record local
@@ -111,11 +113,12 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 - Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
   (mission bonus dès le jour 3). Les interventions rapportent 40 points.
 - À l'**atelier**, manipulez le PC en vue rapprochée : suivez le symptôme et les étapes affichées,
-  en utilisant uniquement les outils fournis pour la mission (tournevis magnétique, tapis et bracelet
-  antistatiques, bombe à air, pinceau, pâte thermique, multimètre, disque USB de sauvegarde, pièce).
-  Retirez les quatre vis une par une dans la **boîte à vis**, ouvrez le capot, nettoyez, retirez
-  l'ancienne pièce, installez la nouvelle, refermez, reprenez les vis pour revisser, rebranchez,
-  allumez puis validez le test final.
+  en prenant un **vrai outil** dans la boîte à outils puis en cliquant sur la zone du PC qui va avec
+  (loupe, clé USB, bouton d'arrêt, câble d'alimentation, bracelet de mise à la terre, multimètre,
+  écran de test, tournevis magnétique, bombe à air, pinceau, pince à épiler, pâte thermique, pièce).
+  Les vis sont retirées et revissées une par une dans la **boîte à vis** ; le capot s'ouvre et se
+  referme après dévissage ; l'ancienne pièce est retirée à la pince avant installation de la neuve.
+  Chaque mission utilise son propre modèle de PC, avec un boîtier et des emplacements de vis reconnaissables.
   Une mauvaise manipulation coûte 8 secondes, 15 points et 10 points de réputation.
 - La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
   acheter une pièce contre 10 points (achat non compté dans l'objectif).
@@ -149,9 +152,10 @@ node tests/test-reparation.js
 bash -n hello.sh
 ```
 
-Le harnais `tests/test-reparation.js` parcourt toutes les étapes d'une réparation
-(diagnostic, sauvegarde, sécurité, ouverture, nettoyage, pâte thermique, pièce,
-revissage, rebranchement, allumage et vérification) et vérifie le dessin 2D.
+Le harnais `tests/test-reparation.js` vérifie que les six modèles de PC produisent
+des SVG distincts, puis parcourt toutes les étapes d'une réparation avec les outils
+réels (loupe, clé USB, câble, bracelet, multimètre, pince, tournevis, air, pâte,
+pièce, écran de test) et contrôle le dessin 2D.
 `tests/test-vis-historique.js` conserve l'ancien parcours de test et n'est plus utilisé.
 
 ## Sauvegarde

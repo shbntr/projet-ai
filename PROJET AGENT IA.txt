@@ -264,4 +264,59 @@ Tests historiques :
 - Sauvegarder tout le travail (Git + archive).
 - Créer le présent fichier texte intitulé PROJET AGENT IA.
 
+
+10. AMÉLIORATIONS SUIVANTES (1er décembre 2026)
+------------------------------------------------
+
+Demande : « créer différents modèles d'ordi pour les missions de répa » et
+« remplacer les choix d'outils par de vrais outils ».
+
+10.1 Modèles de PC distincts
+- Ajout du registre MODELLES_PC (6 modèles) avec famille, couleur et couleur
+  d'accentuation : tour-bureau, portable-pro, aio-famille, tour-gamer,
+  station-travail, mini-pc.
+- Ajout de MODELLES_PAR_TYPE et de identifiantModele() pour retrouver le modèle
+  à partir de la commande (et garder la compatibilité avec les anciens types).
+- Chaque mission possède maintenant son propre modèle :
+    RAM             -> tour de bureau (tour-bureau)
+    SSD             -> portable professionnel (portable-pro)
+    Ventilateur     -> PC tout-en-un (aio-famille)
+    Alimentation    -> tour gamer RGB (tour-gamer)
+    Carte graphique -> station de travail (station-travail)
+    Câbles          -> mini-PC (mini-pc)
+- Nouvelle fonction svgModelePC() : SVG détaillés et uniques par modèle (châssis,
+  grilles, baies, écran, clavier, pied, voyants, ventilateur RGB, poignée, etc.).
+- svgOrdinateur() reconnaît les identifiants de modèles ; dessinerOrdinateurCanvas()
+  les dessine aussi dans le monde (atelier, client en attente).
+- L'overlay affiche le nom du modèle sur le boîtier et applique une classe CSS
+  dédiée : couleurs du châssis et positions des vis adaptées (mini-PC, portable).
+
+10.2 Vrais outils à la place des choix abstraits
+- OUTILS_INFO ne contient plus d'action « action-simple » : chaque outil est
+  sélectionné (action « outil ») puis appliqué sur une zone du PC.
+- Ajout de CIBLES_REPARATION : loupe pour le diagnostic, clé USB pour le port USB,
+  bouton d'arrêt, câble d'alimentation pour débrancher/rebrancher, bracelet au
+  point de terre, multimètre au point de test, écran de contrôle pour la vérification.
+- Ajout de modèles SVG réalistes pour pinceau, pince à épiler, tube de pâte
+  thermique, tapis antistatique, bracelet, clé USB, loupe, interrupteur, câble
+  et écran de test ; iconeOutil() utilise désormais uniquement svgOutil().
+- Les étapes « retirer » exigent la pince à épiler (ou le tournevis) ; l'outil
+  sélectionné est affiché dans la boîte à outils (« Outil en main »).
+- Les outils manquants pour l'étape en cours sont ajoutés automatiquement à la
+  boîte à outils ; les anciens boutons d'action génériques ont été supprimés.
+- Étagère du garage mise à jour avec tournevis, pince, multimètre, pinceau, clé USB,
+  bombe à air, RAM et câbles dessinés en canvas.
+
+10.3 Vérification
+- node --check game.js : OK.
+- node tests/test-reparation.js : OK, y compris unicité des 6 SVG de PC, absence
+  d'action-simple, parcours complet avec les vrais outils et délégation des clics
+  « outil » / « cible » dans l'overlay.
+- README.md mis à jour (modèles, outils réels, tests).
+
+10.4 À noter
+- Depuis la sauvegarde précédente, AGENTS.md a été vidé, et hello.sh ainsi que
+  scraper.py ont été supprimés dans l'environnement de travail. Ces changements
+  ne proviennent pas de ces travaux et n'ont pas été modifiés/restaurés.
+
 Fin du récapitulatif.

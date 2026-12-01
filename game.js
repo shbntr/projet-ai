@@ -36,23 +36,49 @@ const NOMS_CLIENTS = [
 
 const ORDINATEURS = ["portable", "tour", "tablette", "PC tout-en-un", "netbook"];
 
+// Chaque mission utilise un modèle de PC distinct, avec une silhouette, des couleurs
+// et un agencement interne reconnaissables. Les modèles sont dessinés en SVG dans
+// l'overlay et en canvas dans le monde.
+const MODELLES_PC = {
+  "tour-bureau": { label: "Tour de bureau", famille: "tour", couleur: "#526477", accent: "#7ee787" },
+  "portable-pro": { label: "Portable professionnel", famille: "portable", couleur: "#33465a", accent: "#4aa3df" },
+  "aio-famille": { label: "PC tout-en-un", famille: "aio", couleur: "#3a4a5a", accent: "#74b9ff" },
+  "tour-gamer": { label: "Tour gamer RGB", famille: "tour", couleur: "#2b3745", accent: "#ff6b9d" },
+  "station-travail": { label: "Station de travail", famille: "tour", couleur: "#5b6570", accent: "#ffd166" },
+  "mini-pc": { label: "Mini-PC", famille: "mini", couleur: "#3f4d5c", accent: "#9b8cff" },
+};
+
+const MODELLES_PAR_TYPE = {
+  portable: "portable-pro",
+  netbook: "portable-pro",
+  tablette: "portable-pro",
+  tour: "tour-bureau",
+  "PC tout-en-un": "aio-famille",
+};
+
+function identifiantModele(commande) {
+  return commande?.modele || MODELLES_PAR_TYPE[commande?.ordinateur] || "tour-bureau";
+}
+
 const MISSIONS = [
   {
     id: "ram",
     label: "Ajout / remplacement de RAM",
     piece: "RAM",
-    ordinateur: "tour",
+    ordinateur: "tour de bureau",
+    modele: "tour-bureau",
     symptome: "Le PC rame, se fige et affiche des erreurs mémoire.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pate", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "air", "pate", "pince", "piece"],
     etapes: ["diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "ssd",
     label: "Remplacement du SSD",
     piece: "SSD",
-    ordinateur: "portable",
+    ordinateur: "portable professionnel",
+    modele: "portable-pro",
     symptome: "Le système est très lent et le disque signale des erreurs.",
-    outils: ["tournevis", "tapis", "bracelet", "sauvegarde_usb", "air", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "sauvegarde_usb", "air", "pince", "piece"],
     etapes: ["diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet", "ouvrir", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
@@ -60,35 +86,39 @@ const MISSIONS = [
     label: "Nettoyage / remplacement du ventilateur",
     piece: "Ventilateur",
     ordinateur: "PC tout-en-un",
+    modele: "aio-famille",
     symptome: "L'ordinateur chauffe, fait du bruit et s'éteint.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "pinceau", "pate", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "air", "pinceau", "pate", "pince", "piece"],
     etapes: ["diagnostic", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "pate", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "alimentation",
     label: "Remplacement de l'alimentation",
     piece: "Alimentation",
-    ordinateur: "tour",
+    ordinateur: "tour gamer",
+    modele: "tour-gamer",
     symptome: "Le PC ne démarre plus du tout.",
-    outils: ["tournevis", "tapis", "bracelet", "multimetre", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "multimetre", "pince", "piece"],
     etapes: ["diagnostic", "debrancher", "bracelet", "ouvrir", "multimetre", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "gpu",
     label: "Remplacement de la carte graphique",
     piece: "Carte graphique",
-    ordinateur: "tour",
+    ordinateur: "station de travail",
+    modele: "station-travail",
     symptome: "Artefacts à l'écran, plantages en jeu ou pas d'affichage.",
-    outils: ["tournevis", "tapis", "bracelet", "air", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "air", "pince", "piece"],
     etapes: ["diagnostic", "eteindre", "debrancher", "bracelet", "ouvrir", "nettoyer", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
   {
     id: "cables",
     label: "Remplacement / vérification des câbles",
     piece: "Câbles",
-    ordinateur: "tour",
+    ordinateur: "mini-PC",
+    modele: "mini-pc",
     symptome: "Coupures aléatoires, périphériques non détectés.",
-    outils: ["tournevis", "tapis", "bracelet", "multimetre", "piece"],
+    outils: ["tournevis", "tapis", "bracelet", "multimetre", "pince", "piece"],
     etapes: ["diagnostic", "debrancher", "bracelet", "ouvrir", "multimetre", "retirer", "installer", "fermer", "visser", "brancher", "allumer", "verifier"],
   },
 ];
@@ -120,21 +150,25 @@ const OBSTACLES = [
   ...ARBRES.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 62 })),
 ];
 
+// Tous les choix sont de vrais outils : chacun possède un modèle 2D et doit être
+// sélectionné puis appliqué sur une zone précise du PC.
 const OUTILS_INFO = {
   tournevis: { label: "Tournevis magnétique", action: "outil" },
-  tapis: { label: "Tapis antistatique", action: "action-simple" },
-  bracelet: { label: "Bracelet antistatique", action: "action-simple" },
+  tapis: { label: "Tapis antistatique", action: "outil" },
+  bracelet: { label: "Bracelet antistatique", action: "outil", cible: "bracelet" },
   air: { label: "Bombe à air", action: "outil" },
   pinceau: { label: "Pinceau antistatique", action: "outil" },
+  pince: { label: "Pince à épiler", action: "outil" },
   pate: { label: "Pâte thermique", action: "outil" },
-  multimetre: { label: "Multimètre", action: "action-simple" },
-  sauvegarde_usb: { label: "Disque de sauvegarde USB", action: "action-simple" },
+  multimetre: { label: "Multimètre", action: "outil", cible: "multimetre" },
+  sauvegarde_usb: { label: "Clé USB de sauvegarde", action: "outil" },
+  sauvegarde: { label: "Clé USB de sauvegarde", action: "outil", cible: "sauvegarde" },
+  diagnostic: { label: "Loupe de diagnostic", action: "outil", cible: "diagnostic" },
+  eteindre: { label: "Bouton d'arrêt", action: "outil", cible: "eteindre" },
+  debrancher: { label: "Câble d'alimentation", action: "outil", cible: "debrancher" },
+  brancher: { label: "Câble d'alimentation", action: "outil", cible: "brancher" },
+  verifier: { label: "Écran de test", action: "outil", cible: "verifier" },
   piece: { label: "Pièce de remplacement", action: "outil" },
-  diagnostic: { label: "Confirmer le diagnostic", action: "action-simple" },
-  eteindre: { label: "Éteindre le PC", action: "action-simple" },
-  debrancher: { label: "Débrancher l'alimentation", action: "action-simple" },
-  brancher: { label: "Rebrancher les câbles", action: "action-simple" },
-  verifier: { label: "Lancer le test final", action: "action-simple" },
 };
 
 const INSTRUCTIONS_REPARATION = {
@@ -154,6 +188,18 @@ const INSTRUCTIONS_REPARATION = {
   brancher: "Rebranchez l'alimentation et les câbles.",
   allumer: "Appuyez sur le bouton d'alimentation pour démarrer.",
   verifier: "Vérifiez que le PC fonctionne correctement et validez le test.",
+};
+
+// Zones du PC sur lesquelles appliquer l'outil sélectionné.
+const CIBLES_REPARATION = {
+  diagnostic: { label: "Inspecter le châssis", icone: "loupe" },
+  sauvegarde: { label: "Port USB", icone: "sauvegarde_usb" },
+  eteindre: { label: "Bouton marche / arrêt", icone: "interrupteur" },
+  debrancher: { label: "Prise d'alimentation", icone: "debrancher" },
+  bracelet: { label: "Point de mise à la terre", icone: "bracelet" },
+  multimetre: { label: "Point de test de la carte", icone: "multimetre" },
+  brancher: { label: "Prise d'alimentation", icone: "brancher" },
+  verifier: { label: "Écran de contrôle", icone: "verifier" },
 };
 
 const touches = new Set();
@@ -247,9 +293,86 @@ function svgOutil(cle) {
       <path d="M29 29 L43 43" stroke="#7ee787" stroke-width="5"/>
       <path d="M13 20h14" stroke="#e8eef5" stroke-width="2"/>
     `,
+    pinceau: `
+      <defs><linearGradient id="tool-bois" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d59a5c"/><stop offset="1" stop-color="#8a5a2b"/></linearGradient></defs>
+      <path d="M19 6h10l-1 20h-8z" fill="url(#tool-bois)" stroke="#6b4423"/>
+      <rect x="18" y="25" width="12" height="6" rx="1" fill="#b8c7d9" stroke="#7f93a6"/>
+      <path d="M18 31h12l-3 12h-6z" fill="#e2d3b6" stroke="#a89880"/>
+      <path d="M21 32v10M24 32v11M27 32v10" stroke="#bfae90" stroke-width="0.8"/>
+      <path d="M21 9h6M21 14h6" stroke="#f0c08a" stroke-width="1" opacity="0.6"/>
+    `,
+    pince: `
+      <defs><linearGradient id="tool-pince" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#8d9bab"/></linearGradient></defs>
+      <path d="M15 6 C13 18 20 30 23 43 L25 43 C22 28 17 17 19 6 Z" fill="url(#tool-pince)" stroke="#5c6773"/>
+      <path d="M33 6 C35 18 28 30 25 43 L23 43 C26 28 31 17 29 6 Z" fill="url(#tool-pince)" stroke="#5c6773"/>
+      <rect x="17" y="7" width="5" height="9" rx="2" fill="#ffd166"/>
+      <rect x="26" y="7" width="5" height="9" rx="2" fill="#ffd166"/>
+      <circle cx="24" cy="20" r="2.2" fill="#4aa3df"/>
+    `,
+    pate: `
+      <defs><linearGradient id="tool-tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#b8c7d9"/></linearGradient></defs>
+      <rect x="15" y="5" width="18" height="28" rx="3" fill="url(#tool-tube)" stroke="#7f93a6"/>
+      <rect x="16" y="21" width="16" height="10" rx="1" fill="#e76f51"/>
+      <text x="19" y="29" font-size="5" fill="#fff" font-family="sans-serif">TC</text>
+      <path d="M19 33h10l-2 6h-6z" fill="#dfe8f1" stroke="#7f93a6"/>
+      <path d="M21 39h6" stroke="#8d9bab" stroke-width="2"/>
+      <rect x="20" y="9" width="8" height="2" fill="#9db4cc"/>
+      <rect x="20" y="13" width="8" height="2" fill="#9db4cc"/>
+    `,
+    tapis: `
+      <defs><pattern id="tool-grille" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0h6M0 0v6" stroke="#3d5568" stroke-width="0.6"/></pattern></defs>
+      <rect x="3" y="11" width="42" height="26" rx="3" fill="#2f4a5e" stroke="#7ee787" stroke-width="1.5"/>
+      <rect x="5" y="13" width="38" height="22" rx="2" fill="url(#tool-grille)"/>
+      <circle cx="40" cy="33" r="2.5" fill="#ffd166" stroke="#8d9bab"/>
+      <path d="M42 33h5" stroke="#ffd166" stroke-width="1.5"/>
+    `,
+    bracelet: `
+      <defs><linearGradient id="tool-bracelet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4aa3df"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
+      <path d="M9 19 C9 9 39 9 39 19 C39 29 9 29 9 19 Z" fill="url(#tool-bracelet)" stroke="#1b2530"/>
+      <path d="M13 19 C13 13 35 13 35 19 C35 25 13 25 13 19 Z" fill="#1b2530" opacity="0.65"/>
+      <rect x="31" y="24" width="9" height="8" rx="2" fill="#34495e" stroke="#c9d3df"/>
+      <path d="M40 28 C44 28 43 36 47 38" stroke="#ffd166" stroke-width="1.8" fill="none" stroke-dasharray="2 2"/>
+      <circle cx="47" cy="39" r="2" fill="#c9d3df"/>
+    `,
+    sauvegarde_usb: `
+      <defs><linearGradient id="tool-usb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#9db4cc"/></linearGradient></defs>
+      <rect x="13" y="15" width="23" height="18" rx="3" fill="#263744" stroke="#7f93a6"/>
+      <rect x="16" y="18" width="17" height="12" rx="1" fill="#4aa3df"/>
+      <path d="M11 18h3v12h-3z" fill="url(#tool-usb)" stroke="#7f93a6"/>
+      <rect x="12" y="21" width="2" height="2" fill="#1b2530"/><rect x="12" y="26" width="2" height="2" fill="#1b2530"/>
+      <circle cx="33" cy="24" r="1.6" fill="#7ee787"/>
+      <rect x="36" y="20" width="7" height="8" rx="2" fill="#34495e"/>
+    `,
+    loupe: `
+      <circle cx="20" cy="19" r="12" fill="rgba(116,185,255,0.25)" stroke="#c9d3df" stroke-width="3"/>
+      <circle cx="20" cy="19" r="9" fill="none" stroke="#fff" stroke-width="1" opacity="0.6"/>
+      <path d="M29 28 L43 43" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/>
+      <path d="M31 30 L42 41" stroke="#d59a5c" stroke-width="2" stroke-linecap="round"/>
+      <path d="M16 14l5-3M14 20h4" stroke="#fff" stroke-width="1.2" opacity="0.7"/>
+    `,
+    interrupteur: `
+      <circle cx="24" cy="24" r="16" fill="#3a4a5a" stroke="#c9d3df" stroke-width="2"/>
+      <circle cx="24" cy="24" r="11" fill="#263744" stroke="#7ee787" stroke-width="2"/>
+      <path d="M24 14v10" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/>
+      <path d="M17 19a9 9 0 1 0 14 0" fill="none" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/>
+    `,
+    brancher: `
+      <path d="M6 40 C12 30 18 38 24 24" stroke="#e76f51" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <rect x="24" y="15" width="14" height="18" rx="3" fill="#c9d3df" stroke="#7f93a6"/>
+      <rect x="27" y="9" width="2.5" height="7" fill="#8d9bab"/><rect x="33" y="9" width="2.5" height="7" fill="#8d9bab"/>
+      <path d="M40 18h5v10h-5z" fill="#34495e"/>
+      <path d="M43 16v14" stroke="#7ee787" stroke-width="2"/>
+    `,
+    verifier: `
+      <rect x="5" y="8" width="38" height="27" rx="3" fill="#2f3e50" stroke="#8d9bab"/>
+      <rect x="8" y="11" width="32" height="20" rx="1" fill="#1e5a37"/>
+      <path d="M15 21l6 6 13-14" stroke="#7ee787" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="21" y="35" width="6" height="5" fill="#8d9bab"/>
+      <rect x="14" y="40" width="20" height="3" rx="1.5" fill="#aebdcb"/>
+    `,
   };
   const svg = modele2d(formes[cle] || formes.tournevis, "outil-modele");
-  return cle === "tournevis" ? svg.replace("<svg ", '<svg data-modele="tournevis" ') : svg;
+  return svg.replace("<svg ", `<svg data-modele="${cle}" `);
 }
 
 function svgPiece(type) {
@@ -320,7 +443,91 @@ function svgPiece(type) {
   return modele2d(formes[type] || formes.RAM, "piece-modele");
 }
 
+// Modèles spécifiques aux missions : chaque boîtier a sa silhouette, ses grilles
+// et sa couleur d'accentuation, tout en restant dans un viewBox 48 x 48.
+function svgModelePC(modele) {
+  const info = MODELLES_PC[modele] || MODELLES_PC["tour-bureau"];
+  const id = modele.replace(/[^a-z0-9-]/g, "");
+  const couleur = info.couleur;
+  const accent = info.accent;
+  let formes;
+
+  if (info.famille === "portable") {
+    formes = `
+      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
+      <rect x="5" y="4" width="38" height="26" rx="2" fill="${couleur}" stroke="#10151c"/>
+      <rect x="8" y="7" width="32" height="19" rx="1" fill="url(#pc-${id}-ecran)"/>
+      <rect x="8" y="22" width="32" height="4" fill="rgba(255,255,255,0.12)"/>
+      <circle cx="24" cy="5.8" r="0.7" fill="#9db4cc"/>
+      <path d="M2 31h44l-3 8H5z" fill="#b8c7d9" stroke="#7f93a6"/>
+      <rect x="7" y="33" width="23" height="4" rx="0.6" fill="#cfd9e3"/>
+      <rect x="33" y="33" width="8" height="3" rx="0.5" fill="#cfd9e3"/>
+      <rect x="18" y="38" width="12" height="2" rx="1" fill="${accent}" opacity="0.85"/>
+    `;
+  } else if (info.famille === "aio") {
+    formes = `
+      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
+      <rect x="3" y="5" width="42" height="29" rx="3" fill="${couleur}" stroke="#10151c"/>
+      <rect x="6" y="8" width="36" height="22" rx="1" fill="url(#pc-${id}-ecran)"/>
+      <rect x="6" y="26" width="36" height="4" fill="rgba(255,255,255,0.12)"/>
+      <circle cx="24" cy="6.5" r="0.8" fill="#9db4cc"/>
+      <rect x="20" y="10" width="8" height="1.5" fill="${accent}"/>
+      <rect x="22" y="34" width="4" height="7" fill="#8d9bab"/>
+      <path d="M15 41h18l2 3H13z" fill="#aebdcb"/>
+    `;
+  } else if (info.famille === "mini") {
+    formes = `
+      <rect x="7" y="13" width="34" height="22" rx="4" fill="${couleur}" stroke="#10151c"/>
+      <path d="M11 17h26M11 21h26M11 25h26" stroke="#1b2530" stroke-width="2"/>
+      <rect x="11" y="30" width="12" height="2" rx="1" fill="#8d9bab"/>
+      <circle cx="35" cy="30" r="2" fill="${accent}"/>
+      <path d="M14 9v4M34 9v4" stroke="#8d9bab" stroke-width="1.5"/>
+      <rect x="9" y="35" width="30" height="3" rx="1.5" fill="#263744"/>
+    `;
+  } else if (modele === "tour-gamer") {
+    formes = `
+      <rect x="11" y="3" width="26" height="43" rx="3" fill="${couleur}" stroke="#10151c"/>
+      <path d="M11 8 L18 3 H37 V46 H11 Z" fill="#111922" opacity="0.55"/>
+      <rect x="14" y="6" width="20" height="7" rx="1" fill="#111922" stroke="${accent}"/>
+      <rect x="14" y="15" width="20" height="3" fill="${accent}" opacity="0.85"/>
+      <rect x="14" y="20" width="20" height="20" rx="2" fill="#1b2530" stroke="#5c6773"/>
+      <circle cx="24" cy="30" r="8" fill="#263744" stroke="${accent}" stroke-width="1.5"/>
+      <path d="M24 22v16M16 30h16M18.5 24.5l11 11M29.5 24.5l-11 11" stroke="${accent}" stroke-width="1" opacity="0.85"/>
+      <rect x="16" y="41" width="16" height="2" rx="1" fill="${accent}"/>
+      <path d="M33 10h2M33 14h2" stroke="#7ee787" stroke-width="1.5"/>
+    `;
+  } else if (modele === "station-travail") {
+    formes = `
+      <rect x="9" y="5" width="30" height="40" rx="3" fill="${couleur}" stroke="#10151c"/>
+      <rect x="14" y="2" width="20" height="3" rx="1.5" fill="#8d9bab"/>
+      <rect x="12" y="8" width="24" height="4" rx="1" fill="#1b2430"/>
+      <rect x="13" y="9.5" width="22" height="1.5" fill="${accent}"/>
+      ${[14, 19, 24].map((y) => `<rect x="12" y="${y}" width="24" height="4" rx="0.8" fill="#263744" stroke="#5c6773"/>`).join("")}
+      <text x="14" y="29" font-size="3.5" fill="#c9d3df" font-family="sans-serif">WORKSTATION</text>
+      <rect x="12" y="30" width="24" height="12" rx="1" fill="#1b2430"/>
+      <circle cx="24" cy="36" r="4" fill="#263744" stroke="${accent}"/>
+      <path d="M24 32v8M20 36h8" stroke="${accent}" stroke-width="1"/>
+    `;
+  } else {
+    formes = `
+      <defs><linearGradient id="pc-${id}-case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${couleur}"/><stop offset="1" stop-color="#263744"/></linearGradient></defs>
+      <rect x="12" y="3" width="24" height="43" rx="3" fill="url(#pc-${id}-case)" stroke="#10151c"/>
+      <rect x="14.5" y="6" width="19" height="9" rx="1" fill="#1b2430"/>
+      <rect x="16" y="7.5" width="16" height="6" rx="0.5" fill="#111922"/>
+      <rect x="14.5" y="17" width="19" height="2" fill="#8d9bab"/><rect x="14.5" y="21" width="19" height="2" fill="#8d9bab"/>
+      <rect x="14.5" y="25" width="19" height="12" rx="1" fill="#263744"/>
+      <circle cx="24" cy="31" r="3.5" fill="#1b2430" stroke="#5c6773"/>
+      <path d="M24 27.5v7M20.5 31h7" stroke="${accent}" stroke-width="1.2"/>
+      <circle cx="31" cy="40" r="1.8" fill="${accent}"/>
+      <rect x="16" y="41" width="10" height="2" fill="#1b2430"/>
+    `;
+  }
+
+  return modele2d(formes, `ordinateur-modele modele-${modele}`);
+}
+
 function svgOrdinateur(type) {
+  if (MODELLES_PC[type]) return svgModelePC(type);
   const formes = {
     portable: `
       <defs><linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
@@ -553,6 +760,7 @@ function nouveauClient() {
     id,
     nom: NOMS_CLIENTS[(id - 1) % NOMS_CLIENTS.length],
     ordinateur: mission.ordinateur || ORDINATEURS[(id - 1) % ORDINATEURS.length],
+    modele: mission.modele || MODELLES_PAR_TYPE[mission.ordinateur] || "tour-bureau",
     mission,
     piece,
     indice: mission.symptome || `Le symptôme indique un problème de ${piece}.`,
@@ -1150,21 +1358,7 @@ function libelleOutil(cle, commande) {
 
 function iconeOutil(cle, commande) {
   if (cle === "piece") return svgPiece(commande?.piece || "RAM");
-  if (cle === "pate") {
-    return modele2d(`<rect x="14" y="8" width="20" height="28" rx="4" fill="#e8eef5"/><rect x="17" y="12" width="14" height="18" fill="#9db4cc"/><rect x="18" y="30" width="12" height="8" rx="2" fill="#c9d3df"/>`, "outil-modele");
-  }
-  if (cle === "pinceau") {
-    return modele2d(`<rect x="20" y="24" width="8" height="18" rx="2" fill="#c08497"/><path d="M18 10h12l-2 14H20z" fill="#d8c7a8"/>`, "outil-modele");
-  }
-  if (cle === "tapis") {
-    return modele2d(`<rect x="4" y="10" width="40" height="28" rx="3" fill="#34495e"/><path d="M8 16h32M8 22h32M8 28h32" stroke="#7ee787" stroke-width="2"/>`, "outil-modele");
-  }
-  if (cle === "bracelet") {
-    return modele2d(`<path d="M10 20c0-8 28-8 28 0s-28 8-28 0z" fill="#4aa3df"/><rect x="30" y="24" width="8" height="14" rx="2" fill="#263744"/><path d="M34 38v6" stroke="#ffd166" stroke-width="2"/>`, "outil-modele");
-  }
-  if (cle === "sauvegarde_usb") {
-    return modele2d(`<rect x="12" y="14" width="24" height="20" rx="3" fill="#263744"/><rect x="18" y="8" width="12" height="8" fill="#c9d3df"/><rect x="20" y="10" width="3" height="4" fill="#34495e"/><rect x="25" y="10" width="3" height="4" fill="#34495e"/>`, "outil-modele");
-  }
+  if (cle === "sauvegarde") return svgOutil("sauvegarde_usb");
   return svgOutil(cle);
 }
 
@@ -1199,7 +1393,7 @@ function ouvrirIntervention(maison) {
     label: "Intervention à domicile",
   };
   preparerMiniJeu({
-    commande: { nom: maison.nom, piece: "Câbles", mission, ordinateur: "portable" },
+    commande: { nom: maison.nom, piece: "Câbles", mission, ordinateur: "portable professionnel", modele: "portable-pro" },
     mission,
     intervention,
   });
@@ -1232,6 +1426,7 @@ function preparerMiniJeu(donnees) {
 function rendreReparation() {
   const r = etat.reparation;
   const etape = r.etapes[r.index];
+  const modele = identifiantModele(r.commande);
   const vis = [0, 1, 2, 3].map((i) => {
     const retiree = etape === "ouvrir"
       ? r.visRetirees.includes(i)
@@ -1257,26 +1452,40 @@ function rendreReparation() {
           ${r.pieceInstallee ? svgPiece(r.commande.piece) : svgEmplacement()}
           <span>${r.pieceInstallee ? `Nouvelle ${r.commande.piece}` : "Emplacement ${r.commande.piece}"}</span>
         </button>
-        ${etape === "fermer" ? `<button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(r.commande.ordinateur || "tour")}<span>Refermer le capot</span></button>` : ""}
+        ${etape === "fermer" ? `<button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer le capot</span></button>` : ""}
       </div>`
     : `<button type="button" class="capot" data-action="capot">
-        ${svgOrdinateur(r.commande.ordinateur || "tour")}
+        ${svgOrdinateur(modele)}
         <span>Cliquez sur le capot pour ouvrir</span>
         <small>Vue rapprochée du PC</small>
       </button>`;
 
-  const actionEtape = OUTILS_INFO[etape]?.action === "action-simple"
-    ? `<button type="button" class="outil action-etape" data-action="action-simple" data-valeur="${etape}">
-        ${iconeOutil(etape, r.commande)}<span>${OUTILS_INFO[etape].label}</span>
-      </button>`
-    : "";
   const outilsDisponibles = outilsPourMission(r.mission, r.commande);
+  const outilEtape = OUTILS_INFO[etape];
+  if (outilEtape && !outilsDisponibles.some((outil) => outil.cle === etape)) {
+    outilsDisponibles.unshift({
+      cle: etape,
+      label: outilEtape.label,
+      icone: iconeOutil(etape, r.commande),
+      action: "outil",
+    });
+  }
   const outils = outilsDisponibles.map((outil) => `
     <button type="button" class="outil ${r.outil === outil.cle ? "actif" : ""}"
       data-action="${outil.action}" data-outil="${outil.cle}" data-valeur="${outil.cle}">
       ${outil.icone}<span>${outil.label}</span>
     </button>
-  `).join("") + actionEtape;
+  `).join("");
+  const outilEnMain = r.outil
+    ? `<p class="outil-en-main">Outil en main : <strong>${libelleOutil(r.outil, r.commande)}</strong></p>`
+    : `<p class="outil-en-main">Aucun outil en main.</p>`;
+
+  const cibleInfo = CIBLES_REPARATION[etape];
+  const cible = cibleInfo
+    ? `<button type="button" class="pc-cible cible-${etape}" data-action="cible" data-cible="${etape}">
+        ${svgOutil(cibleInfo.icone)}<span>${cibleInfo.label}</span>
+      </button>`
+    : "";
 
   const logementsVis = [0, 1, 2, 3].map((i) => {
     const occupe = i < r.visBoite;
@@ -1297,20 +1506,23 @@ function rendreReparation() {
 
   afficherOverlay(`
     <div class="reparation">
-      <h2>${svgOrdinateur(r.commande.ordinateur || "tour")} ${r.mission.label} — ${r.commande.nom}</h2>
+      <h2>${svgOrdinateur(modele)} ${r.mission.label} — ${r.commande.nom}</h2>
       <p class="reparation-symptome"><strong>Symptôme :</strong> ${r.mission.symptome || ""}</p>
       <p class="instruction">${INSTRUCTIONS_REPARATION[etape] || ""}
         <strong>(${Math.min(r.index + 1, r.etapes.length)}/${r.etapes.length})</strong></p>
       <div class="poste-reparation">
-        <div class="boitier ${r.capotOuvert ? "ouvert" : ""}">
+        <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
+          <span class="modele-pc-nom">${MODELLES_PC[modele]?.label || modele}</span>
           <div class="vis-groupe">${vis}</div>
           ${interieur}
+          ${cible}
           <button type="button" class="bouton-power" data-action="power" aria-label="Bouton d'alimentation">${svgPower()}</button>
         </div>
         <div class="boite-a-outils">
           <h3>Boîte à outils</h3>
           ${outils}
-          <p class="astuce">Sélectionnez l'outil requis par l'étape, puis effectuez l'action sur la vue du PC.</p>
+          ${outilEnMain}
+          <p class="astuce">Prenez un vrai outil, puis cliquez sur la zone du PC correspondante.</p>
         </div>
         ${boiteDediee}
       </div>
@@ -1365,8 +1577,13 @@ function gererReparation(action, donnees = {}) {
   const etape = r.etapes[r.index];
 
 
-  if (["diagnostic", "sauvegarde", "eteindre", "debrancher", "bracelet", "multimetre", "brancher", "verifier"].includes(etape)) {
-    if (action === "action-simple" && donnees.valeur === etape) {
+  const outilEtape = OUTILS_INFO[etape];
+  if (outilEtape?.cible) {
+    if (action === "cible" && donnees.cible === etape) {
+      if (r.outil !== etape) {
+        infoReparation(`Prenez d'abord ${outilEtape.label.toLowerCase()} dans la boîte à outils.`);
+        return;
+      }
       if (etape === "diagnostic") r.diagnosticFait = true;
       if (etape === "verifier") r.verifFaite = true;
       avancerReparation();
@@ -1495,6 +1712,10 @@ function gererReparation(action, donnees = {}) {
 
   if (etape === "retirer") {
     if (action === "ancienne") {
+      if (r.outil !== "pince" && r.outil !== "tournevis") {
+        infoReparation("Prenez la pince à épiler (ou le tournevis) pour retirer l'ancienne pièce.");
+        return;
+      }
       r.ancienneRetiree = true;
       avancerReparation();
       return;
@@ -1766,6 +1987,45 @@ function dessinerOutilCanvas(cle, x, y, taille = 24) {
       ctx.fillStyle = "#263744"; ctx.fillRect(14, 9, 20, 13);
       ctx.fillStyle = "#34495e";
       ctx.beginPath(); ctx.arc(24, 32, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (cle === "pinceau") {
+      ctx.fillStyle = "#c08497"; ctx.fillRect(19, 6, 10, 20);
+      ctx.fillStyle = "#b8c7d9"; ctx.fillRect(18, 25, 12, 6);
+      ctx.fillStyle = "#d8c7a8";
+      ctx.beginPath(); ctx.moveTo(18, 31); ctx.lineTo(30, 31); ctx.lineTo(27, 43); ctx.lineTo(21, 43); ctx.closePath(); ctx.fill();
+    } else if (cle === "pince") {
+      ctx.strokeStyle = "#c9d3df"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(16, 6); ctx.lineTo(23, 42); ctx.moveTo(32, 6); ctx.lineTo(25, 42); ctx.stroke();
+      ctx.fillStyle = "#ffd166"; ctx.fillRect(15, 6, 5, 9); ctx.fillRect(28, 6, 5, 9);
+    } else if (cle === "pate") {
+      ctx.fillStyle = "#e8eef5"; ctx.fillRect(15, 5, 18, 28);
+      ctx.fillStyle = "#e76f51"; ctx.fillRect(16, 21, 16, 10);
+      ctx.fillStyle = "#dfe8f1";
+      ctx.beginPath(); ctx.moveTo(19, 33); ctx.lineTo(29, 33); ctx.lineTo(27, 43); ctx.lineTo(21, 43); ctx.closePath(); ctx.fill();
+    } else if (cle === "bracelet") {
+      ctx.strokeStyle = "#4aa3df"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(24, 20, 15, 8, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(38, 23); ctx.lineTo(46, 40); ctx.stroke(); ctx.setLineDash([]);
+    } else if (cle === "sauvegarde_usb" || cle === "sauvegarde") {
+      ctx.fillStyle = "#263744"; ctx.fillRect(13, 15, 23, 18);
+      ctx.fillStyle = "#4aa3df"; ctx.fillRect(16, 18, 17, 12);
+      ctx.fillStyle = "#c9d3df"; ctx.fillRect(11, 18, 3, 12);
+      ctx.fillStyle = "#7ee787"; ctx.beginPath(); ctx.arc(33, 24, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (cle === "loupe" || cle === "diagnostic") {
+      ctx.strokeStyle = "#c9d3df"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(20, 19, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#d59a5c"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(29, 28); ctx.lineTo(43, 42); ctx.stroke();
+    } else if (cle === "interrupteur" || cle === "eteindre") {
+      ctx.fillStyle = "#3a4a5a"; ctx.beginPath(); ctx.arc(24, 24, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(24, 24, 10, 0.5, Math.PI * 2 - 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(24, 12); ctx.lineTo(24, 24); ctx.stroke();
+    } else if (cle === "brancher" || cle === "verifier") {
+      ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(5, 42); ctx.bezierCurveTo(12, 30, 18, 38, 24, 24); ctx.stroke();
+      ctx.fillStyle = "#c9d3df"; ctx.fillRect(24, 15, 14, 18);
+      ctx.fillStyle = "#7ee787"; ctx.fillRect(41, 18, 4, 12);
     } else {
       ctx.fillStyle = "#d95a45"; ctx.fillRect(2, 18, 20, 12);
       ctx.fillStyle = "#aebdcb"; ctx.fillRect(20, 20, 18, 8);
@@ -1778,6 +2038,60 @@ function dessinerOutilCanvas(cle, x, y, taille = 24) {
 
 function dessinerOrdinateurCanvas(type, x, y, taille = 34) {
   avecModele(x, y, taille, () => {
+    const modele = MODELLES_PC[type];
+    if (modele) {
+      const couleur = modele.couleur;
+      const accent = modele.accent;
+      if (modele.famille === "portable") {
+        ctx.fillStyle = couleur; ctx.fillRect(5, 4, 38, 26);
+        ctx.fillStyle = "#4f9ed6"; ctx.fillRect(8, 7, 32, 19);
+        ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(8, 22, 32, 4);
+        ctx.fillStyle = "#b8c7d9";
+        ctx.beginPath(); ctx.moveTo(2, 31); ctx.lineTo(46, 31); ctx.lineTo(43, 39); ctx.lineTo(5, 39); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#cfd9e3"; ctx.fillRect(7, 33, 23, 4); ctx.fillRect(33, 33, 8, 3);
+        ctx.fillStyle = accent; ctx.fillRect(18, 38, 12, 2);
+      } else if (modele.famille === "aio") {
+        ctx.fillStyle = couleur; ctx.fillRect(3, 5, 42, 29);
+        ctx.fillStyle = "#4f9ed6"; ctx.fillRect(6, 8, 36, 22);
+        ctx.fillStyle = accent; ctx.fillRect(20, 10, 8, 1.5);
+        ctx.fillStyle = "#8d9bab"; ctx.fillRect(22, 34, 4, 7);
+        ctx.fillStyle = "#aebdcb";
+        ctx.beginPath(); ctx.moveTo(15, 41); ctx.lineTo(33, 41); ctx.lineTo(35, 44); ctx.lineTo(13, 44); ctx.closePath(); ctx.fill();
+      } else if (modele.famille === "mini") {
+        ctx.fillStyle = couleur; ctx.fillRect(7, 13, 34, 22);
+        ctx.fillStyle = "#1b2530";
+        ctx.fillRect(11, 17, 26, 2); ctx.fillRect(11, 21, 26, 2); ctx.fillRect(11, 25, 26, 2);
+        ctx.fillStyle = "#8d9bab"; ctx.fillRect(11, 30, 12, 2);
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(35, 30, 2, 0, Math.PI * 2); ctx.fill();
+      } else if (type === "tour-gamer") {
+        ctx.fillStyle = couleur; ctx.fillRect(11, 3, 26, 43);
+        ctx.fillStyle = "#111922"; ctx.fillRect(11, 8, 7, 38); ctx.fillRect(14, 6, 20, 7);
+        ctx.fillStyle = accent; ctx.fillRect(14, 15, 20, 3); ctx.fillRect(16, 41, 16, 2);
+        ctx.fillStyle = "#263744"; ctx.fillRect(14, 20, 20, 20);
+        ctx.fillStyle = "#1b2530"; ctx.beginPath(); ctx.arc(24, 30, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = accent; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(24, 22); ctx.lineTo(24, 38); ctx.moveTo(16, 30); ctx.lineTo(32, 30); ctx.stroke();
+      } else if (type === "station-travail") {
+        ctx.fillStyle = couleur; ctx.fillRect(9, 5, 30, 40);
+        ctx.fillStyle = "#8d9bab"; ctx.fillRect(14, 2, 20, 3);
+        ctx.fillStyle = "#1b2430"; ctx.fillRect(12, 8, 24, 4);
+        ctx.fillStyle = accent; ctx.fillRect(13, 9.5, 22, 1.5);
+        ctx.fillStyle = "#263744";
+        for (const by of [14, 19, 24]) ctx.fillRect(12, by, 24, 4);
+        ctx.fillStyle = "#1b2430"; ctx.fillRect(12, 30, 24, 12);
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(24, 36, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = couleur; ctx.fillRect(12, 3, 24, 43);
+        ctx.fillStyle = "#111922"; ctx.fillRect(14.5, 6, 19, 9);
+        ctx.fillStyle = "#8d9bab"; ctx.fillRect(14.5, 17, 19, 2); ctx.fillRect(14.5, 21, 19, 2);
+        ctx.fillStyle = "#263744"; ctx.fillRect(14.5, 25, 19, 12);
+        ctx.fillStyle = "#1b2430"; ctx.beginPath(); ctx.arc(24, 31, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(31, 40, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+
+    // Anciens types génériques, conservés pour les appels directs.
     if (type === "portable" || type === "netbook") {
       ctx.fillStyle = "#2f3e50"; ctx.fillRect(6, 5, 36, 25);
       ctx.fillStyle = "#4f9ed6"; ctx.fillRect(8.5, 7.5, 31, 19);
@@ -1806,11 +2120,14 @@ function dessinerDecorationsGarage() {
   // Étagère à outils.
   ctx.fillStyle = "#7a5a3a";
   ctx.fillRect(40, 40, 260, 40);
-  dessinerOutilCanvas("tournevis", 55, 42, 26);
-  dessinerOutilCanvas("air", 105, 42, 26);
-  dessinerOutilCanvas("multimetre", 155, 42, 26);
-  dessinerPieceCanvas("RAM", 205, 43, 26);
-  dessinerPieceCanvas("Câbles", 255, 43, 26);
+  dessinerOutilCanvas("tournevis", 42, 43, 22);
+  dessinerOutilCanvas("pince", 76, 43, 22);
+  dessinerOutilCanvas("multimetre", 110, 43, 22);
+  dessinerOutilCanvas("pinceau", 144, 43, 22);
+  dessinerOutilCanvas("sauvegarde_usb", 178, 43, 22);
+  dessinerOutilCanvas("air", 212, 43, 22);
+  dessinerPieceCanvas("RAM", 246, 44, 22);
+  dessinerPieceCanvas("Câbles", 280, 44, 22);
   ctx.fillStyle = "#ffd166";
   ctx.font = "bold 12px sans-serif";
   ctx.fillText("OUTILS ET PIÈCES", 50, 96);
@@ -1953,10 +2270,10 @@ function dessinerComptoir() {
 function dessinerAtelier() {
   ctx.fillStyle = "#4d6b8a";
   ctx.fillRect(380, 300, 220, 30);
-  const modele = etat.commandes.find((c) => c.id === etat.commandeActiveId)?.ordinateur
-    || etat.commandes[0]?.ordinateur
-    || "tour";
-  dessinerOrdinateurCanvas(modele, 445, 244, 70);
+  const commande = etat.commandes.find((c) => c.id === etat.commandeActiveId)
+    || etat.commandes[0]
+    || { ordinateur: "tour" };
+  dessinerOrdinateurCanvas(identifiantModele(commande), 445, 244, 70);
   ctx.fillStyle = "#ffd166";
   ctx.font = "bold 15px sans-serif";
   ctx.fillText("ATELIER", 448, 290);
@@ -2105,7 +2422,7 @@ function dessinerClient() {
   ctx.fillStyle = "#10151c";
   ctx.font = "bold 16px sans-serif";
   ctx.fillText("?", x + 13, y - 11);
-  dessinerOrdinateurCanvas(etat.clientEnAttente.ordinateur, x + 22, y + 22, 26);
+  dessinerOrdinateurCanvas(identifiantModele(etat.clientEnAttente), x + 22, y + 22, 26);
 
   const ratio = Math.max(0, etat.clientEnAttente.patience / PATIENCE_CLIENT_MS);
   ctx.fillStyle = "#10151c";
@@ -2310,7 +2627,7 @@ overlay.addEventListener("click", (e) => {
     avancerDialogue();
   } else if (action === "dialogue-option") {
     choisirOption(Number(bouton.dataset.option));
-  } else if (["outil", "vis", "prendre-vis", "capot", "poussiere", "ancienne", "slot", "power", "action-simple"].includes(action)) {
+  } else if (["outil", "cible", "vis", "prendre-vis", "capot", "poussiere", "ancienne", "slot", "power"].includes(action)) {
     gererReparation(action, bouton.dataset);
   }
 });

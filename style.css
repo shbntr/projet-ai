@@ -298,6 +298,82 @@ kbd {
   background: #1b2530;
 }
 
+.modele-pc-nom {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 4;
+  padding: 2px 8px;
+  background: rgba(16, 21, 28, 0.75);
+  color: #ffd166;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.carte .boitier.modele-tour-gamer {
+  background: radial-gradient(circle at top, #3a2b3a, #1b2530 70%);
+  border-color: #ff6b9d;
+}
+
+.carte .boitier.modele-station-travail {
+  background: radial-gradient(circle at top, #4a4636, #1b2530 70%);
+  border-color: #ffd166;
+}
+
+.carte .boitier.modele-mini-pc .vis {
+  width: 22px;
+  height: 22px;
+}
+
+.carte .boitier.modele-mini-pc .vis:nth-child(1) { top: 24%; left: 24%; }
+.carte .boitier.modele-mini-pc .vis:nth-child(2) { top: 24%; right: 24%; }
+.carte .boitier.modele-mini-pc .vis:nth-child(3) { bottom: 24%; left: 24%; }
+.carte .boitier.modele-mini-pc .vis:nth-child(4) { bottom: 24%; right: 24%; }
+
+.carte .boitier.modele-portable-pro .vis:nth-child(1) { top: auto; bottom: 8px; left: 22%; }
+.carte .boitier.modele-portable-pro .vis:nth-child(2) { top: auto; bottom: 8px; left: 40%; }
+.carte .boitier.modele-portable-pro .vis:nth-child(3) { top: auto; bottom: 8px; left: 58%; }
+.carte .boitier.modele-portable-pro .vis:nth-child(4) { top: auto; bottom: 8px; left: 76%; }
+
+.carte .pc-cible {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  margin: 0;
+  padding: 6px 10px;
+  background: #263744;
+  color: #e8eef5;
+  border: 1px solid #ffd166;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.carte .pc-cible:hover {
+  background: #34495e;
+}
+
+.carte .pc-cible .outil-modele {
+  width: 28px;
+  height: 28px;
+}
+
+.outil-en-main {
+  margin: 10px 0 6px;
+  color: #9db4cc;
+  font-size: 0.8rem;
+}
+
+.outil-en-main strong {
+  color: #ffd166;
+}
+
 .vis-groupe {
   position: absolute;
   inset: 0;
