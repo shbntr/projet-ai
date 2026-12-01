@@ -417,4 +417,46 @@ la pâte thermique. »
 - node --check game.js : OK. node tests/test-reparation.js : PASS, avec huit
   assertions supplémentaires couvrant le parcours réel depuis le monde.
 
+14. AMÉLIORATION GLOBALE DU POSTE DE RÉPARATION (1er décembre 2026)
+------------------------------------------------------------------
+
+Demande : « ameliore beaucoup plus » ; priorité retenue : tout améliorer
+(graphismes, gameplay, ambiance sonore et interface).
+
+14.1 Ambiance sonore
+- Nouvelle table SONS_ATELIER : vis, capot, air comprimé, clip, pâte thermique,
+  mesure au multimètre, mise sous tension, loupe et sélection d'outil.
+- Les sons mêlent oscillateurs et souffles de bruit blanc filtré, toujours
+  synthétisés par WebAudio, sans fichier ni dépendance externe.
+
+14.2 Nouvelle panne et gameplay
+- Ajout d'une septième mission : « PC qui chauffe sans bruit », dont la cause est
+  la pâte thermique desséchée. Le CPU devient la cible de la loupe et de l'outil
+  pâte ; aucune pièce de remplacement n'est exigée ni consommée, seul le tube
+  de pâte thermique est décrémenté du stock.
+- La pièce « Pâte thermique » rejoint TYPES_PIECES : elle peut être reçue, rangée
+  ou achetée en réserve comme les autres.
+- Les six modèles de PC existants sont conservés ; la nouvelle mission réutilise
+  la tour de bureau.
+
+14.3 Interface et graphismes
+- Le boîtier ouvert n'affiche plus une grille abstraite : chaque composant est
+  positionné en pourcentage dans un châssis éclaté propre à sa famille (tour,
+  portable, tout-en-un, mini-PC). La carte mère sert de fond, les autres pièces
+  sont clipsées à leur emplacement.
+- La pièce défectueuse clignote après confirmation à la loupe ; l'emplacement
+  vide est dessiné en pointillés après retrait ; la pièce neuve s'allume en vert.
+- Ajout d'une barre de progression, d'un journal des cinq dernières actions,
+  de l'aide contextuelle de l'outil en main et d'un curseur qui suit la souris.
+- Les vis et le bouton d'alimentation passent au-dessus du châssis pour rester
+  cliquables ; une disposition responsive empile les panneaux sous 900 px.
+- Nouveaux sons branchés sur les gestes correspondants.
+
+14.4 Vérification
+- node --check game.js : OK.
+- node tests/test-reparation.js : PASS. Le harnais vérifie en plus la vue éclatée,
+  la barre de progression, le journal et toute la réparation « pâte thermique »,
+  jusqu'au test final et à la consommation du tube.
+- README.md mis à jour (7 missions, sons d'atelier, vue éclatée, nouvelle panne).
+
 Fin du récapitulatif.

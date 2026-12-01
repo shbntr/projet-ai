@@ -14,7 +14,7 @@ const LARGEUR_MONDE = 1600;
 const HAUTEUR_MONDE = 900;
 const VITESSE_JOUEUR = 210;
 const TYPES_PIECES = [
-  "RAM", "SSD", "Ventilateur", "Alimentation", "Carte graphique", "Câbles",
+  "RAM", "SSD", "Ventilateur", "Alimentation", "Carte graphique", "Câbles", "Pâte thermique",
 ];
 
 const OBJECTIFS_JOURS = [
@@ -109,6 +109,14 @@ const MISSIONS = [
     modele: "mini-pc",
     symptome: "Coupures aléatoires, périphériques non détectés.",
   },
+  {
+    id: "pate",
+    label: "PC qui chauffe sans bruit",
+    piece: "Pâte thermique",
+    ordinateur: "tour de bureau",
+    modele: "tour-bureau",
+    symptome: "Le PC chauffe beaucoup mais le ventilateur reste silencieux.",
+  },
 ];
 
 // Le client décrit seulement un symptôme. C'est au technicien de formuler une
@@ -190,6 +198,19 @@ const DIAGNOSTICS = {
       { id: "cables", label: "Câbles desserrés ou coupés" },
       { id: "alimentation", label: "Alimentation instable" },
       { id: "ssd", label: "Disque qui se déconnecte" },
+    ],
+  },
+  pate: {
+    titre: "Surchauffe silencieuse",
+    cause: "Pâte thermique",
+    travail: "Renouveler la pâte thermique sur le CPU",
+    explication: "Le ventilateur tourne normalement mais la pâte thermique est desséchée : la chaleur ne passe plus du CPU vers le radiateur.",
+    indiceSupplementaire: "Le ventilateur reste silencieux, pourtant le CPU affiche 95 °C au bout de deux minutes.",
+    bonneHypothese: "pate",
+    hypotheses: [
+      { id: "pate", label: "Pâte thermique desséchée" },
+      { id: "ventilateur", label: "Ventilateur défectueux" },
+      { id: "alimentation", label: "Alimentation qui chauffe" },
     ],
   },
   intervention: {
@@ -289,10 +310,12 @@ function objectifsReparation(mission) {
     { id: "nettoyer", label: "Dépoussiérer les 3 zones intérieures" },
   ];
   if (mission?.id === "ssd") liste.push({ id: "sauvegarde", label: "Sauvegarder les données sur clé USB" });
-  if (mission?.id === "ventilateur") liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
+  if (["ventilateur", "pate"].includes(mission?.id)) liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
   if (["alimentation", "cables"].includes(mission?.id)) liste.push({ id: "multimetre", label: "Mesurer la tension au multimètre" });
+  if (diagnostic.cause !== "Pâte thermique") {
+    liste.push({ id: "remplacer", label: `Retirer l'ancienne pièce et installer ${mission?.piece || "la neuve"}` });
+  }
   liste.push(
-    { id: "remplacer", label: `Retirer l'ancienne pièce et installer ${mission?.piece || "la neuve"}` },
     { id: "fermer", label: "Refermer le boîtier et remettre les 4 vis" },
     { id: "brancher", label: "Rebrancher le câble secteur" },
     { id: "tester", label: "Allumer et lancer le test final" }
@@ -326,7 +349,8 @@ function objectifsManquants(r) {
 function composantsPourModele(modele, piece) {
   const famille = MODELLES_PC[modele]?.famille || "tour";
   const noms = [...(COMPOSANTS_PAR_FAMILLE[famille] || COMPOSANTS_PAR_FAMILLE.tour)];
-  if (piece && !noms.includes(piece)) noms.push(piece);
+  // La pâte thermique n'est pas une pièce du boîtier : c'est le CPU qui reçoit l'application.
+  if (piece && piece !== "Pâte thermique" && !noms.includes(piece)) noms.push(piece);
   return noms.map((nom) => ({ nom, etat: nom === piece ? "defectueux" : "ok" }));
 }
 
@@ -638,6 +662,16 @@ function svgPiece(type) {
       <rect x="35" y="18" width="5" height="12" rx="1" fill="#c9d3df"/>
       <path d="M14 18h12M14 22h12M14 26h8" stroke="#4aa3df" stroke-width="1.5"/>
     `,
+    "Pâte thermique": `
+      <defs><linearGradient id="tube-pate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#9db4cc"/></linearGradient></defs>
+      <rect x="15" y="6" width="18" height="7" rx="2" fill="#34495e" stroke="#8d9bab"/>
+      <rect x="17" y="12" width="14" height="4" fill="#5c6773"/>
+      <path d="M15 16h18l-2 24H17z" fill="url(#tube-pate)" stroke="#7f93a6" stroke-width="1"/>
+      <rect x="18" y="22" width="12" height="13" rx="1" fill="#2f3e50"/>
+      <text x="20" y="30" font-size="4.5" fill="#ffd166" font-family="sans-serif">THERMAL</text>
+      <circle cx="24" cy="34" r="1.6" fill="#c9d3df"/>
+      <path d="M20 40h8l-1 4h-6z" fill="#b8c7d9"/>
+    `,
     Écran: `
       <rect x="4" y="6" width="40" height="30" rx="2" fill="#263744" stroke="#8d9bab" stroke-width="1.5"/>
       <rect x="7" y="9" width="34" height="24" rx="1" fill="#4f9ed6"/>
@@ -823,6 +857,29 @@ function objectifsAtteints() {
   return c.clients >= o.clients && c.pieces >= o.pieces && c.reparations >= o.reparations;
 }
 
+// Petits « effets » synthétisés : aucune dépendance, aucun fichier audio.
+// Chaque son est une courte partition d'oscillateurs, parfois doublée d'un
+// souffle de bruit blanc pour le métal, l'air comprimé ou le plastique.
+const SONS_ATELIER = {
+  accueil: { notes: [[523, 0, 0.1], [659, 0.09, 0.11]] },
+  piece: { notes: [[440, 0, 0.08], [880, 0.06, 0.07]] },
+  erreur: { notes: [[160, 0, 0.18], [120, 0.09, 0.16]], type: "square" },
+  reparation: { notes: [[392, 0, 0.09], [523, 0.08, 0.09], [659, 0.16, 0.09], [784, 0.24, 0.14]] },
+  fin: { notes: [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1046, 0.3, 0.25]] },
+  cafe: { notes: [[330, 0, 0.08], [494, 0.08, 0.12]] },
+  dialogue: { notes: [[660, 0, 0.04]] },
+  pas: { notes: [[110, 0, 0.03]], volume: 0.015 },
+  vis: { notes: [[180, 0, 0.04], [260, 0.05, 0.03], [150, 0.1, 0.05]], type: "square", volume: 0.035, bruit: 0.05 },
+  capot: { notes: [[90, 0, 0.12], [70, 0.1, 0.14]], type: "triangle", volume: 0.07, bruit: 0.12 },
+  air: { notes: [[1200, 0, 0.16]], type: "sine", volume: 0.02, bruit: 0.22, filtre: "highpass" },
+  clip: { notes: [[900, 0, 0.03], [1300, 0.04, 0.04]], type: "square", volume: 0.045 },
+  pate: { notes: [[240, 0, 0.09], [200, 0.08, 0.1]], type: "sine", volume: 0.04 },
+  mesure: { notes: [[880, 0, 0.06], [880, 0.12, 0.06], [880, 0.24, 0.08]], type: "square", volume: 0.03 },
+  power: { notes: [[180, 0, 0.05], [360, 0.06, 0.06], [520, 0.13, 0.1]], type: "triangle", volume: 0.06 },
+  loupe: { notes: [[700, 0, 0.05], [1050, 0.06, 0.07]], volume: 0.035 },
+  outil: { notes: [[520, 0, 0.035]], type: "triangle", volume: 0.03 },
+};
+
 function jouerSon(nom) {
   if (!etat || !etat.audioActif) return;
   try {
@@ -831,30 +888,42 @@ function jouerSon(nom) {
     if (!contexteAudio) contexteAudio = new Constructeur();
     if (contexteAudio.state === "suspended") contexteAudio.resume();
 
-    const partitions = {
-      accueil: [[523, 0, 0.1], [659, 0.09, 0.11]],
-      piece: [[440, 0, 0.08], [880, 0.06, 0.07]],
-      erreur: [[160, 0, 0.18]],
-      reparation: [[392, 0, 0.09], [523, 0.08, 0.09], [659, 0.16, 0.09], [784, 0.24, 0.14]],
-      fin: [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1046, 0.3, 0.25]],
-      cafe: [[330, 0, 0.08], [494, 0.08, 0.12]],
-      dialogue: [[660, 0, 0.04]],
-      pas: [[110, 0, 0.03]],
-    };
-    for (const [frequence, delai, duree] of partitions[nom] || []) {
+    const son = SONS_ATELIER[nom] || { notes: [] };
+    const volume = son.volume ?? 0.07;
+    for (const [frequence, delai, duree] of son.notes) {
       const oscillateur = contexteAudio.createOscillator();
       const gainNode = contexteAudio.createGain();
       const debut = contexteAudio.currentTime + delai;
-      oscillateur.type = nom === "erreur" ? "square" : "sine";
+      oscillateur.type = son.type || "sine";
       oscillateur.frequency.setValueAtTime(frequence, debut);
-      const volume = nom === "pas" ? 0.015 : 0.07;
       gainNode.gain.setValueAtTime(0.0001, debut);
-      gainNode.gain.exponentialRampToValueAtTime(volume, debut + 0.01);
+      gainNode.gain.exponentialRampToValueAtTime(volume, debut + 0.008);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
       oscillateur.connect(gainNode);
       gainNode.connect(contexteAudio.destination);
       oscillateur.start(debut);
       oscillateur.stop(debut + duree + 0.02);
+    }
+    if (son.bruit) {
+      const longueur = Math.floor(contexteAudio.sampleRate * son.bruit);
+      const tampon = contexteAudio.createBuffer(1, longueur, contexteAudio.sampleRate);
+      const donnees = tampon.getChannelData(0);
+      for (let i = 0; i < longueur; i++) donnees[i] = (Math.random() * 2 - 1) * (1 - i / longueur);
+      const source = contexteAudio.createBufferSource();
+      source.buffer = tampon;
+      const gainBruit = contexteAudio.createGain();
+      gainBruit.gain.value = volume * 0.8;
+      if (son.filtre === "highpass") {
+        const filtre = contexteAudio.createBiquadFilter();
+        filtre.type = "highpass";
+        filtre.frequency.value = 2400;
+        source.connect(filtre);
+        filtre.connect(gainBruit);
+      } else {
+        source.connect(gainBruit);
+      }
+      gainBruit.connect(contexteAudio.destination);
+      source.start();
     }
   } catch (_) {
     // Audio non disponible : le jeu reste jouable.
@@ -1555,7 +1624,7 @@ function parlerCafe() {
 /* ---------- Réparations et missions ---------- */
 
 function libelleOutil(cle, commande, cause) {
-  if (cle === "piece") return `${cause || commande?.piece || "Pièce"} neuve`;
+  if (cle === "piece") return cause === "Pâte thermique" ? "Pièce neuve" : `${cause || commande?.piece || "Pièce"} neuve`;
   return OUTILS_INFO[cle]?.label || cle;
 }
 
@@ -1610,6 +1679,7 @@ function preparerMiniJeu(donnees) {
     modele,
     diagnostic,
     cause: diagnostic.cause,
+    cible: diagnostic.cause === "Pâte thermique" ? "CPU" : diagnostic.cause,
     objectifs: objectifsReparation(donnees.mission),
     composants: composantsPourModele(modele, diagnostic.cause),
     outil: null,
@@ -1637,6 +1707,7 @@ function preparerMiniJeu(donnees) {
     ancienneRetiree: false,
     pieceInstallee: false,
     verifFaite: false,
+    journal: [],
     erreur: "",
     info: "Le client décrit un symptôme, pas la pièce. Formulez votre hypothèse, prenez un outil, puis cliquez sur la pièce ou la zone du PC à traiter.",
   };
@@ -1644,10 +1715,88 @@ function preparerMiniJeu(donnees) {
   rendreReparation();
 }
 
+// Positions des pièces dans le boîtier ouvert, en pourcentages du châssis.
+// Chaque famille de PC a son propre plan : la carte mère sert de fond et les
+// autres composants sont clipsés à leur emplacement réel.
+const EMPLACEMENTS_COMPOSANTS = {
+  tour: {
+    "Carte mère": { x: 5, y: 12, w: 56, h: 56, fond: true },
+    CPU: { x: 30, y: 18, w: 13, h: 13 },
+    RAM: { x: 12, y: 22, w: 14, h: 13 },
+    SSD: { x: 12, y: 54, w: 14, h: 10 },
+    "Carte graphique": { x: 30, y: 44, w: 27, h: 12 },
+    Ventilateur: { x: 72, y: 14, w: 20, h: 18 },
+    Alimentation: { x: 72, y: 66, w: 22, h: 22 },
+    Câbles: { x: 56, y: 68, w: 14, h: 18 },
+    Écran: { x: 72, y: 38, w: 20, h: 18 },
+    Batterie: { x: 72, y: 38, w: 20, h: 18 },
+  },
+  portable: {
+    "Carte mère": { x: 6, y: 16, w: 56, h: 54, fond: true },
+    CPU: { x: 30, y: 22, w: 13, h: 13 },
+    RAM: { x: 10, y: 26, w: 14, h: 12 },
+    SSD: { x: 10, y: 54, w: 16, h: 10 },
+    Batterie: { x: 66, y: 20, w: 27, h: 38 },
+    Ventilateur: { x: 68, y: 64, w: 20, h: 18 },
+    Écran: { x: 6, y: 4, w: 42, h: 10 },
+    Câbles: { x: 44, y: 68, w: 16, h: 16 },
+  },
+  aio: {
+    "Carte mère": { x: 18, y: 20, w: 48, h: 48, fond: true },
+    CPU: { x: 38, y: 26, w: 13, h: 13 },
+    RAM: { x: 22, y: 30, w: 13, h: 11 },
+    SSD: { x: 22, y: 54, w: 14, h: 10 },
+    Écran: { x: 8, y: 4, w: 64, h: 14 },
+    Ventilateur: { x: 70, y: 30, w: 20, h: 18 },
+    Alimentation: { x: 70, y: 56, w: 22, h: 22 },
+    Câbles: { x: 10, y: 68, w: 18, h: 18 },
+  },
+  mini: {
+    "Carte mère": { x: 12, y: 14, w: 60, h: 58, fond: true },
+    CPU: { x: 38, y: 20, w: 14, h: 14 },
+    RAM: { x: 16, y: 24, w: 15, h: 12 },
+    SSD: { x: 16, y: 52, w: 15, h: 10 },
+    Ventilateur: { x: 62, y: 22, w: 20, h: 18 },
+    Alimentation: { x: 62, y: 56, w: 22, h: 22 },
+    Câbles: { x: 42, y: 68, w: 16, h: 16 },
+    Écran: { x: 42, y: 44, w: 16, h: 12 },
+  },
+};
+
+function emplacementComposant(nom, famille) {
+  const table = EMPLACEMENTS_COMPOSANTS[famille] || EMPLACEMENTS_COMPOSANTS.tour;
+  return table[nom] || { x: 42, y: 42, w: 18, h: 16 };
+}
+
+const AIDE_OUTILS = {
+  diagnostic: "Cliquez sur chaque pièce avec la loupe : la pièce défectueuse se met à clignoter.",
+  tournevis: "Cliquez sur les 4 vis du boîtier pour les dévisser, puis sur une vis de la boîte pour la revisser.",
+  cable: "Cliquez sur la prise secteur pour débrancher ou rebrancher le PC.",
+  tapis: "Cliquez sur le plan de travail antistatique pour le poser.",
+  bracelet: "Cliquez sur le point de terre pour attacher le bracelet.",
+  sauvegarde_usb: "Cliquez sur le port USB pour copier les données avant d'intervenir.",
+  multimetre: "Cliquez sur le point de test, PC éteint, pour mesurer la tension.",
+  pince: "Cliquez sur la pièce défectueuse pour la retirer de son emplacement.",
+  air: "Cliquez sur les zones poussiéreuses pour les souffler.",
+  pinceau: "Cliquez sur les zones poussiéreuses pour les brosser.",
+  pate: "Cliquez sur le CPU pour étaler une fine couche de pâte thermique.",
+  piece: "Cliquez sur l'emplacement vide pour installer la pièce neuve.",
+  verifier: "Allumez le PC puis cliquez sur l'écran de contrôle pour lancer le test final.",
+};
+
+function aideOutil(cle) {
+  if (!cle) return "Choisissez un outil dans la boîte, puis cliquez sur la pièce ou la zone à traiter.";
+  if (estTournevis(cle)) return AIDE_OUTILS.tournevis;
+  if (cle === "tournevis-ph1" || cle === "tournevis-ph2" || cle === "tournevis-plat" || cle === "tournevis-torx") return AIDE_OUTILS.tournevis;
+  return AIDE_OUTILS[cle] || "Cliquez sur la zone du PC correspondant à cet outil.";
+}
+
 function rendreReparation() {
   const r = etat.reparation;
   const modele = identifiantModele(r.commande);
+  const famille = MODELLES_PC[modele]?.famille || "tour";
   const faits = r.objectifs.filter((o) => objectifFait(r, o.id)).length;
+  const pourcentage = Math.round((faits / r.objectifs.length) * 100);
   const nomModele = MODELLES_PC[modele]?.label || modele;
 
   const checklist = r.objectifs.map((o) => {
@@ -1676,26 +1825,40 @@ function rendreReparation() {
   `).join("");
 
   const composants = r.composants.map((c) => {
-    const estPanne = c.nom === r.cause;
+    const estPanne = c.nom === r.cible;
     const repere = estPanne && r.diagnosticFait;
     const retire = estPanne && r.ancienneRetiree;
     const installe = estPanne && r.pieceInstallee;
-    const classe = [repere ? "defectueuse" : "", retire ? "retiree" : "", installe ? "installee" : ""].join(" ");
-    const legende = installe ? `${c.nom} neuve en place`
+    const classes = [
+      estPanne && r.diagnosticFait ? "defectueuse" : "",
+      retire ? "retiree" : "",
+      installe ? "installee" : "",
+      EMPLACEMENTS_COMPOSANTS[famille]?.[c.nom]?.fond ? "fond" : "",
+    ].filter(Boolean).join(" ");
+    const pos = emplacementComposant(c.nom, famille);
+    const style = `left:${pos.x}%;top:${pos.y}%;width:${pos.w}%;height:${pos.h}%`;
+    const legende = installe ? `${c.nom} neuf en place`
       : retire ? `Emplacement ${c.nom} vide`
         : repere ? `${c.nom} — pièce défectueuse`
           : c.nom;
-    return `<button type="button" class="composant ${classe}" data-action="composant" data-piece="${c.nom}"
-      title="${legende}">${svgPiece(c.nom)}<span>${legende}</span></button>`;
+    const contenu = retire ? svgEmplacement() : svgPiece(c.nom);
+    return `<button type="button" class="composant ${classes}" style="${style}"
+      data-action="composant" data-piece="${c.nom}" title="${legende}">
+      ${contenu}<span>${legende}</span></button>`;
   }).join("");
 
+  const cpuPos = emplacementComposant("CPU", famille);
+  const pateStyle = `left:${cpuPos.x}%;top:${cpuPos.y + cpuPos.h + 2}%;width:${cpuPos.w}%;height:11%`;
   const interieur = r.capotOuvert
     ? `<div class="interieur">
-        <div class="composants">${composants}</div>
-        <div class="zone-nettoyage">${poussiere}</div>
-        <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}" data-action="composant" data-piece="CPU">
-          ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte thermique appliquée" : "CPU — appliquer la pâte thermique"}</span>
-        </button>
+        <div class="chassis-interieur">${composants}
+          <div class="zone-nettoyage">${poussiere}</div>
+          <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}"
+            data-action="composant" data-piece="CPU" style="${pateStyle}"
+            title="Appliquer de la pâte thermique sur le CPU">
+            ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte appliquée" : "Pâte sur CPU"}</span>
+          </button>
+        </div>
         <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer le capot</span></button>
       </div>`
     : `<button type="button" class="capot" data-action="capot">
@@ -1736,6 +1899,9 @@ function rendreReparation() {
       aria-label="${occupe ? "Prendre une vis dans la boîte" : "Logement vide"}">${svgVis(!occupe)}</button>`;
   }).join("");
 
+  const journal = (r.journal || []).slice(0, 5)
+    .map((entree) => `<li>${entree}</li>`).join("");
+
   afficherOverlay(`
     <div class="reparation">
       <h2>${svgOrdinateur(modele)} ${r.mission.label} — ${r.commande.nom}</h2>
@@ -1745,8 +1911,10 @@ function rendreReparation() {
         <p>Le client décrit un symptôme, pas une pièce. Choisissez une hypothèse puis vérifiez-la dans le PC.</p>
         <div class="choix-hypotheses">${hypotheses}</div>
       </div>
-      <p class="instruction">Réparation libre : prenez un vrai outil et agissez sur le PC ou son environnement.
-        Respectez la sécurité électrique. <strong>${faits}/${r.objectifs.length} objectifs</strong></p>
+      <div class="barre-progression" title="Objectifs accomplis">
+        <div class="remplissage" style="width:${pourcentage}%"></div>
+        <span>${faits}/${r.objectifs.length} objectifs — ${pourcentage}%</span>
+      </div>
       <div class="poste-reparation">
         <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
           <span class="modele-pc-nom">${nomModele}</span>
@@ -1759,7 +1927,8 @@ function rendreReparation() {
           <h3>Boîte à outils</h3>
           ${outils}
           <p class="outil-en-main">Outil en main : <strong>${r.outil ? libelleOutil(r.outil, r.commande, r.cause) : "aucun"}</strong></p>
-          <p class="astuce">Un outil sélectionné agit sur la zone cliquée. Une erreur coûte du temps et de la réputation.</p>
+          <p class="aide-outil">${aideOutil(r.outil)}</p>
+          <p class="astuce">Une erreur coûte 8 secondes, 15 points et 10 de réputation.</p>
         </div>
         <div class="panneau-objectifs">
           <h3>Diagnostic — ${r.diagnostic.titre}</h3>
@@ -1773,8 +1942,11 @@ function rendreReparation() {
           <span class="boite-titre">Boîte à vis — ${r.visBoite}/4</span>
           <div class="logements">${logementsVis}</div>
           ${r.visEnMain ? `<span class="vis-en-main">${svgVis(false)} Vis tenue par le tournevis magnétique : cliquez sur un trou du boîtier.</span>` : ""}
+          <h3>Journal de l'atelier</h3>
+          <ul class="journal">${journal || "<li>Pas encore d'action enregistrée.</li>"}</ul>
         </div>
       </div>
+      ${r.outil ? `<div class="curseur-outil">${iconeOutil(r.outil, r.commande, r.cause)}</div>` : ""}
       <p class="msg-info">${r.info || ""}</p>
       <p class="msg-erreur">${r.erreur || ""}</p>
       <button type="button" class="quitter-reparation" data-action="quitter-reparation">Quitter l'atelier et revenir au garage</button>
@@ -1782,10 +1954,17 @@ function rendreReparation() {
   `, "carte-reparation");
 }
 
+function journaliser(r, texte) {
+  r.journal = r.journal || [];
+  r.journal.unshift(texte);
+  r.journal = r.journal.slice(0, 5);
+}
+
 function infoReparation(texte) {
   const r = etat.reparation;
   r.info = texte;
   r.erreur = "";
+  if (!texte.startsWith("Outil en main")) journaliser(r, texte);
   jouerSon("piece");
   rendreReparation();
 }
@@ -1795,6 +1974,7 @@ function penaliserReparation(texte) {
   etat.tempsRestant = Math.max(0, etat.tempsRestant - 8000);
   etat.score = Math.max(0, etat.score - 15);
   etat.reputation = Math.max(0, etat.reputation - 10);
+  journaliser(r, `⚠ ${texte}`);
   r.erreur = `${texte} Pénalité : -8 secondes, -15 points et -10 de réputation.`;
   r.info = "";
   jouerSon("erreur");
@@ -1825,11 +2005,13 @@ function gererGeste(r, geste) {
     if (r.allume) {
       r.allume = false;
       r.arretFait = true;
+      jouerSon("power");
       infoReparation("PC éteint proprement. Vous pouvez maintenant retirer le câble secteur.");
     } else if (r.capotOuvert || r.visRemises.length < 4) {
       penaliserReparation("Refermez le capot et remettez les 4 vis avant de rallumer le PC.");
     } else {
       r.allume = true;
+      jouerSon("power");
       infoReparation("PC rallumé. Lancez le test avec l'écran de contrôle.");
     }
     return;
@@ -1867,6 +2049,7 @@ function gererGeste(r, geste) {
       return;
     }
     r.mesureFaite = true;
+    jouerSon("mesure");
     infoReparation("Mesure effectuée : la tension relevée est anormale sur le circuit incriminé.");
   } else if (geste === "test") {
     if (!r.allume) {
@@ -1890,6 +2073,7 @@ function gererReparation(action, donnees = {}) {
   if (action === "outil") {
     r.outil = donnees.outil;
     r.erreur = "";
+    jouerSon("outil");
     r.info = `Outil en main : ${libelleOutil(r.outil, r.commande, r.cause)}.`;
     rendreReparation();
     return;
@@ -1930,7 +2114,7 @@ function gererReparation(action, donnees = {}) {
       }
       r.visRemises.push(index);
       r.visEnMain = false;
-      jouerSon("piece");
+      jouerSon("vis");
       r.info = `Vis ${index + 1} revissée (${r.visRemises.length}/4). Refermez le capot.`;
       rendreReparation();
       return;
@@ -1943,7 +2127,7 @@ function gererReparation(action, donnees = {}) {
       }
       r.visRetirees.push(index);
       r.visBoite++;
-      jouerSon("piece");
+      jouerSon("vis");
       r.info = `Vis ${index + 1} retirée et rangée dans la boîte (${r.visBoite}/4).`;
       rendreReparation();
       return;
@@ -1963,7 +2147,7 @@ function gererReparation(action, donnees = {}) {
     }
     r.visBoite--;
     r.visEnMain = true;
-    jouerSon("piece");
+    jouerSon("vis");
     r.info = "Vis captée par le tournevis magnétique : cliquez sur un trou du boîtier pour la revisser.";
     rendreReparation();
     return;
@@ -1979,6 +2163,7 @@ function gererReparation(action, donnees = {}) {
       r.capotOuvert = true;
       r.ouvertureFaite = true;
       r.fermetureFaite = false;
+      jouerSon("capot");
       infoReparation("Capot ouvert. Toutes les pièces sont accessibles : inspectez-les à la loupe.");
     } else {
       if (r.visRemises.length < 4) {
@@ -1987,6 +2172,7 @@ function gererReparation(action, donnees = {}) {
       }
       r.capotOuvert = false;
       r.fermetureFaite = true;
+      jouerSon("capot");
       infoReparation("Capot refermé et vissé. Rebranchez l'alimentation puis rallumez le PC.");
     }
     return;
@@ -2004,7 +2190,7 @@ function gererReparation(action, donnees = {}) {
       return;
     }
     r.poussiere--;
-    jouerSon("piece");
+    jouerSon("air");
     r.info = r.poussiere === 0 ? "Intérieur dépoussiéré." : `Zone nettoyée : ${3 - r.poussiere}/3.`;
     rendreReparation();
     return;
@@ -2013,11 +2199,12 @@ function gererReparation(action, donnees = {}) {
   if (action === "composant") {
     if (!exigerOuvert(r)) return;
     const nom = donnees.piece;
-    const estPanne = nom === r.cause;
+    const estPanne = nom === r.cible;
 
     if (r.outil === "diagnostic") {
       if (estPanne) {
         r.diagnosticFait = true;
+        jouerSon("loupe");
         infoReparation(`${r.diagnostic.explication} Diagnostic confirmé : ${nom}.`);
       } else {
         infoReparation(`${nom} semble en bon état. Continuez l'inspection à la loupe.`);
@@ -2028,14 +2215,17 @@ function gererReparation(action, donnees = {}) {
     if (r.outil === "pate" && nom === "CPU") {
       if (!exigerSecurite(r)) return;
       r.pateAppliquee = true;
+      jouerSon("pate");
       infoReparation("Fine couche de pâte thermique appliquée sur le CPU.");
       return;
     }
 
     if (estPanne && r.cause === "Pâte thermique") {
+      if (!exigerSecurite(r)) return;
       if (!prendreOutil(r, "pate", "Prenez la pâte thermique pour traiter la surchauffe.")) return;
       if (!r.pateAppliquee) {
         r.pateAppliquee = true;
+        jouerSon("pate");
         infoReparation("Pâte thermique appliquée sur le CPU : la surchauffe est traitée.");
       } else {
         infoReparation("La pâte thermique est déjà en place sur le CPU.");
@@ -2047,7 +2237,7 @@ function gererReparation(action, donnees = {}) {
       const attendu = outilPourPiece(nom);
       if (!prendreOutil(r, attendu, `Prenez ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()} pour retirer ${nom}.`)) return;
       r.ancienneRetiree = true;
-      jouerSon("piece");
+      jouerSon("clip");
       infoReparation(`${nom} défectueux retiré. Prenez le ${nom} neuf dans la boîte à outils et cliquez sur son emplacement.`);
       return;
     }
@@ -2055,7 +2245,7 @@ function gererReparation(action, donnees = {}) {
     if (estPanne && r.ancienneRetiree && !r.pieceInstallee) {
       if (!prendreOutil(r, "piece", `Prenez le ${nom} neuf dans la boîte à outils.`)) return;
       r.pieceInstallee = true;
-      jouerSon("piece");
+      jouerSon("clip");
       infoReparation(`${nom} neuf installé et clipsé. Refermez le boîtier.`);
       return;
     }
@@ -2100,7 +2290,7 @@ function terminerReparation() {
     return;
   }
 
-  if (r.cause !== "Pâte thermique") etat.stock[commande.piece]--;
+  etat.stock[commande.piece]--;
   etat.comptages.reparations++;
   etat.totalServis++;
   etat.score += 25 + bonusRapidite;
@@ -2289,6 +2479,14 @@ function dessinerPieceCanvas(type, x, y, taille = 24) {
       ctx.beginPath(); ctx.moveTo(28, 18); ctx.lineTo(28, 28); ctx.moveTo(23, 23); ctx.lineTo(33, 23); ctx.stroke();
       ctx.fillStyle = "#d4af37";
       for (const px of [6, 10, 14, 18, 22, 26, 30, 34]) ctx.fillRect(px, 33, 2, 4);
+    } else if (type === "Pâte thermique") {
+      ctx.fillStyle = "#34495e"; ctx.fillRect(15, 6, 18, 7);
+      ctx.fillStyle = "#5c6773"; ctx.fillRect(17, 12, 14, 4);
+      ctx.fillStyle = "#dfe8f1";
+      ctx.beginPath(); ctx.moveTo(15, 16); ctx.lineTo(33, 16); ctx.lineTo(31, 40); ctx.lineTo(17, 40); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2f3e50"; ctx.fillRect(18, 22, 12, 13);
+      ctx.fillStyle = "#ffd166"; ctx.font = "4.5px sans-serif"; ctx.fillText("THERMAL", 20, 30);
+      ctx.fillStyle = "#b8c7d9"; ctx.fillRect(20, 40, 8, 4);
     } else {
       ctx.lineCap = "round";
       ctx.strokeStyle = "#d94f3d"; ctx.lineWidth = 4.5;
@@ -2989,6 +3187,15 @@ overlay.addEventListener("click", (e) => {
   } else if (["outil", "hypothese", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
     gererReparation(action, bouton.dataset);
   }
+});
+
+// L'outil choisi suit la souris dans l'atelier, comme un vrai outil en main.
+overlay.addEventListener("mousemove", (e) => {
+  const curseur = overlay.querySelector?.(".curseur-outil");
+  if (!curseur) return;
+  const rect = overlay.getBoundingClientRect?.() || { left: 0, top: 0 };
+  curseur.style.left = `${e.clientX - rect.left}px`;
+  curseur.style.top = `${e.clientY - rect.top}px`;
 });
 
 nouvellePartie();

@@ -119,6 +119,11 @@ for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 ok(r().visBoite === 4, "quatre vis sont rangées dans la boîte");
 doA("capot");
 ok(r().capotOuvert === true, "le capot s'ouvre après dévissage et mise à la terre");
+ok(api.html().includes("chassis-interieur"), "le boîtier ouvert affiche une vue éclatée positionnée");
+ok(api.html().includes("barre-progression"), "la progression des objectifs est visible");
+ok(api.html().includes('data-piece="CPU"'), "le CPU est cliquable dans le châssis");
+ok(api.html().includes("zone-pate"), "la pâte thermique possède sa zone dédiée");
+ok(api.html().includes("Journal de l'atelier"), "les actions sont consignées dans un journal");
 
 // Diagnostic : la loupe doit être appliquée à la pièce défectueuse.
 doA("outil", { outil: "diagnostic" });
@@ -192,6 +197,64 @@ if (!api.etat.interventions.length) {
 api.ouvrirIntervention(api.etat.interventions[0].maison);
 ok(api.etat.mode === "reparation", "une intervention à domicile ouvre aussi le poste de réparation");
 ok(api.html().includes("Panne à domicile"), "l'intervention utilise son propre diagnostic");
+
+// Nouvelle panne réaliste : pâte thermique desséchée, sans pièce à remplacer.
+const cmdPate = {
+  id: 77,
+  nom: "Mme Test",
+  piece: "Pâte thermique",
+  mission: {
+    id: "pate",
+    label: "PC qui chauffe sans bruit",
+    piece: "Pâte thermique",
+    ordinateur: "tour de bureau",
+    modele: "tour-bureau",
+    symptome: "Le PC chauffe beaucoup mais le ventilateur reste silencieux.",
+    patience: 40000,
+  },
+  ordinateur: "tour de bureau",
+  modele: "tour-bureau",
+  patience: 40000,
+};
+api.etat.stock["Pâte thermique"] = 1;
+api.preparerMiniJeu({ commande: cmdPate, mission: cmdPate.mission, intervention: null });
+ok(r().cible === "CPU", "la surchauffe silencieuse cible le CPU, pas une pièce à remplacer");
+ok(!r().objectifs.some((o) => o.id === "remplacer"), "cette panne ne demande pas de remplacement de pièce");
+ok(api.html().includes("Surchauffe silencieuse"), "le diagnostic de la nouvelle panne est affiché");
+doA("hypothese", { hypothese: "pate" });
+ok(r().hypotheseFaite === true, "l'hypothèse pâte thermique est retenue");
+doA("geste", { geste: "power" });
+doA("outil", { outil: "cable" });
+doA("geste", { geste: "cable" });
+doA("outil", { outil: "tapis" });
+doA("geste", { geste: "tapis" });
+doA("outil", { outil: "bracelet" });
+doA("geste", { geste: "esd" });
+doA("outil", { outil: "tournevis-ph2" });
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
+doA("capot");
+doA("outil", { outil: "diagnostic" });
+doA("composant", { piece: "CPU" });
+ok(r().diagnosticFait === true, "la loupe confirme la surchauffe sur le CPU");
+doA("outil", { outil: "pate" });
+doA("composant", { piece: "CPU" });
+ok(r().pateAppliquee === true, "la pâte thermique est appliquée sur le CPU");
+ok(api.html().includes("Pâte appliquée"), "l'interface confirme l'application de la pâte");
+doA("outil", { outil: "air" });
+for (const i of [0, 1, 2]) doA("poussiere", { index: String(i) });
+for (const i of [0, 1, 2, 3]) {
+  doA("outil", { outil: "tournevis-ph1" });
+  doA("prendre-vis", { index: String(i) });
+  doA("vis", { index: String(i) });
+}
+doA("capot");
+doA("outil", { outil: "cable" });
+doA("geste", { geste: "cable" });
+doA("geste", { geste: "power" });
+doA("outil", { outil: "verifier" });
+doA("geste", { geste: "test" });
+ok(api.etat.reparation === null, "la réparation pâte thermique se termine après le test");
+ok(api.etat.stock["Pâte thermique"] === 0, "le tube de pâte thermique est consommé");
 
 api.dessiner();
 console.log("PASS");

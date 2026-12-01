@@ -1,7 +1,7 @@
 # Le Stagiaire du Garage Numérique
 
 > Jeu 2D en HTML/CSS/JavaScript pur : incarnez un stagiaire au Garage Numérique pendant
-> 7 jours. Monde explorable avec caméra, dialogues, missions variées et réparations réalistes étape par étape.
+> 7 jours. Monde explorable avec caméra, dialogues, missions variées et réparations libres et réalistes.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
@@ -29,7 +29,8 @@ Expliquez ici le contexte et l'objectif du projet : quel problème il résout, p
 
 - Monde 2D de 1600×900 avec caméra, mini-carte, animation et ambiance jour/nuit
 - Système de dialogues avec réponses au clavier ou à la souris
-- 6 types de missions clients (RAM, SSD, ventilateur, alimentation, carte graphique, câbles) + interventions à domicile
+- 7 types de missions clients (RAM, SSD, ventilateur, alimentation, carte graphique, câbles,
+  pâte thermique) + interventions à domicile
 - Réparation réaliste : débrancher, saisir le tournevis magnétique, retirer les vis une par une
   dans une boîte dédiée, ouvrir le capot, nettoyer la poussière, retirer l'ancienne pièce,
   installer la nouvelle, reprendre les vis pour revisser et tester
@@ -39,7 +40,8 @@ Expliquez ici le contexte et l'objectif du projet : quel problème il résout, p
 - Dons apportés par les habitants au garage, réception par le stagiaire puis rangement dans le stock de l'entreprise
 - Collisions avec le mobilier, les maisons et les arbres ; décorations variées dans le garage et le quartier
 - Score, réputation, patience des clients et des donateurs, réserve payante, café, pause et record local
-- Audio synthétisé avec WebAudio, sans fichier externe
+- Audio synthétisé avec WebAudio, sans fichier externe : sons d'outils, de vis, de capot,
+  d'air comprimé et de test, en plus des mélodies de mission
 - Script `scraper.py` pour extraire titre, liens et texte d'une URL
 
 ## Prérequis
@@ -131,6 +133,10 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   repérez la pièce défectueuse, retirez-la avec l'outil adapté, installez la pièce neuve, nettoyez
   les zones poussiéreuses, puis refermez et rebranchez avant le test final. Une mauvaise
   manipulation coûte 8 secondes, 15 points et 10 points de réputation.
+  Le poste affiche désormais une **vue éclatée** (chaque pièce à son emplacement selon le châssis),
+  une barre de progression, le journal des actions et l'aide de l'outil en main, qui suit le curseur.
+  Une panne de **pâte thermique desséchée** peut aussi être diagnostiquée : elle cible le CPU,
+  ne consomme aucune pièce de remplacement et se traite avec le tube de pâte thermique.
 - La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
   acheter une pièce contre 10 points (achat non compté dans l'objectif).
 - Le **café** rend 15 secondes une fois par jour. Le score final, la réputation et le record sont sauvegardés localement.
@@ -170,8 +176,10 @@ pièce neuve, écran de test), y compris le refus du test final tant que la list
 contrôle est incomplète.
 Le harnais vérifie également le parcours réel : accepter un client, ouvrir l'atelier
 (refus sans commande ou sans stock), quitter l'atelier et ouvrir une intervention
-à domicile. `tests/test-vis-historique.js` conserve l'ancien parcours de test et
-n'est plus utilisé.
+à domicile. Il contrôle la vue éclatée, la barre de progression, le journal, puis
+réalise la nouvelle réparation « pâte thermique » jusqu'au test final et à la
+consommation du tube. `tests/test-vis-historique.js` conserve l'ancien parcours de
+test et n'est plus utilisé.
 
 ## Sauvegarde
 
