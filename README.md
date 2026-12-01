@@ -113,7 +113,10 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 - Au **point de dons**, un habitant vient vous confier la pièce dont vous avez besoin : recevez-la
   (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
 - Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
-  (mission bonus dès le jour 3). Les interventions rapportent 40 points.
+  (mission bonus dès le jour 3). Les interventions rapportent 40 points et ouvrent
+  le même poste de réparation, avec un diagnostic de panne à domicile.
+- Le carnet affiche le symptôme du client, jamais la pièce à remplacer. Depuis
+  l'atelier, un bouton permet de revenir au garage sans terminer la réparation.
 - À l'**atelier**, la réparation est **libre** : le poste affiche le diagnostic probable déduit du
   symptôme (RAM instable, SSD usé, ventilateur défectueux, alimentation HS, etc.) et une boîte à
   outils complète est toujours ouverte.
@@ -165,7 +168,10 @@ une réparation **libre** avec les vrais outils (hypothèse à partir du symptô
 clé USB, câble secteur, bracelet, tapis, multimètre, pince, tournevis, bombe à air,
 pièce neuve, écran de test), y compris le refus du test final tant que la liste de
 contrôle est incomplète.
-`tests/test-vis-historique.js` conserve l'ancien parcours de test et n'est plus utilisé.
+Le harnais vérifie également le parcours réel : accepter un client, ouvrir l'atelier
+(refus sans commande ou sans stock), quitter l'atelier et ouvrir une intervention
+à domicile. `tests/test-vis-historique.js` conserve l'ancien parcours de test et
+n'est plus utilisé.
 
 ## Sauvegarde
 

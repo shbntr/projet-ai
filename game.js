@@ -192,6 +192,19 @@ const DIAGNOSTICS = {
       { id: "ssd", label: "Disque qui se déconnecte" },
     ],
   },
+  intervention: {
+    titre: "Panne à domicile",
+    cause: "Câbles",
+    travail: "Contrôler et remplacer le câblage du PC",
+    explication: "Le PC de l'habitant coupe sans raison : un câble interne est desserré.",
+    indiceSupplementaire: "Le PC redémarre quand on appuie sur le câble d'alimentation interne.",
+    bonneHypothese: "cables",
+    hypotheses: [
+      { id: "cables", label: "Câbles desserrés ou coupés" },
+      { id: "alimentation", label: "Alimentation défectueuse" },
+      { id: "ram", label: "Barrette RAM mal clipsée" },
+    ],
+  },
 };
 
 function diagnosticMission(mission) {
@@ -1230,7 +1243,7 @@ function majCarnet() {
     ? etat.commandes.map((cmd) => `
         <li data-cmd="${cmd.id}" class="${cmd.id === etat.commandeActiveId ? "active" : ""}">
           <strong>${cmd.nom}</strong><br>
-          ${cmd.mission.label} · pièce : ${cmd.piece}
+          ${cmd.mission.label} · ${cmd.mission.symptome || "panne à diagnostiquer"}
         </li>
       `).join("")
     : `<li class="vide">Aucune commande. Accueillez un client au comptoir.</li>`;
@@ -1564,6 +1577,31 @@ function outilsPourMission(commande) {
   );
 }
 
+function ouvrirReparation() {
+  const commande = etat.commandes.find((c) => c.id === etat.commandeActiveId)
+    || etat.commandes[0];
+  if (!commande) {
+    message("Aucune commande à réparer : accueillez d'abord un client au comptoir.");
+    return;
+  }
+  if ((etat.stock[commande.piece] || 0) <= 0) {
+    message(`Il manque ${commande.piece} en stock. Recevez un don, rangez-le ou achetez-la en réserve.`);
+    return;
+  }
+  preparerMiniJeu({ commande, mission: commande.mission, intervention: null });
+}
+
+function ouvrirIntervention(maison) {
+  const intervention = etat.interventions.find((i) => i.maison === maison && !i.faite);
+  if (!intervention) return;
+  const mission = { id: "intervention", label: "Intervention à domicile", symptome: "Le PC coupe sans raison." };
+  preparerMiniJeu({
+    commande: { nom: maison.nom, piece: "Câbles", mission, ordinateur: "portable professionnel", modele: "portable-pro" },
+    mission,
+    intervention,
+  });
+}
+
 function preparerMiniJeu(donnees) {
   const modele = identifiantModele(donnees.commande);
   const diagnostic = diagnosticMission(donnees.mission);
@@ -1739,6 +1777,7 @@ function rendreReparation() {
       </div>
       <p class="msg-info">${r.info || ""}</p>
       <p class="msg-erreur">${r.erreur || ""}</p>
+      <button type="button" class="quitter-reparation" data-action="quitter-reparation">Quitter l'atelier et revenir au garage</button>
     </div>
   `, "carte-reparation");
 }
@@ -2942,6 +2981,11 @@ overlay.addEventListener("click", (e) => {
     avancerDialogue();
   } else if (action === "dialogue-option") {
     choisirOption(Number(bouton.dataset.option));
+  } else if (action === "quitter-reparation") {
+    etat.reparation = null;
+    etat.mode = "jeu";
+    cacherOverlay();
+    message("Vous avez quitté l'atelier. La commande reste en attente.");
   } else if (["outil", "hypothese", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
     gererReparation(action, bouton.dataset);
   }

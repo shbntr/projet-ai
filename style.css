@@ -948,3 +948,20 @@ kbd {
 .carte .bouton-power.allume {
   box-shadow: 0 0 12px rgba(126, 231, 135, 0.9);
 }
+
+.carte .quitter-reparation {
+  display: block;
+  margin: 12px auto 0;
+  padding: 7px 18px;
+  background: #34495e;
+  color: #e8eef5;
+  border: 1px solid #5c6773;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.carte .quitter-reparation:hover {
+  border-color: #ffd166;
+  background: #40546a;
+}

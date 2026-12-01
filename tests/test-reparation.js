@@ -42,7 +42,7 @@ context.globalThis = context;
 vm.createContext(context);
 
 let src = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
-src += `\nglobalThis.__api={get etat(){return etat;},preparerMiniJeu,gererReparation,html:()=>overlay.innerHTML,dessiner,svgModelePC,svgOutil,MODELLES_PC,OUTILS_INFO,OUTILS_PAR_CATEGORIE};`;
+src += `\nglobalThis.__api={get etat(){return etat;},nouvellePartie,preparerJour,finaliserAccueil,ouvrirReparation,ouvrirIntervention,preparerMiniJeu,gererReparation,html:()=>overlay.innerHTML,dessiner,svgModelePC,svgOutil,MODELLES_PC,OUTILS_INFO,OUTILS_PAR_CATEGORIE};`;
 vm.runInContext(src, context, { filename: "game.js" });
 const api = context.__api;
 
@@ -162,6 +162,36 @@ clicOverlay({ target: { closest: () => ({ dataset: { action: "outil", outil: "di
 ok(r().outil === "diagnostic", "le clic délégué prend la loupe");
 clicOverlay({ target: { closest: () => ({ dataset: { action: "composant", piece: "RAM" } }) } });
 ok(r().info.includes("capot"), "cliquer une pièce avant ouverture est refusé sans casser la réparation");
+
+// Parcours réel : accueillir un client, puis ouvrir l'atelier depuis le monde.
+api.nouvellePartie(true);
+const premierClient = api.etat.clientEnAttente;
+ok(Boolean(premierClient), "une partie démarre avec un client en attente");
+api.ouvrirReparation();
+ok(api.etat.mode === "jeu" && api.etat.reparation === null, "l'atelier refuse de s'ouvrir sans commande acceptée");
+api.finaliserAccueil(premierClient);
+ok(api.etat.commandes.length === 1, "le client accepté devient une commande");
+api.etat.stock[premierClient.piece] = 0;
+api.ouvrirReparation();
+ok(api.etat.reparation === null, "l'atelier refuse d'ouvrir sans la pièce en stock");
+api.etat.stock[premierClient.piece] = 1;
+api.ouvrirReparation();
+ok(api.etat.mode === "reparation" && api.etat.reparation !== null, "l'atelier s'ouvre avec une commande et le stock");
+ok(api.html().includes("modele-" + premierClient.modele), "l'atelier affiche le modèle PC de la commande");
+ok(api.html().includes("Votre diagnostic"), "l'atelier affiche le choix d'hypothèse");
+ok(api.html().includes('data-action="quitter-reparation"'), "l'atelier propose de revenir au garage");
+clicOverlay({ target: { closest: () => ({ dataset: { action: "quitter-reparation" } }) } });
+ok(api.etat.mode === "jeu" && api.etat.reparation === null, "on peut quitter l'atelier sans terminer la réparation");
+
+// Intervention à domicile : le parcours doit également s'ouvrir.
+api.nouvellePartie(true);
+api.preparerJour(3);
+if (!api.etat.interventions.length) {
+  api.etat.interventions = [{ maison: { nom: "Mme Bernard", type: "RAM", x: 900, y: 200, couleur: "#fff" }, faite: false }];
+}
+api.ouvrirIntervention(api.etat.interventions[0].maison);
+ok(api.etat.mode === "reparation", "une intervention à domicile ouvre aussi le poste de réparation");
+ok(api.html().includes("Panne à domicile"), "l'intervention utilise son propre diagnostic");
 
 api.dessiner();
 console.log("PASS");

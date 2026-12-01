@@ -398,4 +398,23 @@ la pâte thermique. »
   décrit un symptôme, que le joueur doit choisir une hypothèse, qu'une hypothèse
   fausse est pénalisée et que la bonne hypothèse est confirmée à la loupe.
 
+13. CORRECTIF : L'ATELIER NE S'OUVAIT PLUS (1er décembre 2026)
+---------------------------------------------------------------
+
+- Les fonctions ouvrirReparation() et ouvrirIntervention() avaient été perdues
+  lors de la refonte du parcours libre : le monde appelait encore
+  ouvrirReparation() avec la touche E, mais la fonction n'existait plus, ce qui
+  provoquait une ReferenceError et empêchait l'atelier de s'ouvrir.
+- Les deux fonctions ont été réimplémentées : vérification d'une commande
+  acceptée, vérification du stock, ouverture via preparerMiniJeu(), et diagnostic
+  dédié « Panne à domicile » pour les interventions chez les habitants.
+- Une analyse des appels de fonctions a confirmé qu'aucune autre fonction
+  n'était manquante.
+- Le carnet affichait encore « pièce : X » : il affiche désormais le symptôme,
+  pour rester cohérent avec le principe « c'est au technicien de deviner ».
+- Ajout d'un bouton « Quitter l'atelier » : sans cela, le joueur était bloqué
+  dans le mode réparation s'il n'avait pas la pièce ou voulait chercher un don.
+- node --check game.js : OK. node tests/test-reparation.js : PASS, avec huit
+  assertions supplémentaires couvrant le parcours réel depuis le monde.
+
 Fin du récapitulatif.
