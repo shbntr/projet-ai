@@ -63,7 +63,7 @@ function identifiantModele(commande) {
 const MISSIONS = [
   {
     id: "ram",
-    label: "Ajout / remplacement de RAM",
+    label: "PC qui rame et se fige",
     piece: "RAM",
     ordinateur: "tour de bureau",
     modele: "tour-bureau",
@@ -71,7 +71,7 @@ const MISSIONS = [
   },
   {
     id: "ssd",
-    label: "Remplacement du SSD",
+    label: "Système très lent",
     piece: "SSD",
     ordinateur: "portable professionnel",
     modele: "portable-pro",
@@ -79,7 +79,7 @@ const MISSIONS = [
   },
   {
     id: "ventilateur",
-    label: "Nettoyage / remplacement du ventilateur",
+    label: "PC qui chauffe et s'éteint",
     piece: "Ventilateur",
     ordinateur: "PC tout-en-un",
     modele: "aio-famille",
@@ -87,7 +87,7 @@ const MISSIONS = [
   },
   {
     id: "alimentation",
-    label: "Remplacement de l'alimentation",
+    label: "PC qui ne démarre plus",
     piece: "Alimentation",
     ordinateur: "tour gamer",
     modele: "tour-gamer",
@@ -95,7 +95,7 @@ const MISSIONS = [
   },
   {
     id: "gpu",
-    label: "Remplacement de la carte graphique",
+    label: "Affichage instable",
     piece: "Carte graphique",
     ordinateur: "station de travail",
     modele: "station-travail",
@@ -103,13 +103,100 @@ const MISSIONS = [
   },
   {
     id: "cables",
-    label: "Remplacement / vérification des câbles",
+    label: "Coupures aléatoires",
     piece: "Câbles",
     ordinateur: "mini-PC",
     modele: "mini-pc",
     symptome: "Coupures aléatoires, périphériques non détectés.",
   },
 ];
+
+// Le client décrit seulement un symptôme. C'est au technicien de formuler une
+// hypothèse, puis de la confirmer à la loupe dans le boîtier ouvert.
+const DIAGNOSTICS = {
+  ram: {
+    titre: "Mémoire instable",
+    cause: "RAM",
+    travail: "Remplacer la barrette RAM défectueuse",
+    explication: "Des erreurs mémoire et des gelures répétés désignent la barrette RAM.",
+    indiceSupplementaire: "Les plantages surviennent même après réinstallation du système.",
+    bonneHypothese: "ram",
+    hypotheses: [
+      { id: "ram", label: "Barrette RAM défectueuse" },
+      { id: "ssd", label: "Disque SSD en fin de vie" },
+      { id: "alimentation", label: "Alimentation instable" },
+    ],
+  },
+  ssd: {
+    titre: "Stockage défaillant",
+    cause: "SSD",
+    travail: "Sauvegarder les données puis remplacer le SSD",
+    explication: "Un système très lent avec des erreurs de disque indique un SSD en fin de vie.",
+    indiceSupplementaire: "Le disque clicotte et les lectures sont très lentes.",
+    bonneHypothese: "ssd",
+    hypotheses: [
+      { id: "ssd", label: "SSD en fin de vie" },
+      { id: "ram", label: "Manque de mémoire vive" },
+      { id: "cables", label: "Câble de disque desserré" },
+    ],
+  },
+  ventilateur: {
+    titre: "Surchauffe",
+    cause: "Ventilateur",
+    travail: "Renouveler la pâte thermique sur le CPU et contrôler le ventilateur",
+    explication: "Un PC qui chauffe, fait du bruit et s'éteint a un ventilateur défectueux : le remplacer et renouveler la pâte thermique du CPU.",
+    indiceSupplementaire: "Le ventilateur fait un bruit de raclement et tourne au ralenti : il faut le remplacer.",
+    bonneHypothese: "ventilateur",
+    hypotheses: [
+      { id: "ventilateur", label: "Ventilateur défectueux" },
+      { id: "pate", label: "Pâte thermique desséchée" },
+      { id: "alimentation", label: "Alimentation qui chauffe" },
+    ],
+  },
+  alimentation: {
+    titre: "Démarrage impossible",
+    cause: "Alimentation",
+    travail: "Mesurer la tension puis remplacer l'alimentation",
+    explication: "Aucun voyant, aucun ventilateur : l'alimentation ne fournit plus de tension.",
+    indiceSupplementaire: "Le voyant d'alimentation reste éteint, même après changement de câble.",
+    bonneHypothese: "alimentation",
+    hypotheses: [
+      { id: "alimentation", label: "Alimentation défectueuse" },
+      { id: "cables", label: "Câble secteur coupé" },
+      { id: "carte-mere", label: "Carte mère hors service" },
+    ],
+  },
+  gpu: {
+    titre: "Affichage instable",
+    cause: "Carte graphique",
+    travail: "Remplacer la carte graphique défectueuse",
+    explication: "Des artefacts et des plantages graphiques signalent la carte graphique.",
+    indiceSupplementaire: "Les artefacts apparaissent dès l'affichage du bureau.",
+    bonneHypothese: "gpu",
+    hypotheses: [
+      { id: "gpu", label: "Carte graphique défectueuse" },
+      { id: "ram", label: "Erreur mémoire vidéo" },
+      { id: "ecran", label: "Écran à remplacer" },
+    ],
+  },
+  cables: {
+    titre: "Coupures intermittentes",
+    cause: "Câbles",
+    travail: "Remplacer les câbles et reconnecter les périphériques",
+    explication: "Les coupures aléatoires et les périphériques non détectés viennent des câbles.",
+    indiceSupplementaire: "En bougeant le câble, le périphérique se reconnecte par moments.",
+    bonneHypothese: "cables",
+    hypotheses: [
+      { id: "cables", label: "Câbles desserrés ou coupés" },
+      { id: "alimentation", label: "Alimentation instable" },
+      { id: "ssd", label: "Disque qui se déconnecte" },
+    ],
+  },
+};
+
+function diagnosticMission(mission) {
+  return DIAGNOSTICS[mission?.id] || DIAGNOSTICS.ram;
+}
 
 const MAISONS = [
   { type: "RAM", x: 860, y: 150, nom: "Mme Martin", couleur: "#e76f51" },
@@ -179,16 +266,18 @@ const COMPOSANTS_PAR_FAMILLE = {
 // Liste de contrôle indicative : l'ordre des gestes est libre, seules les
 // précautions électriques et la fermeture du boîtier sont vérifiées.
 function objectifsReparation(mission) {
+  const diagnostic = diagnosticMission(mission);
   const liste = [
-    { id: "diagnostic", label: "Trouver la pièce en panne avec la loupe" },
+    { id: "hypothese", label: "Formuler une hypothèse d'après le symptôme" },
+    { id: "diagnostic", label: "Confirmer la panne avec la loupe" },
     { id: "securite", label: "Éteindre le PC et retirer le câble secteur" },
     { id: "esd", label: "Poser le tapis et attacher le bracelet à la terre" },
     { id: "ouvrir", label: "Retirer les 4 vis et ouvrir le boîtier" },
     { id: "nettoyer", label: "Dépoussiérer les 3 zones intérieures" },
   ];
-  if (mission?.piece === "SSD") liste.push({ id: "sauvegarde", label: "Sauvegarder les données sur clé USB" });
-  if (mission?.piece === "Ventilateur") liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
-  if (["Alimentation", "Câbles"].includes(mission?.piece)) liste.push({ id: "multimetre", label: "Mesurer la tension au multimètre" });
+  if (mission?.id === "ssd") liste.push({ id: "sauvegarde", label: "Sauvegarder les données sur clé USB" });
+  if (mission?.id === "ventilateur") liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
+  if (["alimentation", "cables"].includes(mission?.id)) liste.push({ id: "multimetre", label: "Mesurer la tension au multimètre" });
   liste.push(
     { id: "remplacer", label: `Retirer l'ancienne pièce et installer ${mission?.piece || "la neuve"}` },
     { id: "fermer", label: "Refermer le boîtier et remettre les 4 vis" },
@@ -200,6 +289,7 @@ function objectifsReparation(mission) {
 
 function objectifFait(r, id) {
   switch (id) {
+    case "hypothese": return r.hypotheseFaite;
     case "diagnostic": return r.diagnosticFait;
     case "securite": return r.arretFait && r.debranchementFait;
     case "esd": return r.tapisFait && r.esdFait;
@@ -223,7 +313,7 @@ function objectifsManquants(r) {
 function composantsPourModele(modele, piece) {
   const famille = MODELLES_PC[modele]?.famille || "tour";
   const noms = [...(COMPOSANTS_PAR_FAMILLE[famille] || COMPOSANTS_PAR_FAMILLE.tour)];
-  if (!noms.includes(piece)) noms.push(piece);
+  if (piece && !noms.includes(piece)) noms.push(piece);
   return noms.map((nom) => ({ nom, etat: nom === piece ? "defectueux" : "ok" }));
 }
 
@@ -232,6 +322,7 @@ function estTournevis(cle) {
 }
 
 function outilPourPiece(piece) {
+  if (piece === "Pâte thermique") return "pate";
   if (piece === "RAM" || piece === "Câbles") return "pince";
   if (piece === "SSD") return "tournevis-ph1";
   if (piece === "Alimentation" || piece === "Carte graphique" || piece === "Ventilateur") return "tournevis-ph2";
@@ -454,7 +545,10 @@ function svgPiece(type) {
       <rect x="7" y="11" width="6" height="3" fill="#dfe8f1"/><rect x="17" y="11" width="6" height="3" fill="#dfe8f1"/>
       <rect x="27" y="11" width="6" height="3" fill="#dfe8f1"/><rect x="37" y="11" width="4" height="3" fill="#dfe8f1"/>
       <rect x="22" y="14" width="4" height="18" fill="#0f3d33"/>
+      <rect x="4" y="16" width="14" height="14" rx="1" fill="#145246" stroke="#0f3d33"/>
+      <text x="6" y="26" font-size="6" fill="#7ee787" font-family="sans-serif">DDR4</text>
       <g fill="#d4af37">${[5,8,11,14,17,27,30,33,36,39].map(x=>`<rect x="${x}" y="32" width="2" height="4"/>`).join("")}</g>
+      <path d="M4 17h14M4 29h14" stroke="#7ee787" stroke-width="0.8" opacity="0.8"/>
       <rect x="6" y="21" width="12" height="2" fill="#7ee787" opacity="0.7"/>
     `,
     SSD: `
@@ -681,9 +775,13 @@ function svgVis(enlevee) {
 
 function svgPoussiere() {
   return modele2d(`
-    <circle cx="14" cy="29" r="7" fill="#a89880"/>
-    <circle cx="25" cy="22" r="9" fill="#c4b49b"/>
-    <circle cx="35" cy="29" r="6" fill="#a89880"/>
+    <path d="M6 36 C10 22 16 34 22 20 C27 9 34 16 42 8" stroke="#d94f3d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <path d="M6 40 C13 26 21 40 28 26 C33 16 38 22 43 18" stroke="#111922" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M5 31 C12 21 20 35 28 24 C33 17 37 20 42 27" stroke="#f0c04a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="38" y="4" width="8" height="9" rx="1.5" fill="#dfe8f1" stroke="#8d9bab"/>
+    <rect x="39.5" y="2" width="1.6" height="3" fill="#8d9bab"/><rect x="43" y="2" width="1.6" height="3" fill="#8d9bab"/>
+    <circle cx="14" cy="29" r="5" fill="#a89880" opacity="0.55"/>
+    <circle cx="25" cy="22" r="7" fill="#c4b49b" opacity="0.5"/>
   `, "poussiere-modele");
 }
 
@@ -862,7 +960,7 @@ function nouveauClient() {
     modele: mission.modele || MODELLES_PAR_TYPE[mission.ordinateur] || "tour-bureau",
     mission,
     piece,
-    indice: mission.symptome || `Le symptôme indique un problème de ${piece}.`,
+    indice: diagnosticMission(mission).indiceSupplementaire || mission.symptome,
     patience: PATIENCE_CLIENT_MS,
   };
 }
@@ -1232,7 +1330,7 @@ function parlerClient() {
     client.nom,
     [
       `Bonjour ! J'apporte mon ${client.ordinateur}, il ne fonctionne plus correctement.`,
-      `On m'a dit qu'il fallait la pièce ${client.piece}. ${client.indice}`,
+      `${client.indice}`,
       "Pouvez-vous vous en occuper aujourd'hui ?",
     ],
     [
@@ -1443,13 +1541,13 @@ function parlerCafe() {
 
 /* ---------- Réparations et missions ---------- */
 
-function libelleOutil(cle, commande) {
-  if (cle === "piece") return `${commande?.piece || "Pièce"} neuve`;
+function libelleOutil(cle, commande, cause) {
+  if (cle === "piece") return `${cause || commande?.piece || "Pièce"} neuve`;
   return OUTILS_INFO[cle]?.label || cle;
 }
 
-function iconeOutil(cle, commande) {
-  if (cle === "piece") return svgPiece(commande?.piece || "RAM");
+function iconeOutil(cle, commande, cause) {
+  if (cle === "piece") return svgPiece(cause || commande?.piece || "RAM");
   return svgOutil(cle);
 }
 
@@ -1460,19 +1558,22 @@ function outilsPourMission(commande) {
     cles.map((cle) => ({
       cle,
       categorie,
-      label: libelleOutil(cle, commande),
-      icone: iconeOutil(cle, commande),
+      label: libelleOutil(cle, commande, diagnosticMission(commande?.mission).cause),
+      icone: iconeOutil(cle, commande, diagnosticMission(commande?.mission).cause),
     }))
   );
 }
 
 function preparerMiniJeu(donnees) {
   const modele = identifiantModele(donnees.commande);
+  const diagnostic = diagnosticMission(donnees.mission);
   etat.reparation = {
     ...donnees,
     modele,
+    diagnostic,
+    cause: diagnostic.cause,
     objectifs: objectifsReparation(donnees.mission),
-    composants: composantsPourModele(modele, donnees.commande.piece),
+    composants: composantsPourModele(modele, diagnostic.cause),
     outil: null,
     allume: true,
     branche: true,
@@ -1482,6 +1583,8 @@ function preparerMiniJeu(donnees) {
     tapisFait: false,
     esdFait: false,
     diagnosticFait: false,
+    hypotheseFaite: false,
+    hypotheseChoisie: null,
     sauvegardeFaite: false,
     mesureFaite: false,
     visRetirees: [],
@@ -1497,7 +1600,7 @@ function preparerMiniJeu(donnees) {
     pieceInstallee: false,
     verifFaite: false,
     erreur: "",
-    info: " Choisissez un outil dans la boîte, puis cliquez sur la pièce ou la zone du PC à traiter.",
+    info: "Le client décrit un symptôme, pas la pièce. Formulez votre hypothèse, prenez un outil, puis cliquez sur la pièce ou la zone du PC à traiter.",
   };
   etat.mode = "reparation";
   rendreReparation();
@@ -1529,8 +1632,13 @@ function rendreReparation() {
       ${svgPoussiere()}</button>
   `).join("");
 
+  const hypotheses = r.diagnostic.hypotheses.map((h) => `
+    <button type="button" class="hypothese ${r.hypotheseChoisie === h.id ? "choisie" : ""}"
+      data-action="hypothese" data-hypothese="${h.id}" aria-label="Hypothèse : ${h.label}">${h.label}</button>
+  `).join("");
+
   const composants = r.composants.map((c) => {
-    const estPanne = c.nom === r.commande.piece;
+    const estPanne = c.nom === r.cause;
     const repere = estPanne && r.diagnosticFait;
     const retire = estPanne && r.ancienneRetiree;
     const installe = estPanne && r.pieceInstallee;
@@ -1563,21 +1671,25 @@ function rendreReparation() {
       <h4>${categorie}</h4>
       ${cles.map((cle) => `
         <button type="button" class="outil ${r.outil === cle ? "actif" : ""}"
-          data-action="outil" data-outil="${cle}" title="${libelleOutil(cle, r.commande)}">
-          ${iconeOutil(cle, r.commande)}<span>${libelleOutil(cle, r.commande)}</span>
+          data-action="outil" data-outil="${cle}" title="${libelleOutil(cle, r.commande, r.cause)}">
+          ${iconeOutil(cle, r.commande, r.cause)}<span>${libelleOutil(cle, r.commande, r.cause)}</span>
         </button>`).join("")}
     </div>
   `).join("");
 
-  const zones = Object.entries(GESTES_REPARATION)
-    .filter(([id]) => id !== "power")
-    .map(([id, geste]) => `
+  const gestesNecessaires = ["power", "cable", "tapis", "esd", "test"];
+  if (r.objectifs.some((o) => o.id === "sauvegarde")) gestesNecessaires.push("sauvegarde");
+  if (r.objectifs.some((o) => o.id === "multimetre")) gestesNecessaires.push("mesure");
+  const zones = gestesNecessaires.map((id) => {
+    const geste = GESTES_REPARATION[id];
+    return `
       <button type="button" class="zone-geste ${r.outil === geste.outil ? "outil-ok" : ""}"
         data-action="geste" data-geste="${id}" title="${geste.label}">
         ${svgOutil(geste.icone)}<span>${geste.label}</span>
-        <small>${geste.outil ? libelleOutil(geste.outil, r.commande) : "sans outil"}</small>
+        <small>${geste.outil ? libelleOutil(geste.outil, r.commande, r.cause) : "sans outil"}</small>
       </button>
-    `).join("");
+    `;
+  }).join("");
 
   const logementsVis = [0, 1, 2, 3].map((i) => {
     const occupe = i < r.visBoite;
@@ -1589,7 +1701,12 @@ function rendreReparation() {
   afficherOverlay(`
     <div class="reparation">
       <h2>${svgOrdinateur(modele)} ${r.mission.label} — ${r.commande.nom}</h2>
-      <p class="reparation-symptome"><strong>${nomModele} :</strong> ${r.mission.symptome || ""}</p>
+      <p class="reparation-symptome"><strong>${nomModele} :</strong> ${r.mission.symptome || ""} ${r.diagnostic.indiceSupplementaire || ""}</p>
+      <div class="hypotheses">
+        <h3>Votre diagnostic</h3>
+        <p>Le client décrit un symptôme, pas une pièce. Choisissez une hypothèse puis vérifiez-la dans le PC.</p>
+        <div class="choix-hypotheses">${hypotheses}</div>
+      </div>
       <p class="instruction">Réparation libre : prenez un vrai outil et agissez sur le PC ou son environnement.
         Respectez la sécurité électrique. <strong>${faits}/${r.objectifs.length} objectifs</strong></p>
       <div class="poste-reparation">
@@ -1603,10 +1720,12 @@ function rendreReparation() {
         <div class="boite-a-outils">
           <h3>Boîte à outils</h3>
           ${outils}
-          <p class="outil-en-main">Outil en main : <strong>${r.outil ? libelleOutil(r.outil, r.commande) : "aucun"}</strong></p>
+          <p class="outil-en-main">Outil en main : <strong>${r.outil ? libelleOutil(r.outil, r.commande, r.cause) : "aucun"}</strong></p>
           <p class="astuce">Un outil sélectionné agit sur la zone cliquée. Une erreur coûte du temps et de la réputation.</p>
         </div>
         <div class="panneau-objectifs">
+          <h3>Diagnostic — ${r.diagnostic.titre}</h3>
+          <p class="travail-prevu">${r.diagnostic.travail}</p>
           <h3>Liste de contrôle</h3>
           <ol class="checklist">${checklist}</ol>
           <h3>Zones d'intervention</h3>
@@ -1646,7 +1765,7 @@ function penaliserReparation(texte) {
 
 function prendreOutil(r, attendu, message) {
   if (!attendu || r.outil === attendu) return true;
-  infoReparation(message || `Prenez d'abord ${libelleOutil(attendu, r.commande).toLowerCase()} dans la boîte à outils.`);
+  infoReparation(message || `Prenez d'abord ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()} dans la boîte à outils.`);
   return false;
 }
 
@@ -1732,8 +1851,21 @@ function gererReparation(action, donnees = {}) {
   if (action === "outil") {
     r.outil = donnees.outil;
     r.erreur = "";
-    r.info = `Outil en main : ${libelleOutil(r.outil, r.commande)}.`;
+    r.info = `Outil en main : ${libelleOutil(r.outil, r.commande, r.cause)}.`;
     rendreReparation();
+    return;
+  }
+
+  if (action === "hypothese") {
+    const choix = donnees.hypothese;
+    r.hypotheseChoisie = choix;
+    if (choix === r.diagnostic.bonneHypothese) {
+      r.hypotheseFaite = true;
+      infoReparation(`Hypothèse retenue : ${r.diagnostic.titre}. Vérifiez-la maintenant avec la loupe dans le boîtier ouvert.`);
+    } else {
+      r.hypotheseFaite = false;
+      penaliserReparation("Cette hypothèse ne correspond pas au symptôme. Observez le PC avant de vous engager.");
+    }
     return;
   }
 
@@ -1842,12 +1974,12 @@ function gererReparation(action, donnees = {}) {
   if (action === "composant") {
     if (!exigerOuvert(r)) return;
     const nom = donnees.piece;
-    const estPanne = nom === r.commande.piece;
+    const estPanne = nom === r.cause;
 
     if (r.outil === "diagnostic") {
       if (estPanne) {
         r.diagnosticFait = true;
-        infoReparation(`Diagnostic confirmé : ${nom} est défectueux. Les autres pièces sont saines.`);
+        infoReparation(`${r.diagnostic.explication} Diagnostic confirmé : ${nom}.`);
       } else {
         infoReparation(`${nom} semble en bon état. Continuez l'inspection à la loupe.`);
       }
@@ -1861,9 +1993,20 @@ function gererReparation(action, donnees = {}) {
       return;
     }
 
+    if (estPanne && r.cause === "Pâte thermique") {
+      if (!prendreOutil(r, "pate", "Prenez la pâte thermique pour traiter la surchauffe.")) return;
+      if (!r.pateAppliquee) {
+        r.pateAppliquee = true;
+        infoReparation("Pâte thermique appliquée sur le CPU : la surchauffe est traitée.");
+      } else {
+        infoReparation("La pâte thermique est déjà en place sur le CPU.");
+      }
+      return;
+    }
+
     if (estPanne && !r.ancienneRetiree) {
       const attendu = outilPourPiece(nom);
-      if (!prendreOutil(r, attendu, `Prenez ${libelleOutil(attendu, r.commande).toLowerCase()} pour retirer ${nom}.`)) return;
+      if (!prendreOutil(r, attendu, `Prenez ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()} pour retirer ${nom}.`)) return;
       r.ancienneRetiree = true;
       jouerSon("piece");
       infoReparation(`${nom} défectueux retiré. Prenez le ${nom} neuf dans la boîte à outils et cliquez sur son emplacement.`);
@@ -1918,7 +2061,7 @@ function terminerReparation() {
     return;
   }
 
-  etat.stock[commande.piece]--;
+  if (r.cause !== "Pâte thermique") etat.stock[commande.piece]--;
   etat.comptages.reparations++;
   etat.totalServis++;
   etat.score += 25 + bonusRapidite;
@@ -1932,7 +2075,7 @@ function terminerReparation() {
   ouvrirDialogue(
     commande.nom,
     ["Tout fonctionne à nouveau, merci beaucoup !",
-      `${commande.mission.label} parfaitement exécutée. Je vais pouvoir retravailler.`],
+      `${commande.mission.label} : diagnostic ${r.diagnostic.titre} traité avec succès.`],
     null,
     () => verifierObjectifs()
   );
@@ -2060,6 +2203,9 @@ function dessinerPieceCanvas(type, x, y, taille = 24) {
       for (const px of [6, 16, 26, 36]) ctx.fillRect(px, 10, 8, 5);
       ctx.fillStyle = "#dfe8f1";
       for (const px of [7, 17, 27, 37]) ctx.fillRect(px, 11, 6, 3);
+      ctx.fillStyle = "#145246"; ctx.fillRect(4, 16, 14, 14);
+      ctx.strokeStyle = "#0f3d33"; ctx.lineWidth = 0.8; ctx.strokeRect(4, 16, 14, 14);
+      ctx.fillStyle = "#7ee787"; ctx.font = "6px sans-serif"; ctx.fillText("DDR4", 6, 26);
       ctx.fillStyle = "#d4af37";
       for (const px of [5, 8, 11, 14, 17, 27, 30, 33, 36, 39]) ctx.fillRect(px, 32, 2, 4);
     } else if (type === "SSD") {
@@ -2796,7 +2942,7 @@ overlay.addEventListener("click", (e) => {
     avancerDialogue();
   } else if (action === "dialogue-option") {
     choisirOption(Number(bouton.dataset.option));
-  } else if (["outil", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
+  } else if (["outil", "hypothese", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
     gererReparation(action, bouton.dataset);
   }
 });

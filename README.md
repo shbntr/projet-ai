@@ -106,13 +106,17 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   Le mobilier, les maisons et les arbres sont solides : le stagiaire glisse le long des obstacles.
 - Chaque journée dure 3 minutes (09:00 → 18:00) avec un quota de clients, pièces reçues et rangées,
   et réparations. Les clients et les donateurs ont une barre de patience : s'ils partent, la réputation baisse.
-- Au **comptoir**, le dialogue révèle le type de mission (réparation classique, diagnostic express,
-  mise à jour du firmware ou nettoyage) et la pièce requise. Accepter rapporte des points.
+- Au **comptoir**, le client décrit seulement un symptôme (« mon PC chauffe », « il rame »,
+  « il ne démarre plus ») : c'est au technicien de formuler une hypothèse, puis de la confirmer
+  avec la loupe dans le PC ouvert. Le client ne donne jamais le nom de la pièce à changer.
+  Accepter la mission rapporte des points.
 - Au **point de dons**, un habitant vient vous confier la pièce dont vous avez besoin : recevez-la
   (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
 - Chez un **habitant**, vous pouvez prendre des nouvelles ou l'aider à domicile
   (mission bonus dès le jour 3). Les interventions rapportent 40 points.
-- À l'**atelier**, la réparation est **libre** : une boîte à outils complète est toujours ouverte,
+- À l'**atelier**, la réparation est **libre** : le poste affiche le diagnostic probable déduit du
+  symptôme (RAM instable, SSD usé, ventilateur défectueux, alimentation HS, etc.) et une boîte à
+  outils complète est toujours ouverte.
   avec 16 objets répartis en 5 compartiments (4 tournevis PH1/PH2/plat/Torx, pince à épiler,
   pinceau, bombe à air, pâte thermique, tapis et bracelet antistatiques, câble secteur, multimètre,
   clé USB, loupe, écran de test, pièce neuve). Prenez un outil puis cliquez sur la pièce ou la zone
@@ -157,9 +161,10 @@ node tests/test-reparation.js
 
 Le harnais `tests/test-reparation.js` vérifie que les six modèles de PC produisent
 des SVG distincts, que les quatre tournevis ont des formes différentes, puis parcourt
-une réparation **libre** avec les vrais outils (loupe, clé USB, câble secteur, bracelet,
-tapis, multimètre, pince, tournevis, bombe à air, pièce neuve, écran de test), y compris
-le refus du test final tant que la liste de contrôle est incomplète.
+une réparation **libre** avec les vrais outils (hypothèse à partir du symptôme, loupe,
+clé USB, câble secteur, bracelet, tapis, multimètre, pince, tournevis, bombe à air,
+pièce neuve, écran de test), y compris le refus du test final tant que la liste de
+contrôle est incomplète.
 `tests/test-vis-historique.js` conserve l'ancien parcours de test et n'est plus utilisé.
 
 ## Sauvegarde

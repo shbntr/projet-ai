@@ -363,4 +363,39 @@ avec toutes les pièces dedans ».
   puis un parcours complet dans un ordre libre avec la boîte à outils complète.
 - README.md mis à jour pour décrire la réparation libre.
 
+12. DIAGNOSTIC À PARTIR DU SYMPTÔME (1er décembre 2026)
+------------------------------------------------------
+
+Demande : « ce n'est pas au client de nous dire quoi faire mais à nous de deviner
+avec ce qu'il nous dit ; exemple : mon pc chauffe, ça veut dire qu'il faut changer
+la pâte thermique. »
+
+12.1 Missions repensées
+- Les libellés des six missions décrivent maintenant un symptôme et non l'action
+  à réaliser : « PC qui rame et se fige », « Système très lent », « PC qui chauffe
+  et s'éteint », « PC qui ne démarre plus », « Affichage instable », « Coupures
+  aléatoires ».
+- Le dialogue du comptoir ne révèle plus la pièce à changer : il transmet une
+  observation supplémentaire (« le ventilateur fait un bruit de raclement… »).
+- Une table DIAGNOSTICS relie chaque symptôme à une cause, une explication, une
+  hypothèse correcte et deux hypothèses concurrentes. Le joueur doit choisir la
+  bonne hypothèse sur le poste avant de confirmer à la loupe dans le PC ouvert.
+- Exemple : « mon PC chauffe » → ventilateur défectueux (pâte thermique à
+  renouveler) et non un simple manque de pâte ; l'hypothèse « pâte thermique » est
+  un piège réaliste.
+
+12.2 Graphismes et pièces
+- La barrette RAM a un modèle SVG et canvas plus détaillé : PCB DDR4 avec deux
+  rangées de puces, empreinte mémoire, contacts dorés et sillons de fixation.
+- Les zones poussiéreuses affichent de vrais faisceaux de câbles entre les nuages
+  de poussière, pour rendre le nettoyage plus parlant.
+- Les outils et pièces restent dessinés sur l'étagère du garage et dans la boîte
+  à outils ; les quatre tournevis gardent des formes distinctes.
+
+12.3 Vérification
+- node --check game.js : OK.
+- node tests/test-reparation.js : OK. Le harnais vérifie en plus que le client
+  décrit un symptôme, que le joueur doit choisir une hypothèse, qu'une hypothèse
+  fausse est pénalisée et que la bonne hypothèse est confirmée à la loupe.
+
 Fin du récapitulatif.

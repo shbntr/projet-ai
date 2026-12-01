@@ -69,8 +69,8 @@ const cmd = {
   piece: "RAM",
   mission: {
     id: "ram",
-    label: "Ajout / remplacement de RAM",
-    symptome: "erreurs mémoire",
+    label: "PC qui rame et se fige",
+    symptome: "Le PC rame, se fige et affiche des erreurs mémoire.",
   },
   ordinateur: "tour de bureau",
   modele: "tour-bureau",
@@ -86,7 +86,14 @@ ok(api.html().includes("modele-tour-bureau"), "le boîtier affiche le modèle de
 ok(api.html().includes('data-outil="tournevis-torx"'), "la boîte à outils affiche le tournevis Torx");
 ok(!api.html().includes('data-action="cible"'), "les zones imposées par étape ont disparu");
 ok(!api.html().includes('data-action="action-simple"'), "les boutons d'action abstraite ont disparu");
-ok(r().objectifs.length === 9, "la liste de contrôle contient les objectifs de la mission RAM");
+ok(r().objectifs.length === 10, "la liste de contrôle contient les objectifs de la mission RAM");
+ok(api.html().includes("PC qui rame et se fige"), "le client décrit un symptôme, pas la pièce à changer");
+ok(api.html().includes('data-hypothese="ram"'), "le technicien doit choisir une hypothèse");
+
+doA("hypothese", { hypothese: "ssd" });
+ok(r().hypotheseFaite === false, "une hypothèse fausse est refusée");
+doA("hypothese", { hypothese: "ram" });
+ok(r().hypotheseFaite === true, "la bonne hypothèse est retenue après réflexion");
 
 // Le test final refuse de démarrer tant que la réparation est incomplète.
 doA("outil", { outil: "verifier" });
