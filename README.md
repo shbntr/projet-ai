@@ -23,7 +23,10 @@
 
 ## À propos
 
-Expliquez ici le contexte et l'objectif du projet : quel problème il résout, pour qui, et quels sont les choix techniques principaux.
+Un petit jeu de gestion en 2D, sans dépendance : incarnez le stagiaire d'un garage
+informatique pendant 7 journées de 3 minutes. Accueillez les clients, recevez les pièces
+apportées par le quartier, puis réparez de vrais modèles de PC dans un atelier en vue
+première personne où chaque outil se saisit et se pose librement sur le bureau.
 
 ## Fonctionnalités
 
@@ -31,22 +34,25 @@ Expliquez ici le contexte et l'objectif du projet : quel problème il résout, p
 - Système de dialogues avec réponses au clavier ou à la souris
 - 7 types de missions clients (RAM, SSD, ventilateur, alimentation, carte graphique, câbles,
   pâte thermique) + interventions à domicile
-- Réparation réaliste : débrancher, saisir le tournevis magnétique, retirer les vis une par une
-  dans une boîte dédiée, ouvrir le capot, nettoyer la poussière, retirer l'ancienne pièce,
-  installer la nouvelle, reprendre les vis pour revisser et tester
+- Atelier libre : PC au centre du bureau, cinq outils posés à côté, saisissables au clic ou
+  par glisser-déposer, déplaçables et reposables où l'on veut
+- Toutes les pièces internes sont cliquables : on peut les inspecter, les retirer et les
+  remettre, avec l'outil adapté, dans l'ordre souhaité. Les pièces changent de forme selon la
+  machine : DIMM de bureau ou SO-DIMM de portable, SSD 2,5" ou barrette M.2, ventilateur axial
+  ou soufflante, carte graphique gaming ou workstation
 - Outils, pièces et ordinateurs modélisés en 2D (SVG dans l'interface, formes dessinées sur le canvas)
-- 6 modèles de PC distincts pour les missions : tour de bureau, portable professionnel,
-  PC tout-en-un, tour gamer RGB, station de travail et mini-PC
+- 6 modèles de PC réels : Dell OptiPlex 7010, Lenovo ThinkPad T480, HP Pavilion 24 All-in-One,
+  ASUS ROG Strix GT15, HP Z2 Tower G5 et Intel NUC 11 Pro, chacun avec sa carte mère, ses slots
+  (DIMM, PCIe, M.2), ses cartes filles et son câblage propres
 - Dons apportés par les habitants au garage, réception par le stagiaire puis rangement dans le stock de l'entreprise
 - Collisions avec le mobilier, les maisons et les arbres ; décorations variées dans le garage et le quartier
 - Score, réputation, patience des clients et des donateurs, réserve payante, café, pause et record local
 - Audio synthétisé avec WebAudio, sans fichier externe : sons d'outils, de vis, de capot,
   d'air comprimé et de test, en plus des mélodies de mission
-- Script `scraper.py` pour extraire titre, liens et texte d'une URL
 
 ## Prérequis
 
-- [Node.js](https://nodejs.org/) >= 18 (ou tout autre runtime pertinent)
+- [Node.js](https://nodejs.org/) >= 18 (uniquement pour lancer les tests)
 - [Git](https://git-scm.com/)
 - Un navigateur moderne (Chrome, Firefox, Edge…)
 - Python 3 (facultatif, pour servir les fichiers localement)
@@ -59,43 +65,26 @@ git clone https://github.com/<utilisateur>/<projet>.git
 
 # Se placer dans le dossier
 cd <projet>
-
-# Installer les dépendances
-npm install
 ```
+
+Aucune dépendance n'est à installer : le jeu est composé de `index.html`, `style.css`
+et `game.js`.
 
 ## Configuration
 
-Créez un fichier `.env` à la racine du projet à partir du modèle fourni :
-
-```bash
-cp .env.example .env
-```
-
-Puis renseignez les variables nécessaires :
-
-| Variable        | Description                 | Valeur par défaut |
-| --------------- | --------------------------- | ----------------- |
-| `PORT`          | Port d'écoute du serveur    | `3000`            |
-| `API_KEY`       | Clé d'accès à l'API externe | —                 |
+Aucune variable d'environnement n'est nécessaire. Le jeu mémorise localement le record
+et la préférence son via `localStorage` (`garage_record`, `garage_audio`).
 
 ## Utilisation
 
 ```bash
-# Démarrer l'application
-npm start
-
-# Mode développement (rechargement automatique)
-npm run dev
-
-# Scraper une URL (titre, liens et extrait de texte, sans dépendance)
-python3 scraper.py https://exemple.com
-
-# Lancer le jeu : ouvrir index.html, ou servir le dossier puis aller sur http://localhost:8000
+# Lancer le jeu en local (recommandé)
 python3 -m http.server 8000
+
+# Puis ouvrir http://localhost:8000 dans le navigateur
 ```
 
-Description courte de la commande principale et de ce qu'il faut faire ensuite (ex. : ouvrir `http://localhost:3000`).
+Il est aussi possible d'ouvrir directement `index.html` dans un navigateur moderne.
 
 ## Le jeu
 
@@ -109,8 +98,8 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 - Chaque journée dure 3 minutes (09:00 → 18:00) avec un quota de clients, pièces reçues et rangées,
   et réparations. Les clients et les donateurs ont une barre de patience : s'ils partent, la réputation baisse.
 - Au **comptoir**, le client décrit seulement un symptôme (« mon PC chauffe », « il rame »,
-  « il ne démarre plus ») : c'est au technicien de formuler une hypothèse, puis de la confirmer
-  avec la loupe dans le PC ouvert. Le client ne donne jamais le nom de la pièce à changer.
+  « il ne démarre plus ») : c'est au technicien d'inspecter les pièces dans le PC ouvert pour
+  trouver la panne. Le client ne donne jamais le nom de la pièce à changer.
   Accepter la mission rapporte des points.
 - Au **point de dons**, un habitant vient vous confier la pièce dont vous avez besoin : recevez-la
   (elle passe en « à ranger »), puis rangez-la dans le stock via la réserve. Un don non reçu revient plus tard.
@@ -119,23 +108,28 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   le même poste de réparation, avec un diagnostic de panne à domicile.
 - Le carnet affiche le symptôme du client, jamais la pièce à remplacer. Depuis
   l'atelier, un bouton permet de revenir au garage sans terminer la réparation.
-- À l'**atelier**, la réparation est **libre** : le poste affiche le diagnostic probable déduit du
-  symptôme (RAM instable, SSD usé, ventilateur défectueux, alimentation HS, etc.) et une boîte à
-  outils complète est toujours ouverte.
-  avec 16 objets répartis en 5 compartiments (4 tournevis PH1/PH2/plat/Torx, pince à épiler,
-  pinceau, bombe à air, pâte thermique, tapis et bracelet antistatiques, câble secteur, multimètre,
-  clé USB, loupe, écran de test, pièce neuve). Prenez un outil puis cliquez sur la pièce ou la zone
-  du PC à traiter : le bouton d'arrêt, la prise secteur, le plan de travail, le point de terre, le
-  port USB, le point de test ou l'écran de contrôle. Aucun ordre n'est imposé, mais ouvrir un PC
-  allumé ou sans protection est sanctionné. Le capot ne s'ouvre qu'après retrait des 4 vis ; le
-  boîtier ouvert montre **toutes les pièces du modèle** (carte mère, CPU, RAM, stockage, carte
-  graphique, alimentation, ventilateur, câbles, écran, batterie selon le châssis). À la loupe,
-  repérez la pièce défectueuse, retirez-la avec l'outil adapté, installez la pièce neuve, nettoyez
-  les zones poussiéreuses, puis refermez et rebranchez avant le test final. Une mauvaise
-  manipulation coûte 8 secondes, 15 points et 10 points de réputation.
-  Le poste affiche désormais une **vue éclatée** (chaque pièce à son emplacement selon le châssis),
-  une barre de progression, le journal des actions et l'aide de l'outil en main, qui suit le curseur.
-  Une panne de **pâte thermique desséchée** peut aussi être diagnostiquée : elle cible le CPU,
+- À l'**atelier**, la réparation est **libre** : le bureau est vu à la première personne, le PC est
+  au centre et les 5 outils (tournevis, pince, bombe à air, pâte thermique, pièce neuve) sont posés
+  autour. Cliquez sur un outil pour le prendre en main, cliquez sur le bureau pour le reposer où vous
+  voulez, ou glissez-déposez-le directement sur la zone du PC à traiter. Une main dessinée tient
+  l'outil et suit la souris ; les zones actionnables s'illuminent selon l'outil tenu. Le bureau est
+  éclairé comme une paillasse, avec un tapis antistatique sous le PC.
+- Raccourcis d'atelier : `1` à `5` prennent directement un outil, `Échap` le repose. Le survol d'une
+  pièce affiche son état dans le bandeau sans révéler la panne.
+- Les actions sont **libres** : éteignez et débranchez le PC, dévissez les quatre vis, ouvrez le
+  capot, cliquez sur une pièce pour l'inspecter. La pièce en panne se révèle alors en rouge. Toute
+  pièce peut être retirée puis remise avec l'outil adapté (pince pour la RAM et les câbles, tournevis
+  pour le stockage, l'alimentation, la carte graphique et le ventilateur), même si elle est saine.
+  Nettoyez à la bombe à air, appliquez la pâte sur le CPU, installez la pièce neuve sur son
+  emplacement vide, puis refermez le capot : les vis encore retirées sont revissées automatiquement.
+- Le bandeau sous le bureau rappelle le **symptôme du client**, le dernier message de l'atelier et
+  l'aide de l'outil en main. Une mauvaise manipulation coûte 8 secondes, 15 points et 10 points de
+  réputation ; le tapis et le bracelet antistatiques restent disponibles mais facultatifs.
+- Le boîtier ouvert montre **toutes les pièces du modèle réel** (carte mère, CPU, RAM, stockage,
+  carte graphique, alimentation, ventilateur, câbles, écran, batterie selon le châssis), placées
+  selon son agencement interne. Le test final vérifie l'essentiel : pièce réparée, boîtier refermé,
+  alimentation rebranchée et PC allumé.
+- Une panne de **pâte thermique desséchée** peut aussi être diagnostiquée : elle cible le CPU,
   ne consomme aucune pièce de remplacement et se traite avec le tube de pâte thermique.
 - La **réserve** sert à ranger les dons reçus (+5 points par pièce, comptés dans l'objectif) ou à
   acheter une pièce contre 10 points (achat non compté dans l'objectif).
@@ -149,13 +143,10 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 projet-ai/
 ├── tests/                    # Harnais Node de vérification des réparations
 │   ├── test-reparation.js    # Parcours complet d'une réparation réaliste
-│   └── test-vis-historique.js# Ancien harnais (étape « tournevis », conservé à titre historique)
+│   └── test-vis-historique.js# Cycle tournevis / capot / remplacement libre
 ├── index.html                # Page du jeu 2D et interface de réparation
 ├── style.css                 # Styles du jeu et de l'overlay
 ├── game.js                   # Logique du jeu (moteur, missions, modèles 2D)
-├── scraper.py                # Script de scraping d'une URL
-├── hello.sh                  # Script Bash de démonstration
-├── AGENTS.md                 # Instructions pour les agents IA
 └── README.md                 # Ce fichier
 ```
 
@@ -166,20 +157,21 @@ Aucune dépendance externe n'est requise :
 ```bash
 node --check game.js
 node tests/test-reparation.js
+node tests/test-vis-historique.js
 ```
 
 Le harnais `tests/test-reparation.js` vérifie que les six modèles de PC produisent
-des SVG distincts, que les quatre tournevis ont des formes différentes, puis parcourt
-une réparation **libre** avec les vrais outils (hypothèse à partir du symptôme, loupe,
-clé USB, câble secteur, bracelet, tapis, multimètre, pince, tournevis, bombe à air,
-pièce neuve, écran de test), y compris le refus du test final tant que la liste de
-contrôle est incomplète.
-Le harnais vérifie également le parcours réel : accepter un client, ouvrir l'atelier
-(refus sans commande ou sans stock), quitter l'atelier et ouvrir une intervention
-à domicile. Il contrôle la vue éclatée, la barre de progression, le journal, puis
-réalise la nouvelle réparation « pâte thermique » jusqu'au test final et à la
-consommation du tube. `tests/test-vis-historique.js` conserve l'ancien parcours de
-test et n'est plus utilisé.
+des SVG distincts, que la boîte contient 5 outils simplifiés, puis parcourt
+une réparation **libre** (sécurité, ouverture au tournevis, inspection directe des pièces,
+nettoyage, pince, pièce neuve, test final), y compris le refus du test final tant que la liste de
+contrôle est incomplète. Il vérifie également le parcours réel : accepter un client, ouvrir l'atelier
+(refus sans commande ou sans stock), quitter l'atelier et ouvrir une intervention à domicile, puis
+réalise la réparation « pâte thermique » jusqu'au test final et à la consommation du tube.
+
+`tests/test-vis-historique.js` couvre le cycle complet du tournevis et du capot : refus
+d'intervention sous tension, retrait des quatre vis, garde-fou de revissage capot ouvert,
+retrait/remise d'une pièce saine, diagnostic et remplacement de la RAM, revissage automatique,
+rebranchement, test final, et affichage des messages d'atelier.
 
 ## Sauvegarde
 

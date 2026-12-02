@@ -58,10 +58,9 @@ ok(new Set(rendus).size === rendus.length, "chaque modèle produit un SVG unique
 
 const categories = Object.values(api.OUTILS_PAR_CATEGORIE);
 const clesOutils = categories.flat();
-ok(categories.length === 5 && clesOutils.length === 16, "la boîte contient 16 outils répartis en 5 compartiments");
-const tournevis = clesOutils.filter((cle) => cle.startsWith("tournevis-"));
-ok(tournevis.length === 4, "quatre vrais tournevis sont disponibles");
-ok(new Set(tournevis.map((cle) => api.svgOutil(cle))).size === 4, "chaque tournevis a un modèle SVG distinct");
+ok(categories.length === 2 && clesOutils.length === 5, "la boîte contient 5 outils répartis en 2 compartiments");
+ok(clesOutils.includes("tournevis"), "un tournevis unique est disponible");
+ok(!clesOutils.includes("tournevis-ph1"), "les tournevis spécifiques ont été supprimés");
 
 const cmd = {
   id: 1,
@@ -83,59 +82,49 @@ const r = () => api.etat.reparation;
 const doA = (action, donnees = {}) => api.gererReparation(action, donnees);
 
 ok(api.html().includes("modele-tour-bureau"), "le boîtier affiche le modèle de la mission");
-ok(api.html().includes('data-outil="tournevis-torx"'), "la boîte à outils affiche le tournevis Torx");
+ok(api.html().includes('data-outil="tournevis"'), "la boîte à outils affiche le tournevis");
 ok(!api.html().includes('data-action="cible"'), "les zones imposées par étape ont disparu");
 ok(!api.html().includes('data-action="action-simple"'), "les boutons d'action abstraite ont disparu");
-ok(r().objectifs.length === 10, "la liste de contrôle contient les objectifs de la mission RAM");
-ok(api.html().includes("PC qui rame et se fige"), "le client décrit un symptôme, pas la pièce à changer");
-ok(api.html().includes('data-hypothese="ram"'), "le technicien doit choisir une hypothèse");
-
-doA("hypothese", { hypothese: "ssd" });
-ok(r().hypotheseFaite === false, "une hypothèse fausse est refusée");
-doA("hypothese", { hypothese: "ram" });
-ok(r().hypotheseFaite === true, "la bonne hypothèse est retenue après réflexion");
+ok(r().composants.length > 0, "le boîtier contient des composants interactifs");
+ok(api.html().includes("boitier"), "la vue PC est affichée");
+ok(api.html().includes("poste-reparation"), "le poste de réparation est affiché");
 
 // Le test final refuse de démarrer tant que la réparation est incomplète.
-doA("outil", { outil: "verifier" });
 doA("geste", { geste: "test" });
-ok(r() !== null && api.html().includes("Il reste"), "le test signale les opérations manquantes");
+ok(r() !== null && r().info.includes("Il manque"), "le test signale les opérations manquantes");
 
-// Sécurité électrique : le joueur agit dans l'ordre de son choix.
-doA("outil", { outil: "tournevis-ph2" });
+// Sécurité électrique : actions directes.
+doA("outil", { outil: "tournevis" });
 doA("geste", { geste: "power" });
-ok(r().arretFait === true, "le PC peut être éteint sans outil");
-doA("outil", { outil: "cable" });
+ok(r().arretFait === true, "le PC peut être éteint");
 doA("geste", { geste: "cable" });
-ok(r().debranchementFait === true, "le câble secteur est retiré avec le bon outil");
-doA("outil", { outil: "tapis" });
+ok(r().debranchementFait === true, "le câble secteur est retiré");
 doA("geste", { geste: "tapis" });
-doA("outil", { outil: "bracelet" });
 doA("geste", { geste: "esd" });
 ok(r().tapisFait && r().esdFait, "tapis et bracelet sont en place");
 
-// Ouverture avec un des quatre tournevis, vis une par une.
-doA("outil", { outil: "tournevis-ph2" });
+// Vis apparentes : on les dévisse puis on ouvre le capot.
+doA("outil", { outil: "tournevis" });
 for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
-ok(r().visBoite === 4, "quatre vis sont rangées dans la boîte");
+ok(r().visRetirees.length === 4, "les 4 vis sont retirées");
 doA("capot");
-ok(r().capotOuvert === true, "le capot s'ouvre après dévissage et mise à la terre");
+ok(r().capotOuvert === true, "le capot s'ouvre après retrait des vis");
 ok(api.html().includes("chassis-interieur"), "le boîtier ouvert affiche une vue éclatée positionnée");
-ok(api.html().includes("barre-progression"), "la progression des objectifs est visible");
+ok(api.html().includes("vis-groupe"), "les vis sont apparentes sur le boîtier");
 ok(api.html().includes('data-piece="CPU"'), "le CPU est cliquable dans le châssis");
 ok(api.html().includes("zone-pate"), "la pâte thermique possède sa zone dédiée");
-ok(api.html().includes("Journal de l'atelier"), "les actions sont consignées dans un journal");
+ok(api.html().includes("zones-externes"), "les contrôles d'intervention sont disponibles");
 
-// Diagnostic : la loupe doit être appliquée à la pièce défectueuse.
-doA("outil", { outil: "diagnostic" });
+// Diagnostic : cliquer la pièce défectueuse la confirme.
 doA("composant", { piece: "SSD" });
 ok(r().diagnosticFait === false, "inspecter une pièce saine ne valide pas le diagnostic");
 doA("composant", { piece: "RAM" });
-ok(r().diagnosticFait === true, "la loupe révèle la pièce défectueuse");
+ok(r().diagnosticFait === true, "l'inspection révèle la pièce défectueuse");
 
 // Nettoyage, retrait à la pince et installation de la pièce neuve.
 doA("outil", { outil: "air" });
-for (const i of [0, 1, 2]) doA("poussiere", { index: String(i) });
-ok(r().poussiere === 0, "les trois zones sont dépoussiérées");
+doA("poussiere", { index: "0" });
+ok(r().poussiere === 0, "l'intérieur est dépoussiéré en un clic");
 doA("outil", { outil: "pince" });
 doA("composant", { piece: "RAM" });
 ok(r().ancienneRetiree === true, "l'ancienne RAM est retirée à la pince");
@@ -144,18 +133,12 @@ doA("composant", { piece: "RAM" });
 ok(r().pieceInstallee === true, "la RAM neuve est installée");
 
 // Fermeture, rebranchement, allumage puis test final.
-for (const i of [0, 1, 2, 3]) {
-  doA("outil", { outil: "tournevis-ph1" });
-  doA("prendre-vis", { index: String(i) });
-  doA("vis", { index: String(i) });
-}
-ok(r().visRemises.length === 4, "les quatre vis sont revissées");
+doA("outil", { outil: "tournevis" });
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");
 ok(r().fermetureFaite === true, "le capot est refermé");
-doA("outil", { outil: "cable" });
 doA("geste", { geste: "cable" });
 doA("geste", { geste: "power" });
-doA("outil", { outil: "verifier" });
 doA("geste", { geste: "test" });
 ok(api.etat.reparation === null, "la réparation se termine après un test complet");
 
@@ -163,8 +146,8 @@ ok(api.etat.reparation === null, "la réparation se termine après un test compl
 api.preparerMiniJeu({ commande: cmd, mission: cmd.mission, intervention: null });
 const clicOverlay = handlers.get("overlay")?.get("click");
 ok(typeof clicOverlay === "function", "le gestionnaire de clics de l'overlay est enregistré");
-clicOverlay({ target: { closest: () => ({ dataset: { action: "outil", outil: "diagnostic" } }) } });
-ok(r().outil === "diagnostic", "le clic délégué prend la loupe");
+clicOverlay({ target: { closest: () => ({ dataset: { action: "outil", outil: "pince" } }) } });
+ok(r().outil === "pince", "le clic délégué sélectionne l'outil");
 clicOverlay({ target: { closest: () => ({ dataset: { action: "composant", piece: "RAM" } }) } });
 ok(r().info.includes("capot"), "cliquer une pièce avant ouverture est refusé sans casser la réparation");
 
@@ -183,7 +166,7 @@ api.etat.stock[premierClient.piece] = 1;
 api.ouvrirReparation();
 ok(api.etat.mode === "reparation" && api.etat.reparation !== null, "l'atelier s'ouvre avec une commande et le stock");
 ok(api.html().includes("modele-" + premierClient.modele), "l'atelier affiche le modèle PC de la commande");
-ok(api.html().includes("Votre diagnostic"), "l'atelier affiche le choix d'hypothèse");
+ok(api.html().includes("poste-reparation"), "l'atelier affiche le poste de réparation");
 ok(api.html().includes('data-action="quitter-reparation"'), "l'atelier propose de revenir au garage");
 clicOverlay({ target: { closest: () => ({ dataset: { action: "quitter-reparation" } }) } });
 ok(api.etat.mode === "jeu" && api.etat.reparation === null, "on peut quitter l'atelier sans terminer la réparation");
@@ -196,7 +179,7 @@ if (!api.etat.interventions.length) {
 }
 api.ouvrirIntervention(api.etat.interventions[0].maison);
 ok(api.etat.mode === "reparation", "une intervention à domicile ouvre aussi le poste de réparation");
-ok(api.html().includes("Panne à domicile"), "l'intervention utilise son propre diagnostic");
+ok(api.html().includes("poste-reparation"), "l'intervention affiche le poste de réparation");
 
 // Nouvelle panne réaliste : pâte thermique desséchée, sans pièce à remplacer.
 const cmdPate = {
@@ -219,39 +202,28 @@ const cmdPate = {
 api.etat.stock["Pâte thermique"] = 1;
 api.preparerMiniJeu({ commande: cmdPate, mission: cmdPate.mission, intervention: null });
 ok(r().cible === "CPU", "la surchauffe silencieuse cible le CPU, pas une pièce à remplacer");
-ok(!r().objectifs.some((o) => o.id === "remplacer"), "cette panne ne demande pas de remplacement de pièce");
-ok(api.html().includes("Surchauffe silencieuse"), "le diagnostic de la nouvelle panne est affiché");
-doA("hypothese", { hypothese: "pate" });
-ok(r().hypotheseFaite === true, "l'hypothèse pâte thermique est retenue");
+ok(r().cause === "Pâte thermique", "cette panne ne demande pas de remplacement de pièce");
+ok(api.html().includes("boitier"), "la vue PC est affichée");
 doA("geste", { geste: "power" });
-doA("outil", { outil: "cable" });
 doA("geste", { geste: "cable" });
-doA("outil", { outil: "tapis" });
 doA("geste", { geste: "tapis" });
-doA("outil", { outil: "bracelet" });
 doA("geste", { geste: "esd" });
-doA("outil", { outil: "tournevis-ph2" });
+doA("outil", { outil: "tournevis" });
 for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");
-doA("outil", { outil: "diagnostic" });
 doA("composant", { piece: "CPU" });
-ok(r().diagnosticFait === true, "la loupe confirme la surchauffe sur le CPU");
+ok(r().diagnosticFait === true, "l'inspection confirme la surchauffe sur le CPU");
 doA("outil", { outil: "pate" });
 doA("composant", { piece: "CPU" });
 ok(r().pateAppliquee === true, "la pâte thermique est appliquée sur le CPU");
-ok(api.html().includes("Pâte appliquée"), "l'interface confirme l'application de la pâte");
+ok(api.html().includes("Pâte OK"), "l'interface confirme l'application de la pâte");
 doA("outil", { outil: "air" });
-for (const i of [0, 1, 2]) doA("poussiere", { index: String(i) });
-for (const i of [0, 1, 2, 3]) {
-  doA("outil", { outil: "tournevis-ph1" });
-  doA("prendre-vis", { index: String(i) });
-  doA("vis", { index: String(i) });
-}
+doA("poussiere", { index: "0" });
+doA("outil", { outil: "tournevis" });
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");
-doA("outil", { outil: "cable" });
 doA("geste", { geste: "cable" });
 doA("geste", { geste: "power" });
-doA("outil", { outil: "verifier" });
 doA("geste", { geste: "test" });
 ok(api.etat.reparation === null, "la réparation pâte thermique se termine après le test");
 ok(api.etat.stock["Pâte thermique"] === 0, "le tube de pâte thermique est consommé");

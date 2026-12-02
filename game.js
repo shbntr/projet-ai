@@ -1,4 +1,18 @@
 "use strict";
+if (typeof window !== "undefined") {
+  window.onerror = function (msg, src, line, col, err) {
+    const box = document.createElement("pre");
+    box.style.cssText = "position:fixed;z-index:99999;inset:0;overflow:auto;margin:0;padding:16px;background:#111;color:#ff6b6b;font:14px/1.4 monospace;white-space:pre-wrap";
+    box.textContent = String(msg) + "\n" + src + ":" + line + ":" + col + "\n" + (err && err.stack ? err.stack : "");
+    (document.body || document.documentElement).appendChild(box);
+  };
+  window.addEventListener("unhandledrejection", function (e) {
+    const box = document.createElement("pre");
+    box.style.cssText = "position:fixed;z-index:99999;inset:0;overflow:auto;margin:0;padding:16px;background:#111;color:#ff6b6b;font:14px/1.4 monospace;white-space:pre-wrap";
+    box.textContent = "Unhandled rejection: " + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason));
+    (document.body || document.documentElement).appendChild(box);
+  });
+}
 
 // Jeu 2D : un stagiaire enchaîne accueil, dons des habitants, rangement, dialogue et réparations.
 const canvas = document.getElementById("monde");
@@ -40,12 +54,12 @@ const ORDINATEURS = ["portable", "tour", "tablette", "PC tout-en-un", "netbook"]
 // et un agencement interne reconnaissables. Les modèles sont dessinés en SVG dans
 // l'overlay et en canvas dans le monde.
 const MODELLES_PC = {
-  "tour-bureau": { label: "Tour de bureau", famille: "tour", couleur: "#526477", accent: "#7ee787" },
-  "portable-pro": { label: "Portable professionnel", famille: "portable", couleur: "#33465a", accent: "#4aa3df" },
-  "aio-famille": { label: "PC tout-en-un", famille: "aio", couleur: "#3a4a5a", accent: "#74b9ff" },
-  "tour-gamer": { label: "Tour gamer RGB", famille: "tour", couleur: "#2b3745", accent: "#ff6b9d" },
-  "station-travail": { label: "Station de travail", famille: "tour", couleur: "#5b6570", accent: "#ffd166" },
-  "mini-pc": { label: "Mini-PC", famille: "mini", couleur: "#3f4d5c", accent: "#9b8cff" },
+  "tour-bureau": { label: "Dell OptiPlex 7010", famille: "tour", couleur: "#526477", accent: "#7ee787" },
+  "portable-pro": { label: "Lenovo ThinkPad T480", famille: "portable", couleur: "#33465a", accent: "#4aa3df" },
+  "aio-famille": { label: "HP Pavilion 24 All-in-One", famille: "aio", couleur: "#3a4a5a", accent: "#74b9ff" },
+  "tour-gamer": { label: "ASUS ROG Strix GT15", famille: "tour", couleur: "#2b3745", accent: "#ff6b9d" },
+  "station-travail": { label: "HP Z2 Tower G5", famille: "tour", couleur: "#5b6570", accent: "#ffd166" },
+  "mini-pc": { label: "Intel NUC 11 Pro", famille: "mini", couleur: "#3f4d5c", accent: "#9b8cff" },
 };
 
 const MODELLES_PAR_TYPE = {
@@ -63,71 +77,71 @@ function identifiantModele(commande) {
 const MISSIONS = [
   {
     id: "ram",
-    label: "PC qui rame et se fige",
+    label: "Ralentissements et écrans bleus",
     piece: "RAM",
-    ordinateur: "tour de bureau",
+    ordinateur: "Dell OptiPlex 7010",
     modele: "tour-bureau",
-    symptome: "Le PC rame, se fige et affiche des erreurs mémoire.",
+    symptome: "Depuis quelques jours, il rame dès que j'ouvre plusieurs onglets et j'ai eu deux écrans bleus MEMORY_MANAGEMENT.",
   },
   {
     id: "ssd",
-    label: "Système très lent",
+    label: "Démarrage interminable",
     piece: "SSD",
-    ordinateur: "portable professionnel",
+    ordinateur: "Lenovo ThinkPad T480",
     modele: "portable-pro",
-    symptome: "Le système est très lent et le disque signale des erreurs.",
+    symptome: "Windows met plus de cinq minutes à démarrer, et j'ai eu un message 'SMART status bad' au boot.",
   },
   {
     id: "ventilateur",
-    label: "PC qui chauffe et s'éteint",
+    label: "Surchauffe et extinction",
     piece: "Ventilateur",
-    ordinateur: "PC tout-en-un",
+    ordinateur: "HP Pavilion 24 All-in-One",
     modele: "aio-famille",
-    symptome: "L'ordinateur chauffe, fait du bruit et s'éteint.",
+    symptome: "Le tout-en-un devient brûlant sur le dessus, le ventilateur fait un bruit de frottement, puis il s'éteint tout seul.",
   },
   {
     id: "alimentation",
-    label: "PC qui ne démarre plus",
+    label: "Aucun signe de vie",
     piece: "Alimentation",
-    ordinateur: "tour gamer",
+    ordinateur: "ASUS ROG Strix GT15",
     modele: "tour-gamer",
-    symptome: "Le PC ne démarre plus du tout.",
+    symptome: "J'appuie sur le bouton power, aucun voyant, aucun bruit de ventilateur. La multiprise fonctionne pourtant.",
   },
   {
     id: "gpu",
-    label: "Affichage instable",
+    label: "Artefacts et crashs graphiques",
     piece: "Carte graphique",
-    ordinateur: "station de travail",
+    ordinateur: "HP Z2 Tower G5",
     modele: "station-travail",
-    symptome: "Artefacts à l'écran, plantages en jeu ou pas d'affichage.",
+    symptome: "Sous SolidWorks et même sur le bureau, j'ai des artefacts, des lignes vertes, puis l'écran se fige.",
   },
   {
     id: "cables",
-    label: "Coupures aléatoires",
+    label: "Coupures USB et réseau",
     piece: "Câbles",
-    ordinateur: "mini-PC",
+    ordinateur: "Intel NUC 11 Pro",
     modele: "mini-pc",
-    symptome: "Coupures aléatoires, périphériques non détectés.",
+    symptome: "La clé USB et le câble réseau se déconnectent quand on touche légèrement l'arrière du mini-PC.",
   },
   {
     id: "pate",
-    label: "PC qui chauffe sans bruit",
+    label: "Surchauffe CPU silencieuse",
     piece: "Pâte thermique",
-    ordinateur: "tour de bureau",
+    ordinateur: "Dell OptiPlex 7010",
     modele: "tour-bureau",
-    symptome: "Le PC chauffe beaucoup mais le ventilateur reste silencieux.",
+    symptome: "Le CPU monte à 95 °C très vite, mais le ventilateur tourne normalement et il n'y a pas de bruit anormal.",
   },
 ];
 
 // Le client décrit seulement un symptôme. C'est au technicien de formuler une
-// hypothèse, puis de la confirmer à la loupe dans le boîtier ouvert.
+// hypothèse, puis de l'identifier par inspection dans le boîtier ouvert.
 const DIAGNOSTICS = {
   ram: {
     titre: "Mémoire instable",
     cause: "RAM",
     travail: "Remplacer la barrette RAM défectueuse",
     explication: "Des erreurs mémoire et des gelures répétés désignent la barrette RAM.",
-    indiceSupplementaire: "Les plantages surviennent même après réinstallation du système.",
+    indiceSupplementaire: "J'ai déjà réinstallé Windows, mais les écrans bleus reviennent quand même.",
     bonneHypothese: "ram",
     hypotheses: [
       { id: "ram", label: "Barrette RAM défectueuse" },
@@ -140,7 +154,7 @@ const DIAGNOSTICS = {
     cause: "SSD",
     travail: "Sauvegarder les données puis remplacer le SSD",
     explication: "Un système très lent avec des erreurs de disque indique un SSD en fin de vie.",
-    indiceSupplementaire: "Le disque clicotte et les lectures sont très lentes.",
+    indiceSupplementaire: "Au démarrage, j'entends parfois un petit clic et l'outil de diagnostic Windows parle du disque.",
     bonneHypothese: "ssd",
     hypotheses: [
       { id: "ssd", label: "SSD en fin de vie" },
@@ -153,7 +167,7 @@ const DIAGNOSTICS = {
     cause: "Ventilateur",
     travail: "Renouveler la pâte thermique sur le CPU et contrôler le ventilateur",
     explication: "Un PC qui chauffe, fait du bruit et s'éteint a un ventilateur défectueux : le remplacer et renouveler la pâte thermique du CPU.",
-    indiceSupplementaire: "Le ventilateur fait un bruit de raclement et tourne au ralenti : il faut le remplacer.",
+    indiceSupplementaire: "Le bruit vient clairement de l'arrière, comme si quelque chose frottait, juste avant l'extinction.",
     bonneHypothese: "ventilateur",
     hypotheses: [
       { id: "ventilateur", label: "Ventilateur défectueux" },
@@ -164,9 +178,9 @@ const DIAGNOSTICS = {
   alimentation: {
     titre: "Démarrage impossible",
     cause: "Alimentation",
-    travail: "Mesurer la tension puis remplacer l'alimentation",
-    explication: "Aucun voyant, aucun ventilateur : l'alimentation ne fournit plus de tension.",
-    indiceSupplementaire: "Le voyant d'alimentation reste éteint, même après changement de câble.",
+    travail: "Remplacer le bloc d'alimentation défectueux",
+    explication: "Aucun voyant, aucun bruit de ventilateur : le bloc d'alimentation ne démarre plus.",
+    indiceSupplementaire: "J'ai testé une autre prise et un autre câble secteur, il ne se passe toujours rien.",
     bonneHypothese: "alimentation",
     hypotheses: [
       { id: "alimentation", label: "Alimentation défectueuse" },
@@ -179,7 +193,7 @@ const DIAGNOSTICS = {
     cause: "Carte graphique",
     travail: "Remplacer la carte graphique défectueuse",
     explication: "Des artefacts et des plantages graphiques signalent la carte graphique.",
-    indiceSupplementaire: "Les artefacts apparaissent dès l'affichage du bureau.",
+    indiceSupplementaire: "Ça a commencé sur SolidWorks, puis j'ai vu des pixels verts même juste sur le bureau.",
     bonneHypothese: "gpu",
     hypotheses: [
       { id: "gpu", label: "Carte graphique défectueuse" },
@@ -192,7 +206,7 @@ const DIAGNOSTICS = {
     cause: "Câbles",
     travail: "Remplacer les câbles et reconnecter les périphériques",
     explication: "Les coupures aléatoires et les périphériques non détectés viennent des câbles.",
-    indiceSupplementaire: "En bougeant le câble, le périphérique se reconnecte par moments.",
+    indiceSupplementaire: "Si je bouge légèrement le câble Ethernet à l'arrière, la connexion revient une seconde puis repart.",
     bonneHypothese: "cables",
     hypotheses: [
       { id: "cables", label: "Câbles desserrés ou coupés" },
@@ -205,7 +219,7 @@ const DIAGNOSTICS = {
     cause: "Pâte thermique",
     travail: "Renouveler la pâte thermique sur le CPU",
     explication: "Le ventilateur tourne normalement mais la pâte thermique est desséchée : la chaleur ne passe plus du CPU vers le radiateur.",
-    indiceSupplementaire: "Le ventilateur reste silencieux, pourtant le CPU affiche 95 °C au bout de deux minutes.",
+    indiceSupplementaire: "HWMonitor m'affiche 95 °C au bout de deux minutes, alors que le ventilateur tourne sans bruit bizarre.",
     bonneHypothese: "pate",
     hypotheses: [
       { id: "pate", label: "Pâte thermique desséchée" },
@@ -259,32 +273,17 @@ const OBSTACLES = [
   ...ARBRES.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 62 })),
 ];
 
-// Vraie boîte à outils : chaque outil est un modèle 2D distinct, rangé par
-// compartiment. Le joueur prend un outil, puis agit librement sur le PC.
+// Boîte à outils simplifiée : peu d'outils, gestes clairs.
 const OUTILS_INFO = {
-  "tournevis-ph1": { label: "Tournevis Philips PH1", categorie: "Tournevis" },
-  "tournevis-ph2": { label: "Tournevis Philips PH2", categorie: "Tournevis" },
-  "tournevis-plat": { label: "Tournevis plat 3 mm", categorie: "Tournevis" },
-  "tournevis-torx": { label: "Tournevis Torx T10", categorie: "Tournevis" },
-  pince: { label: "Pince à épiler", categorie: "Précision et nettoyage" },
-  pinceau: { label: "Pinceau antistatique", categorie: "Précision et nettoyage" },
-  air: { label: "Bombe à air", categorie: "Précision et nettoyage" },
-  pate: { label: "Pâte thermique", categorie: "Précision et nettoyage" },
-  tapis: { label: "Tapis antistatique", categorie: "Sécurité" },
-  bracelet: { label: "Bracelet antistatique", categorie: "Sécurité" },
-  cable: { label: "Câble d'alimentation", categorie: "Sécurité" },
-  multimetre: { label: "Multimètre", categorie: "Mesure et test" },
-  sauvegarde_usb: { label: "Clé USB", categorie: "Mesure et test" },
-  diagnostic: { label: "Loupe d'inspection", categorie: "Mesure et test" },
-  verifier: { label: "Écran de test", categorie: "Mesure et test" },
+  tournevis: { label: "Tournevis", categorie: "Outils" },
+  pince: { label: "Pince", categorie: "Outils" },
+  air: { label: "Bombe à air", categorie: "Outils" },
+  pate: { label: "Pâte thermique", categorie: "Outils" },
   piece: { label: "Pièce de remplacement", categorie: "Pièces" },
 };
 
 const OUTILS_PAR_CATEGORIE = {
-  Tournevis: ["tournevis-ph1", "tournevis-ph2", "tournevis-plat", "tournevis-torx"],
-  "Précision et nettoyage": ["pince", "pinceau", "air", "pate"],
-  Sécurité: ["tapis", "bracelet", "cable"],
-  "Mesure et test": ["multimetre", "sauvegarde_usb", "diagnostic", "verifier"],
+  Outils: ["tournevis", "pince", "air", "pate"],
   Pièces: ["piece"],
 };
 
@@ -297,61 +296,25 @@ const COMPOSANTS_PAR_FAMILLE = {
   mini: ["Carte mère", "CPU", "RAM", "SSD", "Alimentation", "Ventilateur", "Câbles"],
 };
 
-// Liste de contrôle indicative : l'ordre des gestes est libre, seules les
-// précautions électriques et la fermeture du boîtier sont vérifiées.
-function objectifsReparation(mission) {
-  const diagnostic = diagnosticMission(mission);
-  const liste = [
-    { id: "hypothese", label: "Formuler une hypothèse d'après le symptôme" },
-    { id: "diagnostic", label: "Confirmer la panne avec la loupe" },
-    { id: "securite", label: "Éteindre le PC et retirer le câble secteur" },
-    { id: "esd", label: "Poser le tapis et attacher le bracelet à la terre" },
-    { id: "ouvrir", label: "Retirer les 4 vis et ouvrir le boîtier" },
-    { id: "nettoyer", label: "Dépoussiérer les 3 zones intérieures" },
-  ];
-  if (mission?.id === "ssd") liste.push({ id: "sauvegarde", label: "Sauvegarder les données sur clé USB" });
-  if (["ventilateur", "pate"].includes(mission?.id)) liste.push({ id: "pate", label: "Renouveler la pâte thermique sur le CPU" });
-  if (["alimentation", "cables"].includes(mission?.id)) liste.push({ id: "multimetre", label: "Mesurer la tension au multimètre" });
-  if (diagnostic.cause !== "Pâte thermique") {
-    liste.push({ id: "remplacer", label: `Retirer l'ancienne pièce et installer ${mission?.piece || "la neuve"}` });
-  }
-  liste.push(
-    { id: "fermer", label: "Refermer le boîtier et remettre les 4 vis" },
-    { id: "brancher", label: "Rebrancher le câble secteur" },
-    { id: "tester", label: "Allumer et lancer le test final" }
-  );
-  return liste;
-}
-
-function objectifFait(r, id) {
-  switch (id) {
-    case "hypothese": return r.hypotheseFaite;
-    case "diagnostic": return r.diagnosticFait;
-    case "securite": return r.arretFait && r.debranchementFait;
-    case "esd": return r.tapisFait && r.esdFait;
-    case "ouvrir": return r.ouvertureFaite;
-    case "nettoyer": return r.poussiere <= 0;
-    case "sauvegarde": return r.sauvegardeFaite;
-    case "pate": return r.pateAppliquee;
-    case "multimetre": return r.mesureFaite;
-    case "remplacer": return r.ancienneRetiree && r.pieceInstallee;
-    case "fermer": return r.fermetureFaite;
-    case "brancher": return r.rebranchementFait;
-    case "tester": return r.verifFaite;
-    default: return false;
-  }
-}
-
-function objectifsManquants(r) {
-  return r.objectifs.filter((o) => o.id !== "tester" && !objectifFait(r, o.id)).map((o) => o.label);
+function reparationsEssentiellesManquantes(r) {
+  const manquants = [];
+  if (!r.ouvertureFaite) manquants.push("ouvrir");
+  if (r.cause !== "Pâte thermique" && !(r.ancienneRetiree && r.pieceInstallee)) manquants.push("remplacer");
+  if (["ventilateur", "pate"].includes(r.mission?.id) && !r.pateAppliquee) manquants.push("pâte thermique");
+  if (!r.fermetureFaite) manquants.push("refermer");
+  if (!r.rebranchementFait) manquants.push("rebrancher");
+  return manquants;
 }
 
 function composantsPourModele(modele, piece) {
   const famille = MODELLES_PC[modele]?.famille || "tour";
   const noms = [...(COMPOSANTS_PAR_FAMILLE[famille] || COMPOSANTS_PAR_FAMILLE.tour)];
-  // La pâte thermique n'est pas une pièce du boîtier : c'est le CPU qui reçoit l'application.
-  if (piece && piece !== "Pâte thermique" && !noms.includes(piece)) noms.push(piece);
-  return noms.map((nom) => ({ nom, etat: nom === piece ? "defectueux" : "ok" }));
+  const cible = piece === "Pâte thermique" ? "CPU" : piece;
+  if (cible && !noms.includes(cible)) noms.push(cible);
+  return noms.map((nom) => {
+    const defectueux = nom === cible;
+    return { nom, etat: defectueux ? "defectueux" : "ok", defectueux, retire: false, remplace: false };
+  });
 }
 
 function estTournevis(cle) {
@@ -361,20 +324,18 @@ function estTournevis(cle) {
 function outilPourPiece(piece) {
   if (piece === "Pâte thermique") return "pate";
   if (piece === "RAM" || piece === "Câbles") return "pince";
-  if (piece === "SSD") return "tournevis-ph1";
-  if (piece === "Alimentation" || piece === "Carte graphique" || piece === "Ventilateur") return "tournevis-ph2";
+  if (["SSD", "Alimentation", "Carte graphique", "Ventilateur"].includes(piece)) return "tournevis";
   return "pince";
 }
 
 // Gestes possibles sur le poste, utilisables dans n'importe quel ordre.
 const GESTES_REPARATION = {
-  power: { label: "Bouton marche / arrêt", outil: null, icone: "interrupteur" },
-  cable: { label: "Prise secteur", outil: "cable", icone: "cable" },
-  tapis: { label: "Plan de travail antistatique", outil: "tapis", icone: "tapis" },
-  esd: { label: "Point de mise à la terre", outil: "bracelet", icone: "bracelet" },
-  sauvegarde: { label: "Port USB", outil: "sauvegarde_usb", icone: "sauvegarde_usb" },
-  mesure: { label: "Point de test de la carte", outil: "multimetre", icone: "multimetre" },
-  test: { label: "Écran de contrôle — test final", outil: "verifier", icone: "verifier" },
+  power: { label: "Bouton power", outil: null, icone: "interrupteur" },
+  cable: { label: "Câble secteur", outil: null, icone: "cable" },
+  tapis: { label: "Tapis ESD", outil: null, icone: "tapis" },
+  esd: { label: "Bracelet ESD", outil: null, icone: "bracelet" },
+  sauvegarde: { label: "Clé USB", outil: null, icone: "sauvegarde_usb" },
+  test: { label: "Écran test", outil: null, icone: "verifier" },
 };
 
 const touches = new Set();
@@ -421,19 +382,19 @@ function formeTournevis(cle, manche, clair, pointe) {
   const id = cle.replace(/[^a-z0-9-]/g, "");
   return `
     <defs>
-      <linearGradient id="${id}-manche" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${clair}"/><stop offset="1" stop-color="${manche}"/>
+      <linearGradient id="${id}-manche" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${clair}"/><stop offset="0.5" stop-color="${manche}"/><stop offset="1" stop-color="#1b2530"/>
       </linearGradient>
       <linearGradient id="${id}-tige" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#eef3f8"/><stop offset="0.5" stop-color="#aebdcb"/><stop offset="1" stop-color="#7f93a6"/>
+        <stop offset="0" stop-color="#f4f7fa"/><stop offset="0.45" stop-color="#c9d3df"/><stop offset="1" stop-color="#7f93a6"/>
       </linearGradient>
     </defs>
-    <rect x="2" y="18" width="20" height="12" rx="6" fill="url(#${id}-manche)" stroke="${manche}"/>
-    <rect x="4" y="20" width="16" height="2" rx="1" fill="rgba(255,255,255,0.3)"/>
-    <path d="M7 18v12M11 18v12M15 18v12" stroke="${manche}" stroke-width="1.2" opacity="0.45"/>
-    <rect x="20" y="20" width="18" height="8" rx="2" fill="url(#${id}-tige)"/>
-    <rect x="21" y="22" width="16" height="1.5" fill="rgba(255,255,255,0.35)"/>
-    <rect x="36" y="21.5" width="4" height="5" rx="1" fill="#7ee787" opacity="0.9"/>
+    <ellipse cx="12" cy="24" rx="11" ry="7" fill="url(#${id}-manche)" stroke="#10151c" stroke-width="0.8"/>
+    <path d="M5 20c4-3 10-3 14 0" stroke="rgba(255,255,255,0.25)" stroke-width="1.2" fill="none"/>
+    ${[6,9,12,15,18].map(x=>`<path d="M${x} 17.5v13" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>`).join('')}
+    <rect x="20" y="20.5" width="18" height="7" rx="2" fill="url(#${id}-tige)" stroke="#7f93a6" stroke-width="0.6"/>
+    <rect x="21" y="22" width="15" height="1.2" fill="rgba(255,255,255,0.45)"/>
+    <rect x="35" y="21.8" width="4" height="4.4" rx="1" fill="#7ee787" opacity="0.85"/>
     ${pointe}
   `;
 }
@@ -457,62 +418,41 @@ function svgOutil(cle) {
     "tournevis-torx": formeTournevis("tournevis-torx", "#a8891f", "#ffd166", POINTES_TOURNEVIS.torx),
     tournevis: formeTournevis("tournevis", "#c94b3a", "#ff7b66", POINTES_TOURNEVIS.ph2),
     air: `
-      <rect x="12" y="14" width="24" height="28" rx="4" fill="#4aa3df"/>
-      <rect x="12" y="14" width="24" height="6" fill="#7ee787"/>
-      <rect x="20" y="9" width="8" height="6" fill="#c9d3df"/>
-      <path d="M28 10 L40 5 L40 15 Z" fill="#e8eef5"/>
-      <path d="M41 5 L47 2 M43 11 L48 11 M41 17 L47 20" stroke="#9db4cc" stroke-width="2" fill="none"/>
-    `,
-    sauvegarde: `
-      <rect x="8" y="8" width="32" height="32" rx="3" fill="#34495e"/>
-      <rect x="14" y="8" width="14" height="13" fill="#c9d3df"/>
-      <rect x="17" y="11" width="8" height="8" fill="#263744"/>
-      <rect x="12" y="27" width="24" height="13" fill="#e8eef5"/>
-      <path d="M16 32h16M16 36h12" stroke="#8d9bab" stroke-width="2"/>
-    `,
-    debrancher: `
-      <path d="M5 34 C14 42 22 15 32 24" stroke="#e76f51" stroke-width="5" fill="none"/>
-      <rect x="30" y="17" width="12" height="15" rx="2" fill="#c9d3df"/>
-      <rect x="33" y="11" width="2" height="7" fill="#8d9bab"/>
-      <rect x="38" y="11" width="2" height="7" fill="#8d9bab"/>
-    `,
-    multimetre: `
-      <rect x="10" y="5" width="28" height="38" rx="5" fill="#ffd166"/>
-      <rect x="14" y="9" width="20" height="13" fill="#263744"/>
-      <path d="M18 18h12" stroke="#7ee787" stroke-width="2"/>
-      <circle cx="24" cy="32" r="6" fill="#34495e"/>
-      <path d="M24 26v12M18 32h12" stroke="#e8eef5" stroke-width="2"/>
+      <defs><linearGradient id="air-can" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd3ff"/><stop offset="0.5" stop-color="#4aa3df"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
+      <rect x="14" y="16" width="20" height="26" rx="4" fill="url(#air-can)" stroke="#2b587a"/>
+      <ellipse cx="24" cy="16" rx="10" ry="3" fill="#b8e6ff" stroke="#2b587a"/>
+      <rect x="16" y="24" width="16" height="10" rx="1" fill="#e8eef5"/>
+      <text x="24" y="31" font-size="4.2" text-anchor="middle" fill="#2f6ea5" font-family="sans-serif">AIR</text>
+      <rect x="20" y="9" width="8" height="7" rx="1" fill="#c9d3df" stroke="#8d9bab"/>
+      <path d="M28 11 L40 6 L40 16 Z" fill="#e8eef5" stroke="#8d9bab"/>
+      <path d="M40 7 L46 4 M41 11 L47 11 M40 15 L46 18" stroke="#b8c7d9" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     `,
     cable: `
       <circle cx="20" cy="20" r="12" fill="rgba(126,231,135,0.15)" stroke="#7ee787" stroke-width="4"/>
       <path d="M29 29 L43 43" stroke="#7ee787" stroke-width="5"/>
       <path d="M13 20h14" stroke="#e8eef5" stroke-width="2"/>
     `,
-    pinceau: `
-      <defs><linearGradient id="tool-bois" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d59a5c"/><stop offset="1" stop-color="#8a5a2b"/></linearGradient></defs>
-      <path d="M19 6h10l-1 20h-8z" fill="url(#tool-bois)" stroke="#6b4423"/>
-      <rect x="18" y="25" width="12" height="6" rx="1" fill="#b8c7d9" stroke="#7f93a6"/>
-      <path d="M18 31h12l-3 12h-6z" fill="#e2d3b6" stroke="#a89880"/>
-      <path d="M21 32v10M24 32v11M27 32v10" stroke="#bfae90" stroke-width="0.8"/>
-      <path d="M21 9h6M21 14h6" stroke="#f0c08a" stroke-width="1" opacity="0.6"/>
-    `,
     pince: `
-      <defs><linearGradient id="tool-pince" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#8d9bab"/></linearGradient></defs>
-      <path d="M15 6 C13 18 20 30 23 43 L25 43 C22 28 17 17 19 6 Z" fill="url(#tool-pince)" stroke="#5c6773"/>
-      <path d="M33 6 C35 18 28 30 25 43 L23 43 C26 28 31 17 29 6 Z" fill="url(#tool-pince)" stroke="#5c6773"/>
-      <rect x="17" y="7" width="5" height="9" rx="2" fill="#ffd166"/>
-      <rect x="26" y="7" width="5" height="9" rx="2" fill="#ffd166"/>
-      <circle cx="24" cy="20" r="2.2" fill="#4aa3df"/>
+      <defs><linearGradient id="tool-pince" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f4f8"/><stop offset="1" stop-color="#8d9bab"/></linearGradient><linearGradient id="tool-grip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#c9971a"/></linearGradient></defs>
+      <path d="M14 6 C12 18 20 31 23 44 L25 44 C22 29 17 17 19 6 Z" fill="url(#tool-pince)" stroke="#5c6773" stroke-width="0.8"/>
+      <path d="M34 6 C36 18 28 31 25 44 L23 44 C26 29 31 17 29 6 Z" fill="url(#tool-pince)" stroke="#5c6773" stroke-width="0.8"/>
+      <path d="M16 7h4l-1 10h-3zM28 7h4l0 10h-3z" fill="url(#tool-grip)" stroke="#8a6510" stroke-width="0.5"/>
+      <path d="M17 9h2M17 11h2M17 13h2M29 9h2M29 11h2M29 13h2" stroke="#8a6510" stroke-width="0.6"/>
+      <circle cx="24" cy="22" r="2.4" fill="#4aa3df" stroke="#2f6ea5"/>
+      <circle cx="24" cy="22" r="0.8" fill="#e8eef5"/>
+      <path d="M20 38l3 6M28 38l-3 6" stroke="#5c6773" stroke-width="1.2"/>
     `,
     pate: `
-      <defs><linearGradient id="tool-tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#b8c7d9"/></linearGradient></defs>
-      <rect x="15" y="5" width="18" height="28" rx="3" fill="url(#tool-tube)" stroke="#7f93a6"/>
-      <rect x="16" y="21" width="16" height="10" rx="1" fill="#e76f51"/>
-      <text x="19" y="29" font-size="5" fill="#fff" font-family="sans-serif">TC</text>
-      <path d="M19 33h10l-2 6h-6z" fill="#dfe8f1" stroke="#7f93a6"/>
-      <path d="M21 39h6" stroke="#8d9bab" stroke-width="2"/>
-      <rect x="20" y="9" width="8" height="2" fill="#9db4cc"/>
-      <rect x="20" y="13" width="8" height="2" fill="#9db4cc"/>
+      <defs><linearGradient id="tool-tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="0.5" stop-color="#dfe8f1"/><stop offset="1" stop-color="#b8c7d9"/></linearGradient></defs>
+      <rect x="16" y="3" width="16" height="5" rx="1.5" fill="#5c6773" stroke="#3a4652"/>
+      <rect x="15" y="7" width="18" height="30" rx="3" fill="url(#tool-tube)" stroke="#7f93a6"/>
+      <rect x="17" y="20" width="14" height="12" rx="1" fill="#d94f3d"/>
+      <rect x="17" y="20" width="14" height="3" rx="1" fill="#ff6b5b" opacity="0.5"/>
+      <text x="24" y="28" font-size="4" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">THERMAL</text>
+      <text x="24" y="32" font-size="3" text-anchor="middle" fill="#ffe0dc" font-family="sans-serif">PASTE</text>
+      <path d="M20 37h8l-1.5 5h-5z" fill="#c9d3df" stroke="#8d9bab"/>
+      <path d="M22 42h4v2h-4z" fill="#9db4cc"/>
+      <path d="M23 44c0 2 2 2 2 0" fill="#c9d3df" stroke="#8d9bab" stroke-width="0.5"/>
     `,
     tapis: `
       <defs><pattern id="tool-grille" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0h6M0 0v6" stroke="#3d5568" stroke-width="0.6"/></pattern></defs>
@@ -538,13 +478,6 @@ function svgOutil(cle) {
       <circle cx="33" cy="24" r="1.6" fill="#7ee787"/>
       <rect x="36" y="20" width="7" height="8" rx="2" fill="#34495e"/>
     `,
-    loupe: `
-      <circle cx="20" cy="19" r="12" fill="rgba(116,185,255,0.25)" stroke="#c9d3df" stroke-width="3"/>
-      <circle cx="20" cy="19" r="9" fill="none" stroke="#fff" stroke-width="1" opacity="0.6"/>
-      <path d="M29 28 L43 43" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/>
-      <path d="M31 30 L42 41" stroke="#d59a5c" stroke-width="2" stroke-linecap="round"/>
-      <path d="M16 14l5-3M14 20h4" stroke="#fff" stroke-width="1.2" opacity="0.7"/>
-    `,
     interrupteur: `
       <circle cx="24" cy="24" r="16" fill="#3a4a5a" stroke="#c9d3df" stroke-width="2"/>
       <circle cx="24" cy="24" r="11" fill="#263744" stroke="#7ee787" stroke-width="2"/>
@@ -567,124 +500,509 @@ function svgOutil(cle) {
     `,
   };
   formes.cable = formes.brancher;
-  formes.diagnostic = formes.loupe;
   const svg = modele2d(formes[cle] || formes.tournevis, "outil-modele");
   return svg.replace("<svg ", `<svg data-modele="${cle}" `);
 }
 
-function svgPiece(type) {
+function svgPiece(type, modele) {
+  const famille = modele ? (MODELLES_PC[modele]?.famille || "tour") : "";
+  const compact = famille === "portable" || famille === "aio" || famille === "mini";
+
+  // Les portables, tout-en-un et mini-PC utilisent de la RAM SO-DIMM et du M.2,
+  // pas les barrettes DIMM et le SSD 2,5" d'une tour.
+  if (type === "RAM") {
+    if (compact) {
+      return modele2d(`
+        <defs><linearGradient id="ram-so-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a5f"/><stop offset="1" stop-color="#0f5a3a"/></linearGradient></defs>
+        <rect x="4" y="16" width="40" height="15" rx="1" fill="url(#ram-so-pcb)" stroke="#0a3d28"/>
+        <g fill="#1a2330">
+          <rect x="6" y="18.5" width="8" height="8" rx="0.6"/>
+          <rect x="15" y="18.5" width="8" height="8" rx="0.6"/>
+          <rect x="24" y="18.5" width="8" height="8" rx="0.6"/>
+          <rect x="33" y="18.5" width="6" height="8" rx="0.6"/>
+        </g>
+        <g fill="#dfe8f1" opacity="0.8">
+          <rect x="6.8" y="19.3" width="6.4" height="6.4" rx="0.4"/>
+          <rect x="15.8" y="19.3" width="6.4" height="6.4" rx="0.4"/>
+          <rect x="24.8" y="19.3" width="6.4" height="6.4" rx="0.4"/>
+          <rect x="33.7" y="19.3" width="4.6" height="6.4" rx="0.4"/>
+        </g>
+        <rect x="38.5" y="16" width="1.8" height="15" fill="#0a3d28"/>
+        <g fill="#d4af37">${Array.from({ length: 19 }, (_, i) => `<rect x="${5 + i * 2}" y="31" width="1.1" height="3.2" rx="0.2"/>`).join("")}</g>
+        <text x="7" y="28.2" font-size="3.2" fill="#b8ffc9" font-family="sans-serif">8GB SO-DIMM</text>
+        <path d="M5 20h4M21 17.5h3" stroke="#7ee787" stroke-width="0.4" opacity="0.7"/>
+      `, "piece-modele");
+    }
+    if (modele === "tour-gamer" || modele === "station-travail") {
+      const accent = modele === "tour-gamer" ? "#ff6b9d" : "#ffd166";
+      return modele2d(`
+        <rect x="2" y="12" width="44" height="22" rx="1.5" fill="#1a2330" stroke="#5c6773"/>
+        <g stroke="#34495e" stroke-width="0.5">
+          ${[4, 7, 10, 13, 16, 19, 25, 28, 31, 34, 37, 40, 43].map((x) => `<path d="M${x} 14v12"/>`).join("")}
+        </g>
+        <rect x="22.5" y="12" width="2" height="22" fill="#0f151c"/>
+        <rect x="3" y="15" width="18" height="7" rx="0.8" fill="#0d1218" opacity="0.85"/>
+        <text x="5" y="20" font-size="4" fill="${accent}" font-family="sans-serif" font-weight="bold">DDR4</text>
+        <text x="27" y="20" font-size="3.4" fill="#c9d3df" font-family="sans-serif">16GB</text>
+        <rect x="3" y="26" width="18" height="2.4" rx="1" fill="${accent}" opacity="0.7"/>
+        <g fill="#d4af37">${Array.from({ length: 20 }, (_, i) => `<rect x="${3 + i * 2.1}" y="34" width="1.1" height="3.4" rx="0.2"/>`).join("")}</g>
+        <rect x="22.6" y="34" width="1.8" height="3.4" fill="#0a3d28"/>
+      `, "piece-modele");
+    }
+  }
+
+  if (type === "SSD" && (compact || modele === "tour-gamer")) {
+    return modele2d(`
+      <defs><linearGradient id="ssd-m2-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a5f"/><stop offset="1" stop-color="#0f5a3a"/></linearGradient></defs>
+      <rect x="3" y="18" width="39" height="12" rx="1" fill="url(#ssd-m2-pcb)" stroke="#0a3d28"/>
+      <rect x="5" y="20" width="18" height="8" rx="0.8" fill="#263744" stroke="#5c6773" stroke-width="0.5"/>
+      <rect x="8" y="22" width="12" height="4" rx="0.4" fill="#1a2330"/>
+      <g fill="#1a2330" stroke="#5c6773" stroke-width="0.3">
+        <rect x="25" y="20" width="6" height="8" rx="0.5"/>
+        <rect x="32" y="20" width="6" height="8" rx="0.5"/>
+      </g>
+      <circle cx="6.5" cy="27" r="1.4" fill="#0a3d28" stroke="#7ee787" stroke-width="0.5"/>
+      <rect x="41" y="20.5" width="4" height="7" rx="0.5" fill="#d4af37" stroke="#8a6a2b" stroke-width="0.3"/>
+      <path d="M42 22.5h2M42 25.5h2" stroke="#8a6a2b" stroke-width="0.4"/>
+      <text x="25" y="27" font-size="3.2" fill="#9adfb0" font-family="sans-serif">NVMe</text>
+    `, "piece-modele");
+  }
+
+  if (type === "Ventilateur" && compact) {
+    return modele2d(`
+      <rect x="5" y="6" width="38" height="36" rx="4" fill="#2f3e50" stroke="#5c6773" stroke-width="1.4"/>
+      <path d="M10 34 C6 26 10 14 20 10 C30 6 38 12 39 22 L34 26 C34 18 28 14 21 17 C14 20 13 28 18 33 Z" fill="#263744" stroke="#4a5563"/>
+      <circle cx="24" cy="23" r="8" fill="#1f2933" stroke="#4a5563"/>
+      <g fill="#b8c7d9">
+        ${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => `<path d="M24 23 L24 15 A8 8 0 0 1 29 16 Z" transform="rotate(${a} 24 23)" opacity="0.8"/>`).join("")}
+      </g>
+      <circle cx="24" cy="23" r="3.4" fill="#34495e" stroke="#9db4cc"/>
+      <circle cx="24" cy="23" r="1.2" fill="#dfe8f1"/>
+      <path d="M34 34h7v5h-7z" fill="#1a2330" stroke="#5c6773" stroke-width="0.5"/>
+      ${[[9, 9], [39, 9], [9, 39], [39, 39]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#8d9bab" stroke="#5c6773"/>`).join("")}
+    `, "piece-modele");
+  }
+
+  if (type === "Ventilateur" && modele === "tour-gamer") {
+    return modele2d(`
+      <rect x="4" y="4" width="40" height="40" rx="4" fill="#1b2530" stroke="#ff6b9d" stroke-width="1.4"/>
+      <circle cx="24" cy="24" r="16" fill="none" stroke="#ff6b9d" stroke-width="2" opacity="0.9"/>
+      <circle cx="24" cy="24" r="13" fill="#1f2933"/>
+      <g fill="#ff9ec4" opacity="0.85">
+        ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M24 24 C20 18 20 12 24 10 C28 12 28 18 24 24 Z" transform="rotate(${a} 24 24)"/>`).join("")}
+      </g>
+      <circle cx="24" cy="24" r="5" fill="#2b3745" stroke="#dfe8f1"/>
+      <circle cx="24" cy="24" r="1.6" fill="#ff6b9d"/>
+      ${[[8, 8], [40, 8], [8, 40], [40, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#8d9bab" stroke="#5c6773"/>`).join("")}
+    `, "piece-modele");
+  }
+
+  if (type === "Alimentation" && modele === "tour-gamer") {
+    return modele2d(`
+      <rect x="3" y="8" width="42" height="32" rx="2" fill="#151d26" stroke="#ff6b9d" stroke-width="1"/>
+      <rect x="5" y="10" width="21" height="21" rx="1" fill="#0d1218" stroke="#40546a" stroke-width="0.5"/>
+      <circle cx="15.5" cy="20.5" r="7.5" fill="#1a2330" stroke="#5c6773"/>
+      <path d="M15.5 14v13M9 20.5h13M11 16l9 9M20 16l-9 9" stroke="#4a5563" stroke-width="0.9"/>
+      <circle cx="15.5" cy="20.5" r="2.2" fill="#34495e"/>
+      <rect x="29" y="10" width="14" height="9" rx="1" fill="#263744" stroke="#5c6773" stroke-width="0.5"/>
+      <g fill="#0f151c">
+        ${[12, 14.5, 17].map((y) => `<rect x="31" y="${y}" width="10" height="1.6" rx="0.3"/>`).join("")}
+      </g>
+      <rect x="29" y="22" width="14" height="5" rx="0.8" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <g fill="#ff6b9d" opacity="0.85">
+        <rect x="31" y="23.2" width="2" height="2.6" rx="0.3"/>
+        <rect x="35" y="23.2" width="2" height="2.6" rx="0.3"/>
+        <rect x="39" y="23.2" width="2" height="2.6" rx="0.3"/>
+      </g>
+      <rect x="6" y="34" width="36" height="3" rx="1" fill="#ff6b9d" opacity="0.8"/>
+      <text x="7" y="37.4" font-size="2.8" fill="#0d1218" font-family="sans-serif" font-weight="bold">ROG 750W</text>
+    `, "piece-modele");
+  }
+
+  if (type === "Alimentation" && modele === "station-travail") {
+    return modele2d(`
+      <rect x="3" y="8" width="42" height="32" rx="2" fill="#4a5563" stroke="#8d9bab" stroke-width="1"/>
+      <rect x="5" y="10" width="22" height="22" rx="1" fill="#263744" stroke="#5c6773" stroke-width="0.5"/>
+      <circle cx="16" cy="21" r="8" fill="#1a2330" stroke="#5c6773"/>
+      <path d="M16 13v16M8 21h16M10.5 15.5l11 11M21.5 15.5l-11 11" stroke="#4a5563" stroke-width="1"/>
+      <circle cx="16" cy="21" r="2.4" fill="#34495e"/>
+      <rect x="30" y="11" width="12" height="7" rx="0.8" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <text x="31" y="16" font-size="3" fill="#ffd166" font-family="sans-serif" font-weight="bold">HP</text>
+      <g fill="#ffd166">${[12, 14.5, 17, 19.5].map((y) => `<rect x="30" y="${y}" width="12" height="1.3" rx="0.3"/>`).join("")}</g>
+      <g stroke="#10151c" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M6 34 C14 32 18 38 26 35"/>
+        <path d="M6 37 C15 35 19 40 28 37"/>
+      </g>
+      <path d="M26 34h14v5H26z" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+    `, "piece-modele");
+  }
+
+  if (type === "Carte graphique" && modele === "tour-gamer") {
+    return modele2d(`
+      <rect x="1" y="12" width="41" height="24" rx="2" fill="#151d26" stroke="#ff6b9d" stroke-width="0.8"/>
+      <g fill="none" stroke="#ff6b9d" stroke-width="1.1">
+        ${[10, 24, 38].map((x) => `<circle cx="${x}" cy="23" r="5.6"/>`).join("")}
+      </g>
+      <g fill="#263744" stroke="#4a5563" stroke-width="0.4">
+        ${[10, 24, 38].map((x) => `<circle cx="${x}" cy="23" r="4.4"/>`).join("")}
+      </g>
+      <g stroke="#b8c7d9" stroke-width="0.5">
+        ${[10, 24, 38].map((x) => `<path d="M${x} 18v10M${x - 5} 23h10M${x - 3.5} 19.5l7 7M${x + 3.5} 19.5l-7 7"/>`).join("")}
+      </g>
+      <rect x="3" y="31" width="37" height="2.2" rx="1" fill="#ff6b9d" opacity="0.85"/>
+      <text x="4" y="30" font-size="3.4" fill="#ff6b9d" font-family="sans-serif" font-weight="bold">ROG STRIX</text>
+      <rect x="41" y="10" width="6" height="28" rx="1" fill="#9db4cc" stroke="#7f93a6"/>
+      ${[13, 18, 23, 28, 33].map((y) => `<rect x="42.5" y="${y}" width="3" height="2.5" rx="0.3" fill="#5c6773"/>`).join("")}
+      <g fill="#d4af37">${Array.from({ length: 14 }, (_, i) => `<rect x="${4 + i * 2.4}" y="36" width="1.2" height="4" rx="0.2"/>`).join("")}</g>
+    `, "piece-modele");
+  }
+
+  if (type === "Carte graphique" && modele === "station-travail") {
+    return modele2d(`
+      <rect x="1" y="12" width="40" height="22" rx="1.5" fill="#263744" stroke="#5c6773" stroke-width="0.8"/>
+      <rect x="4" y="14" width="30" height="18" rx="1" fill="#1f2933" stroke="#4a5563" stroke-width="0.5"/>
+      <circle cx="12" cy="23" r="6.5" fill="#1a2330" stroke="#5c6773"/>
+      <g fill="#b8c7d9" opacity="0.75">
+        ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M12 23 C9 18 9 15 12 14 C15 15 15 18 12 23 Z" transform="rotate(${a} 12 23)"/>`).join("")}
+      </g>
+      <circle cx="12" cy="23" r="2.4" fill="#34495e" stroke="#9db4cc"/>
+      <text x="23" y="21" font-size="3.4" fill="#ffd166" font-family="sans-serif" font-weight="bold">QUADRO</text>
+      <text x="23" y="25" font-size="2.8" fill="#c9d3df" font-family="sans-serif">PRO</text>
+      <rect x="23" y="27" width="10" height="3" rx="0.5" fill="#ffd166" opacity="0.55"/>
+      <rect x="41" y="10" width="6" height="26" rx="1" fill="#9db4cc" stroke="#7f93a6"/>
+      ${[13, 18, 23, 28].map((y) => `<rect x="42.5" y="${y}" width="3" height="2.5" rx="0.3" fill="#5c6773"/>`).join("")}
+      <g fill="#d4af37">${Array.from({ length: 10 }, (_, i) => `<rect x="${4 + i * 2.4}" y="34" width="1.2" height="4" rx="0.2"/>`).join("")}</g>
+    `, "piece-modele");
+  }
+
   const formes = {
     RAM: `
-      <defs><linearGradient id="ram-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a63"/><stop offset="1" stop-color="#145246"/></linearGradient></defs>
-      <rect x="3" y="14" width="42" height="18" rx="2" fill="url(#ram-pcb)" stroke="#0f3d33" stroke-width="1"/>
-      <rect x="6" y="10" width="8" height="5" rx="1" fill="#1b2430"/><rect x="16" y="10" width="8" height="5" rx="1" fill="#1b2430"/>
-      <rect x="26" y="10" width="8" height="5" rx="1" fill="#1b2430"/><rect x="36" y="10" width="6" height="5" rx="1" fill="#1b2430"/>
-      <rect x="7" y="11" width="6" height="3" fill="#dfe8f1"/><rect x="17" y="11" width="6" height="3" fill="#dfe8f1"/>
-      <rect x="27" y="11" width="6" height="3" fill="#dfe8f1"/><rect x="37" y="11" width="4" height="3" fill="#dfe8f1"/>
-      <rect x="22" y="14" width="4" height="18" fill="#0f3d33"/>
-      <rect x="4" y="16" width="14" height="14" rx="1" fill="#145246" stroke="#0f3d33"/>
-      <text x="6" y="26" font-size="6" fill="#7ee787" font-family="sans-serif">DDR4</text>
-      <g fill="#d4af37">${[5,8,11,14,17,27,30,33,36,39].map(x=>`<rect x="${x}" y="32" width="2" height="4"/>`).join("")}</g>
-      <path d="M4 17h14M4 29h14" stroke="#7ee787" stroke-width="0.8" opacity="0.8"/>
-      <rect x="6" y="21" width="12" height="2" fill="#7ee787" opacity="0.7"/>
+      <defs><linearGradient id="ram-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a5f"/><stop offset="1" stop-color="#0f5a3a"/></linearGradient></defs>
+      <rect x="2" y="13" width="44" height="20" rx="1.5" fill="url(#ram-pcb)" stroke="#0a3d28"/>
+      <g fill="#1a2330">${[5,12,19,26,33].map(x=>`<rect x="${x}" y="8" width="7" height="6" rx="0.8"/>`).join('')}</g>
+      <g fill="#dfe8f1">${[5.5,12.5,19.5,26.5,33.5].map(x=>`<rect x="${x}" y="9" width="6" height="4" rx="0.5"/>`).join('')}</g>
+      <rect x="22" y="13" width="3" height="20" fill="#0a3d28"/>
+      <rect x="3" y="17" width="18" height="12" rx="1" fill="#145246" stroke="#0a3d28"/>
+      <text x="5" y="24" font-size="4.5" fill="#7ee787" font-family="sans-serif">DDR4</text>
+      <text x="5" y="28" font-size="3" fill="#9adfb0" font-family="sans-serif">8GB</text>
+      <g fill="#d4af37">${Array.from({length:20},(_,i)=>`<rect x="${3+i*2.1}" y="33" width="1.2" height="4" rx="0.2"/>`).join('')}</g>
+      <rect x="22.5" y="33" width="2" height="4" fill="#0a3d28"/>
+      <path d="M4 16h16M4 30h16" stroke="#7ee787" stroke-width="0.5" opacity="0.6"/>
     `,
     SSD: `
-      <defs><linearGradient id="ssd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55657a"/><stop offset="1" stop-color="#2f3e50"/></linearGradient></defs>
-      <rect x="4" y="10" width="40" height="28" rx="3" fill="url(#ssd)" stroke="#1b2530" stroke-width="1"/>
-      <rect x="7" y="13" width="24" height="22" rx="2" fill="#263744"/>
-      <rect x="9" y="15" width="8" height="6" rx="1" fill="#1b2430"/><rect x="19" y="15" width="10" height="6" rx="1" fill="#1b2430"/>
-      <rect x="9" y="24" width="20" height="8" rx="1" fill="#1b2430"/>
-      <text x="13" y="30" font-size="5" fill="#9db4cc" font-family="sans-serif">SSD</text>
-      <rect x="33" y="14" width="8" height="20" rx="1" fill="#c9d3df"/>
-      <g fill="#8d9bab">${[16,20,24,28,32].map(y=>`<rect x="34.5" y="${y}" width="5" height="1.2"/>`).join("")}</g>
+      <defs><linearGradient id="ssd-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7c8f"/><stop offset="1" stop-color="#3a4652"/></linearGradient></defs>
+      <rect x="3" y="9" width="42" height="30" rx="2" fill="url(#ssd-body)" stroke="#2b3745"/>
+      <rect x="5" y="11" width="38" height="26" rx="1.5" fill="#2f3e50"/>
+      <rect x="7" y="13" width="12" height="8" rx="1" fill="#1a2330" stroke="#4a5563"/>
+      <rect x="21" y="13" width="10" height="8" rx="1" fill="#1a2330" stroke="#4a5563"/>
+      <rect x="7" y="23" width="24" height="12" rx="1" fill="#1a2330" stroke="#4a5563"/>
+      <text x="10" y="30" font-size="4.5" fill="#9db4cc" font-family="sans-serif">SATA SSD</text>
+      <rect x="33" y="13" width="8" height="22" rx="1" fill="#c9d3df" stroke="#8d9bab"/>
+      <g fill="#7f93a6">${[15,18,21,24,27,30].map(y=>`<rect x="34.5" y="${y}" width="5" height="1.2" rx="0.3"/>`).join('')}</g>
+      <circle cx="37" cy="33" r="0.8" fill="#8d9bab"/>
     `,
     Ventilateur: `
-      <defs><radialGradient id="fan"><stop offset="0" stop-color="#5c6773"/><stop offset="1" stop-color="#1f2933"/></radialGradient></defs>
-      <rect x="5" y="5" width="38" height="38" rx="5" fill="#2b3745" stroke="#5c6773" stroke-width="1.5"/>
-      <circle cx="24" cy="24" r="15" fill="url(#fan)" stroke="#8d9bab" stroke-width="1"/>
-      <g fill="#b8c7d9" opacity="0.95">
-        <path d="M24 11c3 0 5 4 2 9-1 2-1 3 1 4 5 3 9 1 9-2 4 6-2 14-10 10-2-1-3-1-4 1-3 5-1 9 2 9-6 4-14-2-10-10 1-2 1-3-1-4-5-3-9-1-9 2-4-6 2-14 10-10 2 1 3 1 4-1 3-5 1-9 2-9z"/>
+      <defs><radialGradient id="fan-hub"><stop offset="0" stop-color="#7f93a6"/><stop offset="1" stop-color="#2b3745"/></radialGradient></defs>
+      <rect x="4" y="4" width="40" height="40" rx="4" fill="#2f3e50" stroke="#5c6773" stroke-width="1.5"/>
+      <rect x="6" y="6" width="36" height="36" rx="3" fill="#263744"/>
+      <circle cx="24" cy="24" r="15" fill="none" stroke="#4a5563" stroke-width="2"/>
+      <circle cx="24" cy="24" r="14" fill="#1f2933"/>
+      <g fill="#b8c7d9">
+        <path d="M24 10c2.5 0 4 3 2 7l-2 3 3 1c4 1 7 0 7-2 3 5-2 11-8 8l-2-2-1 3c-1 4 0 7 2 7-5 3-11-2-8-8l2-2-3-1c-4-1-7 0-7 2-3-5 2-11 8-8l2 2 1-3c1-4 0-7 2-7z"/>
       </g>
-      <circle cx="24" cy="24" r="4.5" fill="#dfe8f1" stroke="#8d9bab"/>
-      <circle cx="24" cy="24" r="1.5" fill="#5c6773"/>
-      ${[[9,9],[39,9],[9,39],[39,39]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#c9d3df"/>`).join("")}
+      <circle cx="24" cy="24" r="5" fill="url(#fan-hub)" stroke="#9db4cc"/>
+      <circle cx="24" cy="24" r="1.8" fill="#dfe8f1"/>
+      ${[[8,8],[40,8],[8,40],[40,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#8d9bab" stroke="#5c6773"/>`).join('')}
     `,
     Alimentation: `
-      <defs><linearGradient id="psu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a8794"/><stop offset="1" stop-color="#4e5966"/></linearGradient></defs>
-      <rect x="4" y="8" width="40" height="32" rx="3" fill="url(#psu)" stroke="#2b3745" stroke-width="1"/>
-      <rect x="7" y="11" width="22" height="22" rx="2" fill="#263744"/>
-      <circle cx="18" cy="22" r="8" fill="#1b2530" stroke="#5c6773"/>
-      <path d="M18 14v16M10 22h16" stroke="#4a5563" stroke-width="1.5"/>
-      <g stroke="#7ee787" stroke-width="1.5"><path d="M14 18l8 8M22 18l-8 8"/></g>
-      <rect x="31" y="12" width="10" height="8" rx="1" fill="#1b2430"/>
-      <rect x="33" y="14" width="6" height="4" fill="#10151c"/>
-      <path d="M34 25h6M34 28h6M34 31h6" stroke="#ffd166" stroke-width="2"/>
-      <circle cx="41" cy="36" r="1.5" fill="#7ee787"/>
+      <defs><linearGradient id="psu-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d9bab"/><stop offset="1" stop-color="#4a5563"/></linearGradient></defs>
+      <rect x="3" y="7" width="42" height="34" rx="3" fill="url(#psu-body)" stroke="#2b3745"/>
+      <rect x="5" y="9" width="26" height="26" rx="2" fill="#2b3745"/>
+      <circle cx="18" cy="22" r="9" fill="#1a2330" stroke="#5c6773"/>
+      <path d="M18 13v18M9 22h18M11.5 15.5l13 13M24.5 15.5l-13 13" stroke="#4a5563" stroke-width="1.2"/>
+      <circle cx="18" cy="22" r="2.5" fill="#34495e"/>
+      <rect x="33" y="10" width="10" height="9" rx="1" fill="#1a2330" stroke="#5c6773"/>
+      <rect x="35" y="12" width="6" height="5" fill="#10151c"/>
+      <rect x="33" y="22" width="10" height="2" rx="1" fill="#ffd166"/>
+      <rect x="33" y="26" width="10" height="2" rx="1" fill="#ffd166"/>
+      <rect x="33" y="30" width="10" height="2" rx="1" fill="#ffd166"/>
+      <path d="M36 35h4M38 33v4" stroke="#7ee787" stroke-width="1.5"/>
     `,
     "Carte graphique": `
-      <defs><linearGradient id="gpu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f3e50"/><stop offset="1" stop-color="#4b5f73"/></linearGradient></defs>
-      <rect x="2" y="13" width="38" height="20" rx="2" fill="url(#gpu)" stroke="#1b2530" stroke-width="1"/>
-      <rect x="40" y="11" width="6" height="24" rx="1" fill="#9db4cc"/>
-      <rect x="42" y="14" width="2" height="4" fill="#5c6773"/><rect x="42" y="20" width="2" height="4" fill="#5c6773"/><rect x="42" y="26" width="2" height="4" fill="#5c6773"/>
-      <circle cx="14" cy="23" r="7" fill="#1b2430" stroke="#5c6773"/>
-      <path d="M14 16v14M7 23h14M9 18l10 10M19 18l-10 10" stroke="#7ee787" stroke-width="1.3"/>
-      <circle cx="28" cy="23" r="5" fill="#1b2430" stroke="#5c6773"/>
-      <path d="M28 18v10M23 23h10" stroke="#7ee787" stroke-width="1.2"/>
-      <g fill="#d4af37">${[6,10,14,18,22,26,30,34].map(x=>`<rect x="${x}" y="33" width="2" height="4"/>`).join("")}</g>
+      <defs><linearGradient id="gpu-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a4652"/><stop offset="1" stop-color="#5c6773"/></linearGradient></defs>
+      <rect x="1" y="12" width="40" height="22" rx="2" fill="url(#gpu-body)" stroke="#1b2530"/>
+      <rect x="41" y="10" width="6" height="26" rx="1" fill="#9db4cc" stroke="#7f93a6"/>
+      ${[13,18,23,28,33].map(y=>`<rect x="42.5" y="${y}" width="3" height="2.5" rx="0.3" fill="#5c6773"/>`).join('')}
+      <circle cx="12" cy="23" r="7.5" fill="#1a2330" stroke="#5c6773"/>
+      <circle cx="12" cy="23" r="5.5" fill="#263744"/>
+      <path d="M12 16v14M5 23h14M7 18l10 10M17 18l-10 10" stroke="#7ee787" stroke-width="1.1"/>
+      <circle cx="28" cy="23" r="5.5" fill="#1a2330" stroke="#5c6773"/>
+      <circle cx="28" cy="23" r="3.8" fill="#263744"/>
+      <path d="M28 18v10M23 23h10M24.5 19.5l7 7M31.5 19.5l-7 7" stroke="#7ee787" stroke-width="1"/>
+      <rect x="4" y="34" width="32" height="2" fill="#1b2530"/>
+      <g fill="#d4af37">${Array.from({length:12},(_,i)=>`<rect x="${5+i*2.5}" y="36" width="1.2" height="4" rx="0.2"/>`).join('')}</g>
     `,
-    Câbles: `
-      <path d="M6 36 C10 8 18 42 26 14 C30 0 38 8 42 10" stroke="#d94f3d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <path d="M7 38 C14 18 22 44 30 22 C34 12 38 16 43 18" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <path d="M5 30 C12 20 20 34 28 24 C33 18 37 20 41 26" stroke="#f0c04a" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <rect x="39" y="6" width="7" height="8" rx="1.5" fill="#dfe8f1" stroke="#8d9bab"/>
-      <rect x="40.5" y="3.5" width="1.5" height="3" fill="#8d9bab"/><rect x="43.5" y="3.5" width="1.5" height="3" fill="#8d9bab"/>
+    "Câbles": `
+      <path d="M5 35 C10 10 18 40 26 15 C30 2 38 10 43 12" stroke="#d94f3d" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M6 38 C14 20 22 44 30 24 C34 14 38 18 43 20" stroke="#1b2530" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M4 30 C12 22 20 34 28 26 C33 20 37 22 42 28" stroke="#f0c04a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <rect x="39" y="8" width="7" height="8" rx="1.5" fill="#dfe8f1" stroke="#8d9bab"/>
+      <rect x="40.5" y="5.5" width="1.5" height="3" fill="#8d9bab"/><rect x="43.5" y="5.5" width="1.5" height="3" fill="#8d9bab"/>
+      <rect x="39" y="24" width="7" height="6" rx="1" fill="#dfe8f1" stroke="#8d9bab"/>
     `,
     "Carte mère": `
-      <rect x="3" y="5" width="42" height="38" rx="2" fill="#1f6b52" stroke="#0f3d33" stroke-width="1"/>
-      <rect x="7" y="9" width="14" height="14" rx="1" fill="#263744" stroke="#8d9bab"/>
-      <path d="M9 12h10M9 16h10M9 20h10" stroke="#5c6773" stroke-width="1"/>
-      <rect x="25" y="9" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
-      <rect x="25" y="17" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
-      <rect x="25" y="25" width="15" height="5" rx="1" fill="#145246" stroke="#7ee787"/>
-      <circle cx="12" cy="32" r="4" fill="#263744" stroke="#ffd166"/>
-      <path d="M8 39h32M12 36v6M20 36v6M28 36v6M36 36v6" stroke="#d4af37" stroke-width="1.4"/>
+      <rect x="3" y="4" width="42" height="40" rx="2" fill="#1e6b50" stroke="#0f3d33"/>
+      <path d="M5 8h38M5 40h38M7 6v36M41 6v36" stroke="#2a8a68" stroke-width="0.5" opacity="0.5"/>
+      <rect x="7" y="8" width="14" height="14" rx="1" fill="#2b3745" stroke="#8d9bab"/>
+      <rect x="9" y="10" width="10" height="10" rx="0.5" fill="#34495e"/>
+      <rect x="25" y="8" width="16" height="4" rx="0.5" fill="#145246" stroke="#7ee787"/>
+      <rect x="25" y="14" width="16" height="4" rx="0.5" fill="#145246" stroke="#7ee787"/>
+      ${[9,11,13,15,17,19].map(y=>`<rect x="26" y="${y}" width="14" height="0.8" fill="#0f3d33"/>`).join('')}
+      <rect x="25" y="22" width="16" height="10" rx="1" fill="#263744" stroke="#5c6773"/>
+      <circle cx="12" cy="30" r="4" fill="#263744" stroke="#ffd166"/>
+      <circle cx="12" cy="30" r="2" fill="#34495e"/>
+      <path d="M6 38h36" stroke="#d4af37" stroke-width="1.5"/>
+      ${[10,16,22,28,34].map(x=>`<rect x="${x}" y="36" width="2" height="5" fill="#d4af37"/>`).join('')}
     `,
     CPU: `
-      <rect x="8" y="8" width="32" height="32" rx="3" fill="#b8c7d9" stroke="#7f93a6" stroke-width="1.5"/>
-      <rect x="13" y="13" width="22" height="22" rx="2" fill="#dfe8f1" stroke="#8d9bab"/>
-      <text x="17" y="28" font-size="7" fill="#34495e" font-family="sans-serif">CPU</text>
-      <g fill="#d4af37">${Array.from({ length: 8 }, (_, i) => `<rect x="${12 + i * 3}" y="40" width="1.6" height="4"/><rect x="${12 + i * 3}" y="4" width="1.6" height="4"/>`).join("")}</g>
+      <defs><linearGradient id="cpu-ihs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe8f1"/><stop offset="1" stop-color="#9db4cc"/></linearGradient></defs>
+      <rect x="7" y="7" width="34" height="34" rx="2" fill="#2b3745" stroke="#5c6773"/>
+      <rect x="10" y="10" width="28" height="28" rx="2" fill="url(#cpu-ihs)" stroke="#7f93a6"/>
+      <rect x="14" y="14" width="20" height="20" rx="1" fill="#e8eef5"/>
+      <text x="24" y="26" font-size="6" text-anchor="middle" fill="#34495e" font-family="sans-serif" font-weight="bold">CPU</text>
+      <g fill="#d4af37">${Array.from({length:10},(_,i)=>`<rect x="${9+i*3}" y="41" width="1.5" height="3"/><rect x="${9+i*3}" y="4" width="1.5" height="3"/><rect x="4" y="${9+i*3}" width="3" height="1.5"/><rect x="41" y="${9+i*3}" width="3" height="1.5"/>`).join('')}</g>
     `,
     Batterie: `
-      <rect x="5" y="11" width="38" height="26" rx="3" fill="#2f3e50" stroke="#8d9bab" stroke-width="1.5"/>
-      <rect x="8" y="14" width="24" height="20" rx="2" fill="#263744"/>
-      <text x="12" y="27" font-size="6" fill="#ffd166" font-family="sans-serif">LI-ION</text>
-      <rect x="35" y="18" width="5" height="12" rx="1" fill="#c9d3df"/>
-      <path d="M14 18h12M14 22h12M14 26h8" stroke="#4aa3df" stroke-width="1.5"/>
+      <rect x="4" y="10" width="40" height="28" rx="3" fill="#2f3e50" stroke="#5c6773"/>
+      <rect x="6" y="12" width="36" height="24" rx="2" fill="#263744"/>
+      ${[8,14,20,26,32].map(x=>`<rect x="${x}" y="14" width="4" height="20" rx="1" fill="#34495e" stroke="#4a5563"/>`).join('')}
+      <rect x="10" y="18" width="28" height="8" rx="1" fill="#1a2330" opacity="0.6"/>
+      <text x="24" y="24" font-size="5" text-anchor="middle" fill="#ffd166" font-family="sans-serif">Li-ion</text>
     `,
     "Pâte thermique": `
-      <defs><linearGradient id="tube-pate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#9db4cc"/></linearGradient></defs>
-      <rect x="15" y="6" width="18" height="7" rx="2" fill="#34495e" stroke="#8d9bab"/>
-      <rect x="17" y="12" width="14" height="4" fill="#5c6773"/>
-      <path d="M15 16h18l-2 24H17z" fill="url(#tube-pate)" stroke="#7f93a6" stroke-width="1"/>
-      <rect x="18" y="22" width="12" height="13" rx="1" fill="#2f3e50"/>
-      <text x="20" y="30" font-size="4.5" fill="#ffd166" font-family="sans-serif">THERMAL</text>
-      <circle cx="24" cy="34" r="1.6" fill="#c9d3df"/>
-      <path d="M20 40h8l-1 4h-6z" fill="#b8c7d9"/>
+      <defs><linearGradient id="tube-pate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#b8c7d9"/></linearGradient></defs>
+      <rect x="16" y="3" width="16" height="5" rx="1.5" fill="#5c6773"/>
+      <rect x="15" y="7" width="18" height="30" rx="3" fill="url(#tube-pate)" stroke="#7f93a6"/>
+      <rect x="17" y="20" width="14" height="12" rx="1" fill="#d94f3d"/>
+      <text x="24" y="28" font-size="4" text-anchor="middle" fill="#fff" font-family="sans-serif">THERMAL</text>
+      <path d="M20 37h8l-1.5 5h-5z" fill="#c9d3df" stroke="#8d9bab"/>
     `,
-    Écran: `
-      <rect x="4" y="6" width="40" height="30" rx="2" fill="#263744" stroke="#8d9bab" stroke-width="1.5"/>
-      <rect x="7" y="9" width="34" height="24" rx="1" fill="#4f9ed6"/>
-      <path d="M10 30l8-10 7 7 5-6 8 9z" fill="#2f6ea5" opacity="0.75"/>
-      <rect x="21" y="36" width="6" height="5" fill="#8d9bab"/>
-      <rect x="14" y="41" width="20" height="3" rx="1.5" fill="#c9d3df"/>
+    "Écran": `
+      <rect x="3" y="5" width="42" height="32" rx="2" fill="#2b3745" stroke="#5c6773"/>
+      <rect x="5" y="7" width="38" height="26" rx="1" fill="#4f9ed6"/>
+      <path d="M8 29l8-9 6 6 5-5 8 8z" fill="#2f6ea5" opacity="0.7"/>
+      <rect x="21" y="37" width="6" height="4" fill="#8d9bab"/>
+      <rect x="14" y="41" width="20" height="3" rx="1.5" fill="#b8c7d9"/>
     `,
   };
   return modele2d(formes[type] || formes["Carte mère"], "piece-modele");
 }
 
-// Modèles spécifiques aux missions : chaque boîtier a sa silhouette, ses grilles
-// et sa couleur d'accentuation, tout en restant dans un viewBox 48 x 48.
+// Carte mère vue de dessus, propre au modèle : le fond du châssis n'est plus un
+// PCB générique répété d'une machine à l'autre.
+function svgCarteMere(modele, famille) {
+  const f = famille || MODELLES_PC[modele]?.famille || "tour";
+  const id = `cm-${(modele || f).replace(/[^a-z0-9-]/g, "")}`;
+  const defs = `
+    <defs>
+      <pattern id="${id}-vias" width="4" height="4" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="0.28" fill="#07281d"/>
+        <circle cx="3.1" cy="2.7" r="0.2" fill="#07281d" opacity="0.75"/>
+      </pattern>
+    </defs>`;
+  let board = "";
+
+  if (modele === "tour-gamer") { // ASUS ROG Strix GT15
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#12161d" stroke="#2b3745"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.7"/>
+      <g stroke="#ff6b9d" stroke-width="0.28" fill="none" opacity="0.55">
+        <path d="M2 26h10v6h12M2 30h8v8h10M30 4v8h10M12 42h14v-6"/>
+      </g>
+      <g fill="#1a1118" stroke="#ff6b9d" stroke-width="0.3">
+        <rect x="3" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="6.6" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="10.2" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="13.8" y="4" width="2.6" height="19" rx="0.4"/>
+      </g>
+      <g fill="#ff6b9d"><rect x="3" y="22.5" width="13.4" height="0.8"/><rect x="3" y="3.4" width="13.4" height="0.8"/></g>
+      <rect x="19" y="4" width="12" height="14" rx="1" fill="#0d1218" stroke="#8d9bab" stroke-width="0.5"/>
+      <rect x="20.5" y="5.5" width="9" height="11" rx="0.5" fill="#34495e"/>
+      <path d="M22 5.5v11M25 5.5v11M28 5.5v11" stroke="#5c6773" stroke-width="0.25"/>
+      <g fill="#263744" stroke="#5c6773" stroke-width="0.2">
+        <rect x="19" y="19" width="3" height="1.6"/><rect x="23" y="19" width="3" height="1.6"/>
+        <rect x="27" y="19" width="3" height="1.6"/>
+      </g>
+      <rect x="33" y="4" width="11" height="12" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <g fill="none" stroke="#ff6b9d" stroke-width="0.6">
+        <path d="M38.5 6.5l3 3.5-3 3.5-3-3.5z"/>
+        <circle cx="38.5" cy="10" r="1" fill="#ff6b9d" stroke="none"/>
+      </g>
+      <rect x="33" y="18" width="11" height="4" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <rect x="13" y="27" width="34" height="4" rx="0.6" fill="#0d1218" stroke="#c9d3df" stroke-width="0.4"/>
+      <rect x="13" y="33" width="24" height="3.4" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="13" y="38" width="34" height="3.4" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="16" y="22.5" width="26" height="3" rx="0.5" fill="#263744" stroke="#ff6b9d" stroke-width="0.3"/>
+      <path d="M17 24h24" stroke="#ff6b9d" stroke-width="0.5" opacity="0.7"/>
+      <rect x="45" y="4" width="1.6" height="38" rx="0.8" fill="#ff6b9d" opacity="0.6"/>
+      <text x="2" y="46.5" font-size="3.2" fill="#ff6b9d" font-family="sans-serif" font-weight="bold">ROG</text>
+    `;
+  } else if (modele === "station-travail") { // HP Z2 Tower G5
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#123a2c" stroke="#0a2b20"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.85"/>
+      <g stroke="#7ee787" stroke-width="0.3" fill="none" opacity="0.55">
+        <path d="M2 26h9v10h12M2 30h8v12h13M28 4v8h12M14 42h18v-4"/>
+      </g>
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.3">
+        <rect x="3" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="6.6" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="10.2" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="13.8" y="4" width="2.6" height="19" rx="0.4"/>
+      </g>
+      <rect x="18" y="4" width="12" height="14" rx="1" fill="#0f151c" stroke="#c9d3df" stroke-width="0.5"/>
+      <rect x="19.5" y="5.5" width="9" height="11" rx="0.5" fill="#34495e"/>
+      <g fill="#263744" stroke="#5c6773" stroke-width="0.2">
+        <rect x="18" y="19" width="3" height="1.6"/><rect x="22" y="19" width="3" height="1.6"/>
+        <rect x="26" y="19" width="3" height="1.6"/>
+      </g>
+      <rect x="32" y="4" width="12" height="10" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <text x="34" y="10.5" font-size="3.2" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.8">HP</text>
+      <rect x="12" y="27" width="34" height="4" rx="0.6" fill="#0d1218" stroke="#c9d3df" stroke-width="0.4"/>
+      <rect x="12" y="33" width="26" height="3.2" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="12" y="38" width="34" height="3.2" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="12" y="43" width="20" height="2.6" rx="0.4" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="33" y="16" width="11" height="8" rx="0.5" fill="#263744" stroke="#5c6773" stroke-width="0.3"/>
+      <path d="M34 18h9M34 20h9M34 22h9" stroke="#4a5563" stroke-width="0.3"/>
+      <text x="2" y="46.5" font-size="3.2" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.6">Z2</text>
+    `;
+  } else if (f === "portable") { // Lenovo ThinkPad T480
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#15664c" stroke="#083d2b"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.8"/>
+      <g stroke="#7ee787" stroke-width="0.26" fill="none" opacity="0.5">
+        <path d="M3 20h20v8h10M3 34h14v8M28 6v10h12"/>
+      </g>
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.28">
+        <rect x="3" y="3.5" width="18" height="3.2" rx="0.4"/>
+        <rect x="3" y="8.2" width="18" height="3.2" rx="0.4"/>
+      </g>
+      <g fill="#0f151c" stroke="#8d9bab" stroke-width="0.3">
+        <rect x="23" y="4" width="13" height="13" rx="1"/>
+        <rect x="24.5" y="5.5" width="10" height="10" rx="0.5" fill="#34495e"/>
+      </g>
+      <rect x="38" y="5" width="8" height="8" rx="0.6" fill="#263744" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="3" y="15" width="19" height="4" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <rect x="3" y="22" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <path d="M5 24.5h18" stroke="#7ee787" stroke-width="0.4" opacity="0.6"/>
+      <rect x="3" y="31" width="10" height="4" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <rect x="3" y="38" width="12" height="5" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <g stroke="#c9d3df" stroke-width="0.4" opacity="0.7">
+        <path d="M27 28v8M29 28v8M31 28v8M33 28v8"/>
+        <path d="M16 42h22"/>
+      </g>
+      <rect x="30" y="40" width="15" height="5" rx="0.6" fill="#1a2330" stroke="#8d9bab" stroke-width="0.4"/>
+      <text x="2" y="46.5" font-size="3" fill="#dfe8f1" font-family="sans-serif" opacity="0.75">ThinkPad</text>
+    `;
+  } else if (f === "aio") { // HP Pavilion 24 All-in-One
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#17654b" stroke="#093d2b"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.8"/>
+      <g stroke="#7ee787" stroke-width="0.26" fill="none" opacity="0.5">
+        <path d="M10 16h12v12h8M4 30h14v10M30 8v10h12"/>
+      </g>
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.28">
+        <rect x="3" y="4" width="3.2" height="18" rx="0.4"/>
+        <rect x="7.8" y="4" width="3.2" height="18" rx="0.4"/>
+      </g>
+      <g fill="#0f151c" stroke="#8d9bab" stroke-width="0.3">
+        <rect x="15" y="4" width="13" height="13" rx="1"/>
+        <rect x="16.5" y="5.5" width="10" height="10" rx="0.5" fill="#34495e"/>
+      </g>
+      <rect x="31" y="4" width="12" height="9" rx="0.6" fill="#263744" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="3" y="24" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <path d="M5 26.5h18" stroke="#7ee787" stroke-width="0.4" opacity="0.6"/>
+      <rect x="29" y="18" width="16" height="9" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <g stroke="#c9d3df" stroke-width="0.35" opacity="0.75">
+        <path d="M31 20h12M31 22.5h12M31 25h12"/>
+      </g>
+      <rect x="4" y="34" width="13" height="5" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <circle cx="36" cy="36" r="3.6" fill="#1a2330" stroke="#8d9bab" stroke-width="0.4"/>
+      <path d="M36 33.5v5" stroke="#8d9bab" stroke-width="0.4"/>
+      <text x="2" y="46.5" font-size="3.2" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.7">HP</text>
+    `;
+  } else if (f === "mini") { // Intel NUC 11 Pro
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#15664c" stroke="#083d2b"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.85"/>
+      <g stroke="#7ee787" stroke-width="0.26" fill="none" opacity="0.55">
+        <path d="M3 18h19v10h8M3 34h14v8M28 7v9h12"/>
+      </g>
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.28">
+        <rect x="3" y="3.5" width="18" height="3.2" rx="0.4"/>
+        <rect x="3" y="8.2" width="18" height="3.2" rx="0.4"/>
+      </g>
+      <g fill="#0f151c" stroke="#8d9bab" stroke-width="0.3">
+        <rect x="24" y="4" width="13" height="13" rx="1"/>
+        <rect x="25.5" y="5.5" width="10" height="10" rx="0.5" fill="#34495e"/>
+      </g>
+      <rect x="3" y="20" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <path d="M5 22.5h18" stroke="#7ee787" stroke-width="0.4" opacity="0.6"/>
+      <rect x="29" y="19" width="15" height="9" rx="0.5" fill="#263744" stroke="#8d9bab" stroke-width="0.3"/>
+      <path d="M31 21.5h11M31 24h11" stroke="#c9d3df" stroke-width="0.35" opacity="0.7"/>
+      <circle cx="8" cy="34" r="4" fill="#2b3745" stroke="#8d9bab" stroke-width="0.5"/>
+      <path d="M11 34h4" stroke="#8d9bab" stroke-width="0.5"/>
+      <rect x="28" y="34" width="16" height="5" rx="0.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <g fill="#8d9bab">${[30, 33, 36, 39, 42].map((x) => `<rect x="${x}" y="35.5" width="1.4" height="2" rx="0.2"/>`).join("")}</g>
+      <text x="2" y="46.5" font-size="3.2" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.7">NUC</text>
+    `;
+  } else { // Dell OptiPlex 7010 et tours ATX
+    board = `
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="#17654b" stroke="#093d2b"/>
+      <rect x="0.5" y="0.5" width="47" height="47" rx="1.5" fill="url(#${id}-vias)" opacity="0.85"/>
+      <g stroke="#7fa9c9" stroke-width="0.3" fill="none" opacity="0.6">
+        <path d="M2 26h10v8h12M2 30h8v10h11M29 4v8h12M14 42h18v-5"/>
+      </g>
+      <g fill="#0d2f24" stroke="#7fa9c9" stroke-width="0.3">
+        <rect x="3" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="6.6" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="10.2" y="4" width="2.6" height="19" rx="0.4"/>
+        <rect x="13.8" y="4" width="2.6" height="19" rx="0.4"/>
+      </g>
+      <g fill="#125c8a"><rect x="3" y="22.5" width="13.4" height="0.8"/><rect x="3" y="3.4" width="13.4" height="0.8"/></g>
+      <g fill="#0f151c" stroke="#c9d3df" stroke-width="0.3">
+        <rect x="18" y="4" width="13" height="14" rx="1"/>
+        <rect x="19.5" y="5.5" width="10" height="11" rx="0.5" fill="#34495e"/>
+      </g>
+      <g fill="#263744" stroke="#5c6773" stroke-width="0.2">
+        <rect x="18" y="19" width="3" height="1.6"/><rect x="22" y="19" width="3" height="1.6"/>
+        <rect x="26" y="19" width="3" height="1.6"/>
+      </g>
+      <rect x="33" y="4" width="11" height="14" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.3"/>
+      <g fill="#0f151c">${[6, 8.2, 10.4, 12.6, 14.8].map((y) => `<rect x="34.5" y="${y}" width="8" height="1.3" rx="0.2"/>`).join("")}</g>
+      <rect x="33" y="20" width="11" height="8" rx="0.5" fill="#263744" stroke="#8d9bab" stroke-width="0.3"/>
+      <path d="M34 22h9M34 24h9M34 26h9" stroke="#4a5563" stroke-width="0.3"/>
+      <rect x="12" y="27" width="34" height="4" rx="0.6" fill="#0d1218" stroke="#c9d3df" stroke-width="0.4"/>
+      <rect x="12" y="33" width="24" height="3.2" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <rect x="12" y="38" width="34" height="3.2" rx="0.5" fill="#0d1218" stroke="#8d9bab" stroke-width="0.3"/>
+      <text x="2" y="46.5" font-size="3.2" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.65">DELL</text>
+    `;
+  }
+  const fixations = `
+    <g fill="#0b0f14" stroke="#5c6773" stroke-width="0.35">
+      ${[[3, 3], [45, 3], [3, 45], [45, 45]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1"/>`).join("")}
+    </g>
+    <g fill="#263744" stroke="#5c6773" stroke-width="0.15" opacity="0.8">
+      <rect x="30" y="1.4" width="2" height="1.2" rx="0.2"/>
+      <rect x="35" y="1.4" width="1.4" height="1.2" rx="0.2"/>
+      <rect x="1.4" y="30" width="1.2" height="2" rx="0.2"/>
+      <rect x="1.4" y="35" width="1.2" height="1.4" rx="0.2"/>
+      <rect x="44" y="30" width="2.2" height="1.2" rx="0.2"/>
+      <rect x="44" y="35" width="1.6" height="1.2" rx="0.2"/>
+    </g>`;
+  return modele2d(`${defs}${board}${fixations}`, "piece-modele");
+}
+
 function svgModelePC(modele) {
   const info = MODELLES_PC[modele] || MODELLES_PC["tour-bureau"];
   const id = modele.replace(/[^a-z0-9-]/g, "");
@@ -694,72 +1012,76 @@ function svgModelePC(modele) {
 
   if (info.famille === "portable") {
     formes = `
-      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
-      <rect x="5" y="4" width="38" height="26" rx="2" fill="${couleur}" stroke="#10151c"/>
-      <rect x="8" y="7" width="32" height="19" rx="1" fill="url(#pc-${id}-ecran)"/>
-      <rect x="8" y="22" width="32" height="4" fill="rgba(255,255,255,0.12)"/>
-      <circle cx="24" cy="5.8" r="0.7" fill="#9db4cc"/>
-      <path d="M2 31h44l-3 8H5z" fill="#b8c7d9" stroke="#7f93a6"/>
-      <rect x="7" y="33" width="23" height="4" rx="0.6" fill="#cfd9e3"/>
-      <rect x="33" y="33" width="8" height="3" rx="0.5" fill="#cfd9e3"/>
-      <rect x="18" y="38" width="12" height="2" rx="1" fill="${accent}" opacity="0.85"/>
+      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc5f8"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
+      <rect x="4" y="3" width="40" height="27" rx="2" fill="#1b1f23" stroke="#000"/>
+      <rect x="6.5" y="5.5" width="35" height="21" rx="1" fill="url(#pc-${id}-ecran)"/>
+      <circle cx="24" cy="4.5" r="0.6" fill="#8d9bab"/>
+      <text x="24" y="29" font-size="2.3" fill="#c9d3df" text-anchor="middle" font-family="sans-serif">ThinkPad</text>
+      <path d="M1 31h46l-3 9H4z" fill="#20262d" stroke="#10151c"/>
+      <rect x="6" y="33" width="25" height="5" rx="0.5" fill="#2b343d"/>
+      <rect x="34" y="33.5" width="7" height="4" rx="0.5" fill="#2b343d"/>
+      <circle cx="20" cy="36.5" r="0.8" fill="#d94f3d"/>
+      <rect x="16" y="39.5" width="16" height="0.8" rx="0.4" fill="#3a4652"/>
     `;
   } else if (info.famille === "aio") {
     formes = `
-      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
-      <rect x="3" y="5" width="42" height="29" rx="3" fill="${couleur}" stroke="#10151c"/>
-      <rect x="6" y="8" width="36" height="22" rx="1" fill="url(#pc-${id}-ecran)"/>
-      <rect x="6" y="26" width="36" height="4" fill="rgba(255,255,255,0.12)"/>
-      <circle cx="24" cy="6.5" r="0.8" fill="#9db4cc"/>
-      <rect x="20" y="10" width="8" height="1.5" fill="${accent}"/>
-      <rect x="22" y="34" width="4" height="7" fill="#8d9bab"/>
-      <path d="M15 41h18l2 3H13z" fill="#aebdcb"/>
+      <defs><linearGradient id="pc-${id}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d0ff"/><stop offset="1" stop-color="#3a78b8"/></linearGradient></defs>
+      <rect x="2" y="4" width="44" height="30" rx="2" fill="#e8edf2" stroke="#9db4cc"/>
+      <rect x="4.5" y="6.5" width="39" height="23" rx="1" fill="url(#pc-${id}-ecran)"/>
+      <rect x="4.5" y="27" width="39" height="5" rx="0 0 1 1" fill="#dfe8f1"/>
+      <circle cx="24" cy="29.5" r="0.8" fill="#8d9bab"/>
+      <rect x="21" y="34" width="6" height="7" rx="1" fill="#b8c7d9"/>
+      <path d="M12 41h24l3 3H9z" fill="#cfd9e3" stroke="#9db4cc"/>
     `;
   } else if (info.famille === "mini") {
     formes = `
-      <rect x="7" y="13" width="34" height="22" rx="4" fill="${couleur}" stroke="#10151c"/>
-      <path d="M11 17h26M11 21h26M11 25h26" stroke="#1b2530" stroke-width="2"/>
-      <rect x="11" y="30" width="12" height="2" rx="1" fill="#8d9bab"/>
-      <circle cx="35" cy="30" r="2" fill="${accent}"/>
-      <path d="M14 9v4M34 9v4" stroke="#8d9bab" stroke-width="1.5"/>
-      <rect x="9" y="35" width="30" height="3" rx="1.5" fill="#263744"/>
+      <rect x="8" y="12" width="32" height="24" rx="3" fill="#2b333b" stroke="#10151c"/>
+      <rect x="10" y="14" width="28" height="20" rx="2" fill="#1f2730"/>
+      <rect x="12" y="17" width="10" height="2" rx="1" fill="#4a5563"/>
+      <rect x="12" y="21" width="10" height="2" rx="1" fill="#4a5563"/>
+      <circle cx="34" cy="28" r="2.2" fill="${accent}"/>
+      <rect x="28" y="27.2" width="3" height="1.6" rx="0.5" fill="#8d9bab"/>
+      <rect x="12" y="27" width="8" height="1.2" rx="0.6" fill="#8d9bab"/>
+      <text x="24" y="11" font-size="2.2" fill="#c9d3df" text-anchor="middle" font-family="sans-serif">NUC</text>
     `;
   } else if (modele === "tour-gamer") {
     formes = `
-      <rect x="11" y="3" width="26" height="43" rx="3" fill="${couleur}" stroke="#10151c"/>
-      <path d="M11 8 L18 3 H37 V46 H11 Z" fill="#111922" opacity="0.55"/>
-      <rect x="14" y="6" width="20" height="7" rx="1" fill="#111922" stroke="${accent}"/>
-      <rect x="14" y="15" width="20" height="3" fill="${accent}" opacity="0.85"/>
-      <rect x="14" y="20" width="20" height="20" rx="2" fill="#1b2530" stroke="#5c6773"/>
-      <circle cx="24" cy="30" r="8" fill="#263744" stroke="${accent}" stroke-width="1.5"/>
-      <path d="M24 22v16M16 30h16M18.5 24.5l11 11M29.5 24.5l-11 11" stroke="${accent}" stroke-width="1" opacity="0.85"/>
-      <rect x="16" y="41" width="16" height="2" rx="1" fill="${accent}"/>
-      <path d="M33 10h2M33 14h2" stroke="#7ee787" stroke-width="1.5"/>
+      <defs><linearGradient id="pc-${id}-rgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b9d"/><stop offset="1" stop-color="#7c4dff"/></linearGradient></defs>
+      <rect x="10" y="3" width="28" height="43" rx="3" fill="#171d25" stroke="#10151c"/>
+      <rect x="12" y="5" width="24" height="39" rx="2" fill="#0f141b" stroke="#2b3745"/>
+      <rect x="13" y="7" width="2.5" height="33" rx="1" fill="url(#pc-${id}-rgb)"/>
+      <rect x="17" y="8" width="17" height="12" rx="1" fill="#1b2530" stroke="#3a4652"/>
+      <circle cx="25.5" cy="14" r="4.5" fill="#263744" stroke="${accent}" stroke-width="1.2"/>
+      <path d="M25.5 9.5v9M21 14h9M22.3 10.8l6.4 6.4M28.7 10.8l-6.4 6.4" stroke="${accent}" stroke-width="0.9"/>
+      <rect x="17" y="22" width="17" height="14" rx="1" fill="#1b2530" stroke="#3a4652"/>
+      <path d="M18 24h15M18 27h15M18 30h15M18 33h15" stroke="#2f3e50" stroke-width="1.2"/>
+      <rect x="17" y="38" width="17" height="3" rx="1" fill="#263744"/>
+      <circle cx="32" cy="39.5" r="0.9" fill="${accent}"/>
     `;
   } else if (modele === "station-travail") {
     formes = `
-      <rect x="9" y="5" width="30" height="40" rx="3" fill="${couleur}" stroke="#10151c"/>
-      <rect x="14" y="2" width="20" height="3" rx="1.5" fill="#8d9bab"/>
-      <rect x="12" y="8" width="24" height="4" rx="1" fill="#1b2430"/>
-      <rect x="13" y="9.5" width="22" height="1.5" fill="${accent}"/>
-      ${[14, 19, 24].map((y) => `<rect x="12" y="${y}" width="24" height="4" rx="0.8" fill="#263744" stroke="#5c6773"/>`).join("")}
-      <text x="14" y="29" font-size="3.5" fill="#c9d3df" font-family="sans-serif">WORKSTATION</text>
-      <rect x="12" y="30" width="24" height="12" rx="1" fill="#1b2430"/>
-      <circle cx="24" cy="36" r="4" fill="#263744" stroke="${accent}"/>
-      <path d="M24 32v8M20 36h8" stroke="${accent}" stroke-width="1"/>
+      <rect x="9" y="4" width="30" height="41" rx="2" fill="#4f5963" stroke="#1b2530"/>
+      <rect x="11" y="6" width="26" height="37" rx="1" fill="#3f4953"/>
+      <rect x="13" y="8" width="22" height="6" rx="1" fill="#2b343d"/>
+      <rect x="14" y="9.5" width="10" height="1.2" rx="0.6" fill="#8d9bab"/>
+      <circle cx="31.5" cy="11" r="1.2" fill="${accent}"/>
+      ${[16, 20, 24, 28].map((y) => `<rect x="13" y="${y}" width="22" height="2.8" rx="0.5" fill="#2b343d" stroke="#5c6773" stroke-width="0.6"/>`).join("")}
+      <rect x="13" y="33" width="22" height="8" rx="1" fill="#2b343d"/>
+      <path d="M15 35h18M15 37h18M15 39h12" stroke="#6b7785" stroke-width="1"/>
     `;
   } else {
     formes = `
-      <defs><linearGradient id="pc-${id}-case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${couleur}"/><stop offset="1" stop-color="#263744"/></linearGradient></defs>
-      <rect x="12" y="3" width="24" height="43" rx="3" fill="url(#pc-${id}-case)" stroke="#10151c"/>
-      <rect x="14.5" y="6" width="19" height="9" rx="1" fill="#1b2430"/>
-      <rect x="16" y="7.5" width="16" height="6" rx="0.5" fill="#111922"/>
-      <rect x="14.5" y="17" width="19" height="2" fill="#8d9bab"/><rect x="14.5" y="21" width="19" height="2" fill="#8d9bab"/>
-      <rect x="14.5" y="25" width="19" height="12" rx="1" fill="#263744"/>
-      <circle cx="24" cy="31" r="3.5" fill="#1b2430" stroke="#5c6773"/>
-      <path d="M24 27.5v7M20.5 31h7" stroke="${accent}" stroke-width="1.2"/>
-      <circle cx="31" cy="40" r="1.8" fill="${accent}"/>
-      <rect x="16" y="41" width="10" height="2" fill="#1b2430"/>
+      <defs><linearGradient id="pc-${id}-case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6b7c"/><stop offset="1" stop-color="#2b3745"/></linearGradient></defs>
+      <rect x="11" y="3" width="26" height="43" rx="2" fill="url(#pc-${id}-case)" stroke="#10151c"/>
+      <rect x="13" y="6" width="22" height="8" rx="1" fill="#1b2430"/>
+      <rect x="14.5" y="7.5" width="19" height="5" rx="0.5" fill="#111922"/>
+      <rect x="13" y="16" width="22" height="3" rx="0.5" fill="#8d9bab"/>
+      <rect x="13" y="21" width="22" height="11" rx="1" fill="#263744"/>
+      <path d="M15 23h18M15 25h18M15 27h18M15 29h18" stroke="#3a4652" stroke-width="1"/>
+      <circle cx="24" cy="36.5" r="3.2" fill="#1b2430" stroke="#5c6773"/>
+      <circle cx="24" cy="36.5" r="1.2" fill="${accent}"/>
+      <rect x="29" y="35.5" width="4" height="1.2" rx="0.6" fill="#8d9bab"/>
+      <rect x="29" y="38" width="4" height="1.2" rx="0.6" fill="#8d9bab"/>
     `;
   }
 
@@ -816,8 +1138,8 @@ function svgOrdinateur(type) {
 
 function svgVis(enlevee) {
   return enlevee
-    ? modele2d(`<circle cx="24" cy="24" r="16" fill="#10151c" stroke="#5c6773" stroke-width="3"/><circle cx="24" cy="24" r="8" fill="#263744"/>`, "vis-modele")
-    : modele2d(`<circle cx="24" cy="24" r="16" fill="#c9d3df" stroke="#e8eef5" stroke-width="3"/><path d="M13 24h22M24 13v22" stroke="#5c6773" stroke-width="3"/>`, "vis-modele");
+    ? modele2d(`<circle cx="24" cy="24" r="16" fill="#0f151c" stroke="#5c6773" stroke-width="2.5"/><circle cx="24" cy="24" r="10" fill="#1b2530" stroke="#3a4652"/><circle cx="24" cy="24" r="4" fill="#10151c"/>`, "vis-modele")
+    : modele2d(`<defs><radialGradient id="vis-head" cx="35%" cy="35%"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#8d9bab"/></radialGradient></defs><circle cx="24" cy="24" r="16" fill="url(#vis-head)" stroke="#7f93a6" stroke-width="2"/><circle cx="24" cy="24" r="11" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><path d="M14 24h20M24 14v20" stroke="#4a5563" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="24" r="2" fill="#5c6773"/>`, "vis-modele");
 }
 
 function svgPoussiere() {
@@ -834,8 +1156,10 @@ function svgPoussiere() {
 
 function svgEmplacement() {
   return modele2d(`
-    <rect x="7" y="16" width="34" height="16" rx="2" fill="#1b2530" stroke="#7ee787" stroke-width="2" stroke-dasharray="4 3"/>
-    <rect x="12" y="20" width="24" height="8" rx="1" fill="#233b30"/>
+    <rect x="5" y="10" width="38" height="28" rx="2" fill="#141c24" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <rect x="8" y="14" width="32" height="20" rx="1" fill="#1b2530"/>
+    <g fill="#2f6ea5">${[12,18,24,30,36].map(x=>`<rect x="${x}" y="30" width="2" height="4" rx="0.3"/>`).join('')}</g>
+    <path d="M10 18h28M10 22h28M10 26h28" stroke="#304050" stroke-width="0.8"/>
   `, "piece-modele");
 }
 
@@ -1411,17 +1735,20 @@ function parlerClient() {
   ouvrirDialogue(
     client.nom,
     [
-      `Bonjour ! J'apporte mon ${client.ordinateur}, il ne fonctionne plus correctement.`,
-      `${client.indice}`,
-      "Pouvez-vous vous en occuper aujourd'hui ?",
+      `Bonjour. Je vous amène mon ${client.ordinateur}, il me pose problème depuis hier.`,
+      `Ce que je remarque : ${client.indice}`,
+      "Vous pensez pouvoir regarder ça aujourd'hui ?",
     ],
     [
-      { label: "J'accepte la mission", lignes: ["Super ! Je vous attends à l'atelier, bon courage."] },
       {
-        label: "Je vais regarder de plus près",
+        label: "Oui, je prends le PC",
+        lignes: ["Merci. Je vous laisse faire, dites-moi quand vous avez trouvé la cause."],
+      },
+      {
+        label: "Je vous pose une question",
         lignes: [
-          `Regardez surtout le voyant d'alimentation. ${client.indice}`,
-          "D'accord, ça me rassure. Je vous laisse le PC.",
+          "Bien sûr. Je n'ai rien ouvert moi-même, je préfère éviter d'aggraver la panne.",
+          `Le symptôme principal, c'est bien ça : ${client.mission.symptome}`,
         ],
       },
     ],
@@ -1457,10 +1784,12 @@ function clientPart() {
   ajouterParticules(210, 300, "#ff8a8a", "-5 réput.", 8);
   ouvrirDialogue(
     client.nom,
-    ["Je ne peux pas attendre plus longtemps, je reviendrai demain.",
-      "Désolé, j'avais un rendez-vous urgent."],
+    [
+      "Désolé, je dois filer au travail, je ne peux pas attendre davantage.",
+      "Je repasserai demain si vous avez un créneau.",
+    ],
     null,
-    () => message(`${client.nom} est parti. Réputation -5.`)
+    () => message(`${client.nom} est parti faute d'attente. Réputation -5.`)
   );
 }
 
@@ -1469,27 +1798,27 @@ function parlerHabitant(maison) {
   const options = [];
   if (intervention) {
     options.push({
-      label: "Dépanner son PC ici (bonus)",
+      label: "Regarder le PC sur place (+bonus)",
       lignes: [
-        "Justement... mon PC fait des siennes depuis ce matin.",
-        "Si vous pouvez le regarder maintenant, je vous serais très reconnaissant.",
+        "Merci, ça m'arrange vraiment. Il est posé sur la table, je te le montre.",
+        "Je te laisse travailler, dis-moi juste ce que tu trouves.",
       ],
       apres: () => ouvrirIntervention(maison),
     });
   }
   options.push({
     label: "Prendre des nouvelles",
-    lignes: ["Tout va bien, merci ! Passez nous voir au garage."],
+    lignes: ["Ça va bien, merci. Bon courage pour la journée au garage !"],
   });
-  options.push({ label: "Je reviendrai plus tard", lignes: ["À bientôt, stagiaire !"] });
+  options.push({ label: "Je repasserai", lignes: ["Pas de souci, à plus tard !"] });
 
   ouvrirDialogue(
     maison.nom,
     [
-      `Bonjour ! Habituellement, c'est moi qui fournis la pièce ${maison.type} au garage.`,
+      `Salut ! D'habitude c'est moi qui dépose des pièces ${maison.type} au garage.`,
       intervention
-        ? "J'ai un petit problème d'ordinateur, si vous avez deux minutes..."
-        : "Aujourd'hui, c'est moi qui vais apporter mon don directement au garage !",
+        ? "Là, par contre, c'est mon ordi qui fait des siennes. Tu aurais deux minutes pour jeter un œil ?"
+        : "Aujourd'hui je n'ai pas de panne, mais je passerai déposer un don au garage si besoin.",
     ],
     options
   );
@@ -1501,18 +1830,18 @@ function parlerDonateur() {
   ouvrirDialogue(
     donateur.nom,
     [
-      `Bonjour stagiaire ! J'ai marché jusqu'au garage pour vous faire un don : une pièce ${donateur.piece}.`,
-      "Je ne peux pas attendre très longtemps. Prenez-la, vous la rangerez dans le stock ensuite.",
+      `Bonjour ! Je passe vous déposer une pièce ${donateur.piece}, elle traînait dans mon atelier.`,
+      "Je ne peux pas rester longtemps, vous pouvez la prendre maintenant ?",
     ],
     [
       {
-        label: "Recevoir la pièce et la porter au stock",
-        lignes: ["Tant mieux si elle sert ! Je retourne chez moi maintenant."],
+        label: "Merci, je la prends",
+        lignes: ["Super, j'espère qu'elle vous dépannera. Bonne journée !"],
         apres: () => finaliserDon(donateur),
       },
       {
-        label: "Je reviens tout de suite",
-        lignes: ["D'accord, mais je n'attendrai pas indéfiniment."],
+        label: "Attendez une minute",
+        lignes: ["D'accord, mais je dois repartir bientôt."],
       },
     ]
   );
@@ -1550,10 +1879,10 @@ function parlerReserve() {
   ouvrirDialogue(
     "Réserve du garage",
     [
-      "Rangez les dons reçus sur nos étagères avant de les utiliser pour les réparations.",
+      "Ici, on stocke les pièces. Pense à ranger les dons reçus avant de les utiliser en réparation.",
       enAttente.length
-        ? `À ranger : ${enAttente.map((t) => `${t} ×${etat.aRanger[t]}`).join(", ")}.`
-        : "Rien à ranger pour le moment. Les pièces achetées coûtent 10 points et ne comptent pas dans les dons.",
+        ? `Pièces à ranger : ${enAttente.map((t) => `${t} ×${etat.aRanger[t]}`).join(", ")}.`
+        : "Rien à ranger pour l'instant. Tu peux aussi acheter une pièce pour 10 points, mais elle ne comptera pas comme don reçu.",
     ],
     [
       ...enAttente.map((type) => ({
@@ -1562,10 +1891,9 @@ function parlerReserve() {
       })),
       ...TYPES_PIECES.map((type) => ({
         label: `Acheter ${type} (−10 points, sans comptage)`,
-        lignes: ["Voilà, faites-en bon usage."],
         apres: () => prendreReserve(type),
       })),
-      { label: "Fermer la réserve", lignes: ["D'accord, bonne journée !"] },
+      { label: "Fermer la réserve" },
     ]
   );
 }
@@ -1628,9 +1956,53 @@ function libelleOutil(cle, commande, cause) {
   return OUTILS_INFO[cle]?.label || cle;
 }
 
+function svgMain() {
+  return `<svg viewBox="0 0 56 52" class="main-3d">
+    <defs>
+      <linearGradient id="main-skin" x1="0" y1="0" x2="0.25" y2="1">
+        <stop offset="0" stop-color="#f2cfa9"/><stop offset="0.55" stop-color="#dfb187"/><stop offset="1" stop-color="#c69366"/>
+      </linearGradient>
+      <linearGradient id="main-manche" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a4b60"/><stop offset="1" stop-color="#1b2733"/>
+      </linearGradient>
+    </defs>
+    <!-- manche de veste et poignet -->
+    <path d="M0 48 L14 52 L25 43 L9 39 Z" fill="url(#main-manche)" stroke="#101820" stroke-width="1"/>
+    <path d="M9 39 L25 43 L23 46 L6 43 Z" fill="#dfe8f1" opacity="0.16"/>
+    <path d="M10 41 C12 36 15 33 19 32 L28 36 C25 41 20 44 14 45 Z" fill="url(#main-skin)" stroke="#a97d54" stroke-width="0.8"/>
+    <!-- paume -->
+    <path d="M11 38 C7 31 9 24 15 21 L28 17 C37 15 44 20 44 27 L43 37 C42 43 36 46 29 45 L18 43 Z" fill="url(#main-skin)" stroke="#a97d54" stroke-width="1"/>
+    <!-- quatre doigts repliés autour du manche de l'outil -->
+    <g fill="#e9bf96" stroke="#a97d54" stroke-width="0.8">
+      <path d="M29 19 C28 13 32 10 36 11 C40 12 41 16 39 20 C38 23 34 24 31 23 Z"/>
+      <path d="M35 21 C35 15 39 12 43 13 C47 14 48 18 46 22 C44 25 40 26 37 25 Z"/>
+      <path d="M39 25 C40 20 44 18 47 19 C51 20 52 24 50 27 C48 30 44 30 41 29 Z"/>
+      <path d="M41 30 C43 26 47 25 50 27 C53 29 53 32 50 34 C48 36 44 35 42 33 Z"/>
+    </g>
+    <g fill="#f6dcc1" stroke="#c9a07b" stroke-width="0.4">
+      <ellipse cx="35" cy="14" rx="2.6" ry="1.8" transform="rotate(-20 35 14)"/>
+      <ellipse cx="42" cy="16" rx="2.4" ry="1.7" transform="rotate(-18 42 16)"/>
+      <ellipse cx="47" cy="21" rx="2.2" ry="1.6" transform="rotate(-12 47 21)"/>
+      <ellipse cx="49" cy="29" rx="2" ry="1.5" transform="rotate(-8 49 29)"/>
+    </g>
+    <!-- pouce appuyé sur le manche -->
+    <path d="M17 28 C13 26 12 22 15 19 C18 16 23 17 25 20 L30 25 C27 30 21 31 17 28 Z" fill="url(#main-skin)" stroke="#a97d54" stroke-width="0.9"/>
+    <g stroke="#b2855c" stroke-width="0.7" fill="none" opacity="0.65">
+      <path d="M15 30 C17 34 21 36 25 36"/>
+      <path d="M18 35 C21 38 25 40 29 40"/>
+      <path d="M30 22l4 2M36 24l4 2M41 28l4 2"/>
+      <path d="M14 22 C16 24 18 25 20 25"/>
+    </g>
+  </svg>`;
+}
+
 function iconeOutil(cle, commande, cause) {
-  if (cle === "piece") return svgPiece(cause || commande?.piece || "RAM");
+  if (cle === "piece") return svgPiece(cause || commande?.piece || "RAM", identifiantModele(commande));
   return svgOutil(cle);
+}
+
+function mainTenantOutil(cle, commande, cause) {
+  return `<span class="main-outil-wrap">${svgMain()}<span class="main-outil-objet">${iconeOutil(cle, commande, cause)}</span></span>`;
 }
 
 // La boîte à outils est complète sur toutes les missions : c'est au joueur de
@@ -1671,6 +2043,32 @@ function ouvrirIntervention(maison) {
   });
 }
 
+// Outils posés autour du PC, comme sur un vrai bureau : colonnes à gauche et à
+// droite, petits gestes alignés devant. `a` donne l'angle de pose (degrés).
+function positionsOutilsDefaut(mission) {
+  const cles = Object.values(OUTILS_PAR_CATEGORIE).flat();
+  const gestes = ["cable", "tapis", "esd", "test"];
+  if (mission?.id === "ssd") gestes.push("sauvegarde");
+  const pos = {};
+
+  const coins = [
+    { x: 7, y: 27, a: -12 },
+    { x: 7, y: 52, a: 8 },
+    { x: 93, y: 27, a: 11 },
+    { x: 93, y: 52, a: -7 },
+    { x: 30, y: 92, a: 3 },
+  ];
+  cles.forEach((cle, i) => {
+    pos[cle] = coins[i % coins.length];
+  });
+
+  const ligneGestes = [44, 56, 68, 80, 90];
+  gestes.forEach((cle, i) => {
+    pos[cle] = { x: ligneGestes[i % ligneGestes.length], y: 92, a: i % 2 ? -5 : 4 };
+  });
+  return pos;
+}
+
 function preparerMiniJeu(donnees) {
   const modele = identifiantModele(donnees.commande);
   const diagnostic = diagnosticMission(donnees.mission);
@@ -1680,9 +2078,10 @@ function preparerMiniJeu(donnees) {
     diagnostic,
     cause: diagnostic.cause,
     cible: diagnostic.cause === "Pâte thermique" ? "CPU" : diagnostic.cause,
-    objectifs: objectifsReparation(donnees.mission),
     composants: composantsPourModele(modele, diagnostic.cause),
     outil: null,
+    curseur: null,
+    positionsOutils: positionsOutilsDefaut(donnees.mission),
     allume: true,
     branche: true,
     arretFait: false,
@@ -1691,34 +2090,88 @@ function preparerMiniJeu(donnees) {
     tapisFait: false,
     esdFait: false,
     diagnosticFait: false,
-    hypotheseFaite: false,
-    hypotheseChoisie: null,
     sauvegardeFaite: false,
     mesureFaite: false,
     visRetirees: [],
     visRemises: [],
-    visBoite: 0,
-    visEnMain: false,
     ouvertureFaite: false,
     fermetureFaite: false,
     capotOuvert: false,
-    poussiere: 3,
+    poussiere: 1,
     pateAppliquee: false,
     ancienneRetiree: false,
     pieceInstallee: false,
     verifFaite: false,
     journal: [],
     erreur: "",
-    info: "Le client décrit un symptôme, pas la pièce. Formulez votre hypothèse, prenez un outil, puis cliquez sur la pièce ou la zone du PC à traiter.",
+    info: "Écoutez le symptôme, sécurisez le poste, ouvrez le PC, puis réparez la pièce en panne.",
   };
   etat.mode = "reparation";
   rendreReparation();
 }
 
 // Positions des pièces dans le boîtier ouvert, en pourcentages du châssis.
-// Chaque famille de PC a son propre plan : la carte mère sert de fond et les
-// autres composants sont clipsés à leur emplacement réel.
+// Layouts par modèle réel (fallback par famille).
 const EMPLACEMENTS_COMPOSANTS = {
+  "tour-bureau": { // Dell OptiPlex 7010 (SFF/tour business)
+    "Carte mère": { x: 6, y: 10, w: 58, h: 62, fond: true },
+    CPU: { x: 28, y: 18, w: 12, h: 12 },
+    RAM: { x: 14, y: 18, w: 10, h: 16 },
+    SSD: { x: 72, y: 20, w: 16, h: 10 },
+    "Carte graphique": { x: 28, y: 46, w: 30, h: 10 },
+    Ventilateur: { x: 44, y: 16, w: 14, h: 14 },
+    Alimentation: { x: 70, y: 58, w: 22, h: 24 },
+    Câbles: { x: 50, y: 66, w: 14, h: 14 },
+  },
+  "tour-gamer": { // ASUS ROG Strix GT15
+    "Carte mère": { x: 5, y: 8, w: 60, h: 66, fond: true },
+    CPU: { x: 28, y: 16, w: 12, h: 12 },
+    RAM: { x: 14, y: 16, w: 10, h: 18 },
+    SSD: { x: 14, y: 58, w: 14, h: 9 },
+    "Carte graphique": { x: 24, y: 40, w: 34, h: 14 },
+    Ventilateur: { x: 72, y: 14, w: 18, h: 22 },
+    Alimentation: { x: 70, y: 66, w: 22, h: 20 },
+    Câbles: { x: 52, y: 66, w: 14, h: 14 },
+  },
+  "station-travail": { // HP Z2 Tower G5
+    "Carte mère": { x: 6, y: 10, w: 58, h: 62, fond: true },
+    CPU: { x: 30, y: 18, w: 12, h: 12 },
+    RAM: { x: 14, y: 18, w: 12, h: 16 },
+    SSD: { x: 14, y: 54, w: 14, h: 10 },
+    "Carte graphique": { x: 28, y: 44, w: 30, h: 12 },
+    Ventilateur: { x: 46, y: 16, w: 14, h: 14 },
+    Alimentation: { x: 70, y: 62, w: 22, h: 22 },
+    Câbles: { x: 52, y: 68, w: 14, h: 14 },
+  },
+  "portable-pro": { // Lenovo ThinkPad T480
+    "Carte mère": { x: 8, y: 18, w: 84, h: 56, fond: true },
+    CPU: { x: 34, y: 30, w: 12, h: 12 },
+    RAM: { x: 18, y: 30, w: 12, h: 14 },
+    SSD: { x: 18, y: 52, w: 14, h: 8 },
+    Batterie: { x: 8, y: 74, w: 84, h: 16 },
+    Ventilateur: { x: 58, y: 30, w: 16, h: 14 },
+    Écran: { x: 8, y: 4, w: 84, h: 12 },
+    Câbles: { x: 72, y: 52, w: 14, h: 10 },
+  },
+  "aio-famille": { // HP Pavilion 24 All-in-One
+    "Carte mère": { x: 16, y: 24, w: 68, h: 50, fond: true },
+    CPU: { x: 36, y: 34, w: 12, h: 12 },
+    RAM: { x: 22, y: 34, w: 10, h: 12 },
+    SSD: { x: 22, y: 54, w: 14, h: 9 },
+    Écran: { x: 4, y: 4, w: 92, h: 16 },
+    Ventilateur: { x: 62, y: 34, w: 14, h: 14 },
+    Alimentation: { x: 72, y: 56, w: 18, h: 16 },
+    Câbles: { x: 52, y: 58, w: 14, h: 10 },
+  },
+  "mini-pc": { // Intel NUC 11 Pro
+    "Carte mère": { x: 10, y: 12, w: 80, h: 70, fond: true },
+    CPU: { x: 40, y: 26, w: 14, h: 14 },
+    RAM: { x: 18, y: 24, w: 16, h: 12 },
+    SSD: { x: 18, y: 50, w: 16, h: 10 },
+    Ventilateur: { x: 62, y: 24, w: 18, h: 18 },
+    Alimentation: { x: 62, y: 56, w: 20, h: 16 },
+    Câbles: { x: 42, y: 62, w: 14, h: 12 },
+  },
   tour: {
     "Carte mère": { x: 5, y: 12, w: 56, h: 56, fond: true },
     CPU: { x: 30, y: 18, w: 13, h: 13 },
@@ -1728,8 +2181,6 @@ const EMPLACEMENTS_COMPOSANTS = {
     Ventilateur: { x: 72, y: 14, w: 20, h: 18 },
     Alimentation: { x: 72, y: 66, w: 22, h: 22 },
     Câbles: { x: 56, y: 68, w: 14, h: 18 },
-    Écran: { x: 72, y: 38, w: 20, h: 18 },
-    Batterie: { x: 72, y: 38, w: 20, h: 18 },
   },
   portable: {
     "Carte mère": { x: 6, y: 16, w: 56, h: 54, fond: true },
@@ -1759,213 +2210,508 @@ const EMPLACEMENTS_COMPOSANTS = {
     Ventilateur: { x: 62, y: 22, w: 20, h: 18 },
     Alimentation: { x: 62, y: 56, w: 22, h: 22 },
     Câbles: { x: 42, y: 68, w: 16, h: 16 },
-    Écran: { x: 42, y: 44, w: 16, h: 12 },
   },
 };
 
-function emplacementComposant(nom, famille) {
-  const table = EMPLACEMENTS_COMPOSANTS[famille] || EMPLACEMENTS_COMPOSANTS.tour;
-  return table[nom] || { x: 42, y: 42, w: 18, h: 16 };
+function tableEmplacements(modele, famille) {
+  return EMPLACEMENTS_COMPOSANTS[modele]
+    || EMPLACEMENTS_COMPOSANTS[famille]
+    || EMPLACEMENTS_COMPOSANTS.tour;
+}
+
+function emplacementComposant(nom, famille, modele) {
+  return tableEmplacements(modele, famille)[nom] || { x: 42, y: 42, w: 18, h: 16 };
 }
 
 const AIDE_OUTILS = {
-  diagnostic: "Cliquez sur chaque pièce avec la loupe : la pièce défectueuse se met à clignoter.",
-  tournevis: "Cliquez sur les 4 vis du boîtier pour les dévisser, puis sur une vis de la boîte pour la revisser.",
-  cable: "Cliquez sur la prise secteur pour débrancher ou rebrancher le PC.",
-  tapis: "Cliquez sur le plan de travail antistatique pour le poser.",
-  bracelet: "Cliquez sur le point de terre pour attacher le bracelet.",
-  sauvegarde_usb: "Cliquez sur le port USB pour copier les données avant d'intervenir.",
-  multimetre: "Cliquez sur le point de test, PC éteint, pour mesurer la tension.",
-  pince: "Cliquez sur la pièce défectueuse pour la retirer de son emplacement.",
-  air: "Cliquez sur les zones poussiéreuses pour les souffler.",
-  pinceau: "Cliquez sur les zones poussiéreuses pour les brosser.",
-  pate: "Cliquez sur le CPU pour étaler une fine couche de pâte thermique.",
+  tournevis: "Cliquez sur les vis du boîtier pour les dévisser/revisser, puis ouvrez ou fermez le capot.",
+  pince: "Cliquez sur la pièce défectueuse pour la retirer, puis sur son emplacement avec la pièce neuve.",
+  air: "Cliquez sur la zone poussiéreuse pour nettoyer l'intérieur.",
+  pate: "Cliquez sur le CPU pour appliquer une nouvelle pâte thermique.",
   piece: "Cliquez sur l'emplacement vide pour installer la pièce neuve.",
-  verifier: "Allumez le PC puis cliquez sur l'écran de contrôle pour lancer le test final.",
 };
 
 function aideOutil(cle) {
-  if (!cle) return "Choisissez un outil dans la boîte, puis cliquez sur la pièce ou la zone à traiter.";
-  if (estTournevis(cle)) return AIDE_OUTILS.tournevis;
-  if (cle === "tournevis-ph1" || cle === "tournevis-ph2" || cle === "tournevis-plat" || cle === "tournevis-torx") return AIDE_OUTILS.tournevis;
-  return AIDE_OUTILS[cle] || "Cliquez sur la zone du PC correspondant à cet outil.";
+  if (!cle) return "Choisissez un outil dans la boîte (touches 1–5), puis cliquez sur la pièce ou la zone à traiter.";
+  if (estTournevis(cle)) return `${AIDE_OUTILS.tournevis} (Échap pour reposer l'outil.)`;
+  return `${AIDE_OUTILS[cle] || "Cliquez sur la zone du PC correspondant à cet outil."} (Échap pour reposer l'outil.)`;
+}
+
+function svgDecorInterieur(modele, famille) {
+  const f = famille || MODELLES_PC[modele]?.famille || "tour";
+  const base = `<rect x="0" y="0" width="100" height="100" fill="#141c24"/>`;
+  const defs = `
+    <defs>
+      <pattern id="decor-vias" width="6" height="6" patternUnits="userSpaceOnUse">
+        <circle cx="1.2" cy="1.2" r="0.45" fill="#0c3a2a"/>
+        <circle cx="4.2" cy="3.7" r="0.3" fill="#0c3a2a" opacity="0.7"/>
+      </pattern>
+      <pattern id="decor-traces" width="10" height="10" patternUnits="userSpaceOnUse">
+        <path d="M0 5h10M5 0v10" stroke="#2f7a5f" stroke-width="0.3" opacity="0.55"/>
+        <path d="M2 2l3 3M8 6l-3 2" stroke="#3a8f6c" stroke-width="0.25" opacity="0.5"/>
+      </pattern>
+    </defs>`;
+  let decor = "";
+
+  if (f === "portable") { // Lenovo ThinkPad T480 : châssis fin, batterie, heatpipe
+    decor = `
+      <rect x="5" y="13" width="90" height="60" rx="2" fill="#161f28" stroke="#304050"/>
+      <rect x="8" y="16" width="84" height="54" rx="1" fill="#123a2c"/>
+      <rect x="8" y="16" width="84" height="54" rx="1" fill="url(#decor-vias)"/>
+      <rect x="8" y="16" width="84" height="54" rx="1" fill="url(#decor-traces)"/>
+      <!-- deux SODIMM horizontales -->
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
+        <rect x="11" y="23" width="21" height="3" rx="0.5"/>
+        <rect x="11" y="28" width="21" height="3" rx="0.5"/>
+      </g>
+      <g fill="#101820"><rect x="32" y="24" width="2" height="1.2"/><rect x="32" y="29" width="2" height="1.2"/></g>
+      <!-- slot M.2 -->
+      <rect x="11" y="52" width="27" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <path d="M13 54.5h22" stroke="#7ee787" stroke-width="0.4" opacity="0.6"/>
+      <!-- CPU + caloduc vers le ventilateur -->
+      <rect x="37" y="24" width="14" height="13" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
+      <rect x="39" y="26" width="10" height="9" rx="0.5" fill="#34495e"/>
+      <path d="M51 28 C58 28 62 24 68 24" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M51 34 C58 35 62 30 68 30" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M52 31h15" stroke="#8a5a2b" stroke-width="0.6" opacity="0.7"/>
+      <!-- ventilateur axial -->
+      <rect x="67" y="19" width="22" height="20" rx="2" fill="#1f2933" stroke="#40546a"/>
+      <circle cx="78" cy="29" r="7.5" fill="none" stroke="#4a5563" stroke-width="0.7"/>
+      <path d="M78 22v14M71 29h14M75 25l6 8M81 25l-6 8" stroke="#40546a" stroke-width="0.4"/>
+      <!-- haut-parleurs gauche/droite -->
+      <g fill="#1a2330" stroke="#40546a" stroke-width="0.4">
+        <rect x="11" y="62" width="16" height="6" rx="1"/>
+        <rect x="73" y="62" width="16" height="6" rx="1"/>
+      </g>
+      <g stroke="#4a5563" stroke-width="0.35">
+        <path d="M13 63.5h12M13 65h12M13 66.5h12M75 63.5h12M75 65h12M75 66.5h12"/>
+      </g>
+      <!-- nappe clavier + câble trackpad + antennes -->
+      <path d="M42 16h18" stroke="#d4af37" stroke-width="1.6" opacity="0.85"/>
+      <path d="M50 70 C53 66 57 66 61 68" stroke="#c9d3df" stroke-width="0.8" fill="none"/>
+      <path d="M12 16 C34 12 58 22 88 16" stroke="#8d9bab" stroke-width="0.5" fill="none"/>
+      <path d="M12 18 C34 22 58 15 88 18" stroke="#8d9bab" stroke-width="0.4" fill="none" opacity="0.7"/>
+      <!-- batterie -->
+      <rect x="8" y="72" width="84" height="20" rx="2" fill="#202b36" stroke="#40546a"/>
+      <g fill="#263744" stroke="#40546a" stroke-width="0.4">
+        ${[11, 22, 33, 44, 55, 66, 77].map((x) => `<rect x="${x}" y="75" width="8" height="14" rx="1"/>`).join("")}
+      </g>
+      <path d="M12 79h27M12 83h27" stroke="#4a5563" stroke-width="0.5"/>
+      <!-- charnières + vis de coque -->
+      <circle cx="8" cy="13" r="3" fill="#2b3745" stroke="#5c6773" stroke-width="0.6"/>
+      <circle cx="92" cy="13" r="3" fill="#2b3745" stroke="#5c6773" stroke-width="0.6"/>
+      <g fill="#8d9bab">
+        <circle cx="10" cy="70" r="1"/><circle cx="90" cy="70" r="1"/>
+        <circle cx="10" cy="19" r="1"/><circle cx="90" cy="19" r="1"/>
+      </g>
+    `;
+  } else if (f === "aio") { // HP Pavilion 24 : dalle en haut, carte au centre, alim basse
+    decor = `
+      <rect x="3" y="3" width="94" height="18" rx="2" fill="#223041" stroke="#40546a"/>
+      <rect x="5" y="5" width="90" height="14" rx="1" fill="#0d1218"/>
+      <path d="M50 5v12" stroke="#4a5563" stroke-width="0.6"/>
+      <circle cx="50" cy="9" r="1.6" fill="#1a2330" stroke="#7f93a6" stroke-width="0.4"/>
+      <rect x="13" y="22" width="74" height="56" rx="2" fill="#161f28" stroke="#304050"/>
+      <rect x="16" y="25" width="68" height="50" rx="1" fill="#123a2c"/>
+      <rect x="16" y="25" width="68" height="50" rx="1" fill="url(#decor-vias)"/>
+      <rect x="16" y="25" width="68" height="50" rx="1" fill="url(#decor-traces)"/>
+      <!-- SODIMM verticales -->
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
+        <rect x="19" y="30" width="3" height="21" rx="0.5"/>
+        <rect x="23" y="30" width="3" height="21" rx="0.5"/>
+      </g>
+      <!-- M.2 -->
+      <rect x="19" y="55" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <!-- CPU + caloduc -->
+      <rect x="35" y="30" width="15" height="14" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
+      <rect x="37" y="32" width="11" height="10" rx="0.5" fill="#34495e"/>
+      <path d="M50 33 C57 33 60 28 66 28" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M50 39 C57 40 60 34 66 34" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <!-- soufflante -->
+      <rect x="65" y="24" width="20" height="22" rx="2" fill="#1f2933" stroke="#40546a"/>
+      <circle cx="75" cy="35" r="7.5" fill="none" stroke="#4a5563" stroke-width="0.7"/>
+      <path d="M75 28v14M68 35h14M72 31l6 8M78 31l-6 8" stroke="#40546a" stroke-width="0.4"/>
+      <!-- bloc alimentation -->
+      <rect x="68" y="52" width="20" height="18" rx="1" fill="#202b36" stroke="#40546a"/>
+      <circle cx="78" cy="61" r="6" fill="#16202a" stroke="#40546a" stroke-width="0.5"/>
+      <path d="M78 55v12M72 61h12" stroke="#40546a" stroke-width="0.4"/>
+      <!-- barre de haut-parleurs + support -->
+      <rect x="8" y="80" width="84" height="12" rx="3" fill="#202b36" stroke="#40546a"/>
+      <path d="M12 86h72" stroke="#4a5563" stroke-width="0.8"/>
+      <circle cx="18" cy="86" r="2.2" fill="#1a2330" stroke="#40546a" stroke-width="0.4"/>
+      <circle cx="82" cy="86" r="2.2" fill="#1a2330" stroke="#40546a" stroke-width="0.4"/>
+      <path d="M40 68h20" stroke="#10151c" stroke-width="2"/>
+      <!-- câbles dalle / webcam -->
+      <path d="M20 21 C24 18 30 18 34 21" stroke="#c9d3df" stroke-width="0.7" fill="none"/>
+      <path d="M50 21v4" stroke="#c9d3df" stroke-width="0.6"/>
+      <g fill="#8d9bab">
+        <circle cx="17" cy="27" r="1"/><circle cx="83" cy="27" r="1"/>
+        <circle cx="17" cy="73" r="1"/><circle cx="83" cy="73" r="1"/>
+      </g>
+    `;
+  } else if (f === "mini") { // Intel NUC 11 Pro : carte dense, deux SODIMM, M.2
+    decor = `
+      <rect x="7" y="8" width="86" height="82" rx="3" fill="#161f28" stroke="#304050"/>
+      <rect x="10" y="11" width="80" height="76" rx="2" fill="#123a2c"/>
+      <rect x="10" y="11" width="80" height="76" rx="2" fill="url(#decor-vias)"/>
+      <rect x="10" y="11" width="80" height="76" rx="2" fill="url(#decor-traces)"/>
+      <!-- deux SODIMM -->
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
+        <rect x="15" y="22" width="16" height="3.5" rx="0.5"/>
+        <rect x="15" y="27" width="16" height="3.5" rx="0.5"/>
+      </g>
+      <!-- M.2 -->
+      <rect x="15" y="49" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <!-- CPU + caloduc court -->
+      <rect x="37" y="22" width="15" height="14" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
+      <rect x="39" y="24" width="11" height="10" rx="0.5" fill="#34495e"/>
+      <path d="M52 26 C57 26 60 24 64 24" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M52 32 C57 33 60 29 64 29" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <!-- radiateur + soufflante -->
+      <rect x="61" y="19" width="26" height="24" rx="2" fill="#1f2933" stroke="#40546a"/>
+      <g stroke="#3a4652" stroke-width="0.5">
+        ${[63, 65.5, 68, 70.5, 73, 75.5, 78, 80.5, 83, 85.5].map((x) => `<path d="M${x} 21v8"/>`).join("")}
+      </g>
+      <circle cx="74" cy="35" r="6" fill="none" stroke="#4a5563" stroke-width="0.7"/>
+      <path d="M74 29v12M68 35h12M70 31l8 8M78 31l-8 8" stroke="#40546a" stroke-width="0.4"/>
+      <!-- bloc alimentation / jack -->
+      <rect x="61" y="52" width="26" height="18" rx="1" fill="#202b36" stroke="#40546a"/>
+      <circle cx="74" cy="61" r="6" fill="#16202a" stroke="#40546a" stroke-width="0.5"/>
+      <path d="M74 55v12M68 61h12" stroke="#40546a" stroke-width="0.4"/>
+      <!-- connecteurs avant + pile CMOS -->
+      <rect x="15" y="63" width="20" height="8" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <path d="M17 65.5h16M17 68h10" stroke="#4a5563" stroke-width="0.4"/>
+      <circle cx="46" cy="68" r="4" fill="#2b3745" stroke="#8d9bab" stroke-width="0.5"/>
+      <path d="M49 68h5" stroke="#8d9bab" stroke-width="0.5"/>
+      <!-- antennes + vis -->
+      <path d="M16 14 C40 10 62 18 86 14" stroke="#8d9bab" stroke-width="0.5" fill="none"/>
+      <path d="M16 16 C40 20 62 12 86 16" stroke="#8d9bab" stroke-width="0.4" fill="none" opacity="0.7"/>
+      <path d="M20 78h44" stroke="#10151c" stroke-width="2"/>
+      <g fill="#8d9bab">
+        <circle cx="10" cy="12" r="1"/><circle cx="90" cy="12" r="1"/>
+        <circle cx="10" cy="86" r="1"/><circle cx="90" cy="86" r="1"/>
+      </g>
+    `;
+  } else { // Tour ATX : PCB, slots PCIe, cage disques, alimentation
+    decor = `
+      <rect x="3" y="6" width="64" height="72" rx="2" fill="#161f28" stroke="#304050"/>
+      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="#123a2c"/>
+      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="url(#decor-vias)"/>
+      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="url(#decor-traces)"/>
+      <!-- quatre slots DIMM -->
+      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
+        <rect x="8" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="11.6" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="15.2" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="18.8" y="14" width="2.4" height="25" rx="0.5"/>
+      </g>
+      <!-- connecteur 24 broches -->
+      <rect x="52" y="12" width="9" height="19" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.5"/>
+      <g fill="#0f151c">
+        ${[14, 16.5, 19, 21.5, 24, 26.5, 29].map((y) => `<rect x="53.5" y="${y}" width="6" height="1.4" rx="0.3"/>`).join("")}
+      </g>
+      <!-- socket CPU -->
+      <rect x="28" y="14" width="15" height="15" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
+      <rect x="30" y="16" width="11" height="11" rx="0.5" fill="#34495e"/>
+      <!-- chipset + dissipateur -->
+      <rect x="42" y="50" width="14" height="12" rx="1" fill="#1f2933" stroke="#5c6773" stroke-width="0.5"/>
+      <g stroke="#40546a" stroke-width="0.45">
+        ${[44, 46, 48, 50, 52, 54].map((x) => `<path d="M${x} 52v8"/>`).join("")}
+      </g>
+      <!-- slots PCIe -->
+      <g fill="#101820" stroke="#c9d3df" stroke-width="0.35">
+        <rect x="24" y="40" width="34" height="2.6" rx="0.4"/>
+        <rect x="24" y="45" width="26" height="2.6" rx="0.4"/>
+        <rect x="24" y="50" width="34" height="2.6" rx="0.4"/>
+      </g>
+      <!-- ports SATA + embases avant -->
+      <g fill="#1a2330" stroke="#7ee787" stroke-width="0.3">
+        <rect x="8" y="55" width="10" height="3" rx="0.5"/>
+        <rect x="8" y="60" width="10" height="3" rx="0.5"/>
+      </g>
+      <!-- câbles d'alimentation et de données -->
+      <path d="M52 31 C59 36 61 46 57 52" stroke="#d94f3d" stroke-width="1.3" fill="none"/>
+      <path d="M52 33 C61 39 63 49 59 55" stroke="#f0c04a" stroke-width="1.1" fill="none"/>
+      <path d="M52 35 C63 42 65 54 61 60" stroke="#10151c" stroke-width="1.5" fill="none"/>
+      <path d="M8 64 C17 69 25 66 31 71" stroke="#4aa3df" stroke-width="0.8" fill="none"/>
+      <g stroke="#8d9bab" stroke-width="0.5">
+        <path d="M56 45l1.2 1.2M58 51l1.2 1.2"/>
+      </g>
+      <!-- passe-câbles caoutchouc -->
+      <rect x="60" y="18" width="4" height="10" rx="2" fill="#0d1218" stroke="#40546a" stroke-width="0.5"/>
+      <rect x="60" y="38" width="4" height="8" rx="2" fill="#0d1218" stroke="#40546a" stroke-width="0.5"/>
+      <!-- ventilateur arrière haut -->
+      <rect x="69" y="8" width="29" height="26" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
+      <path d="M70 14h27M70 20h27M70 26h27" stroke="#4a5563" stroke-width="0.6"/>
+      <circle cx="83.5" cy="21" r="8" fill="none" stroke="#40546a" stroke-width="0.5"/>
+      <!-- cage à disques -->
+      <rect x="69" y="36" width="29" height="16" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
+      <path d="M70 42h27M70 48h27" stroke="#34495e" stroke-width="0.6"/>
+      <rect x="72" y="38" width="23" height="3" rx="0.5" fill="#141c24"/>
+      <!-- alimentation + grille -->
+      <rect x="68" y="56" width="30" height="40" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
+      <circle cx="83" cy="76" r="10" fill="#16202a" stroke="#40546a" stroke-width="0.6"/>
+      <path d="M83 66v20M73 76h20M76 69l14 14M90 69l-14 14" stroke="#40546a" stroke-width="0.4"/>
+      <path d="M68 60 C62 58 60 54 57 52" stroke="#10151c" stroke-width="2" fill="none"/>
+      <path d="M68 64 C61 64 58 58 56 56" stroke="#d94f3d" stroke-width="1.2" fill="none"/>
+      <path d="M68 68 C62 70 58 72 54 70" stroke="#f0c04a" stroke-width="1.1" fill="none"/>
+      <!-- vis de châssis -->
+      <g fill="#8d9bab">
+        <circle cx="5" cy="8" r="1"/><circle cx="65" cy="8" r="1"/>
+        <circle cx="5" cy="76" r="1"/><circle cx="95" cy="8" r="1"/>
+        <circle cx="95" cy="94" r="1"/>
+      </g>
+    `;
+  }
+  return `<svg class="decor-interieur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${base}${defs}${decor}${decorSpecifique(modele)}</svg>`;
+}
+
+// Détails propres à chaque modèle réel : même famille, mais un intérieur qui ne
+// se confond pas avec celui d'une autre machine.
+function decorSpecifique(modele) {
+  if (modele === "tour-bureau") { // Dell OptiPlex 7010 : PCB bleu/vert, 4 DIMM, cage disques
+    return `
+      <g stroke="#7fa9c9" stroke-width="0.6" fill="none" opacity="0.85">
+        <path d="M10 43 C16 48 22 45 27 50 C32 55 41 53 46 58"/>
+        <path d="M10 45 C17 51 23 48 29 53 C34 58 42 56 47 61"/>
+      </g>
+      <g stroke="#7ee787" stroke-width="0.35" fill="none" opacity="0.6">
+        <path d="M19 41v26M22 41v26M25 41v26M28 41v26"/>
+      </g>
+      <rect x="8" y="12" width="2.4" height="27" rx="0.5" fill="#125c8a" stroke="#7fa9c9" stroke-width="0.4"/>
+      <rect x="11.6" y="12" width="2.4" height="27" rx="0.5" fill="#125c8a" stroke="#7fa9c9" stroke-width="0.4"/>
+      <rect x="15.2" y="12" width="2.4" height="27" rx="0.5" fill="#125c8a" stroke="#7fa9c9" stroke-width="0.4"/>
+      <rect x="18.8" y="12" width="2.4" height="27" rx="0.5" fill="#125c8a" stroke="#7fa9c9" stroke-width="0.4"/>
+      <path d="M8 14h13M8 37h13" stroke="#7fa9c9" stroke-width="0.5"/>
+      <rect x="69" y="36" width="29" height="16" rx="1" fill="#24313e" stroke="#5c6773" stroke-width="0.6"/>
+      <path d="M70 42h27M70 48h27" stroke="#34495e" stroke-width="0.6"/>
+      <rect x="72" y="38" width="23" height="3" rx="0.5" fill="#141c24"/>
+      <circle cx="84" cy="44" r="1.2" fill="#8d9bab"/>
+      <rect x="69" y="20" width="29" height="14" rx="1" fill="#223041" stroke="#40546a" stroke-width="0.5"/>
+      <path d="M72 23h22M72 27h22M72 31h22" stroke="#4a5563" stroke-width="0.5"/>
+      <rect x="71" y="10" width="27" height="8" rx="1" fill="#1f2933" stroke="#5c6773" stroke-width="0.4"/>
+      <g fill="#c9d3df">${[73, 76, 79, 82, 85, 88, 91, 94].map((x) => `<rect x="${x}" y="11.5" width="1.8" height="2.5" rx="0.3"/>`).join("")}</g>
+      <text x="49" y="82" font-size="5" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.5">DELL</text>
+    `;
+  }
+  if (modele === "tour-gamer") { // ASUS ROG Strix GT15 : RGB, GPUXXL, câbles gainés
+    return `
+      <rect x="1" y="1" width="98" height="98" rx="3" fill="none" stroke="#ff6b9d" stroke-width="0.6" opacity="0.35"/>
+      <g stroke="#ff6b9d" stroke-width="0.7" opacity="0.75" fill="none">
+        <path d="M4 2h28M68 2h28M4 98h28M68 98h28"/>
+      </g>
+      <rect x="24" y="40" width="36" height="16" rx="2" fill="#151d26" stroke="#5c6773" stroke-width="0.6"/>
+      <circle cx="33" cy="48" r="5.5" fill="none" stroke="#ff6b9d" stroke-width="0.7"/>
+      <circle cx="52" cy="48" r="5.5" fill="none" stroke="#ff6b9d" stroke-width="0.7"/>
+      <path d="M33 43v10M28 48h10M30 45l6 6M36 45l-6 6M52 43v10M47 48h10M49 45l6 6M55 45l-6 6" stroke="#b8c7d9" stroke-width="0.5"/>
+      <text x="24" y="61" font-size="4" fill="#ff6b9d" font-family="sans-serif" opacity="0.8">ROG STRIX</text>
+      <g fill="#ff6b9d" opacity="0.9">
+        <circle cx="83.5" cy="21" r="8" fill="none" stroke="#ff6b9d" stroke-width="0.8"/>
+        <circle cx="83.5" cy="21" r="3" fill="#ff6b9d" opacity="0.25"/>
+      </g>
+      <g fill="#0f151c" stroke="#ff6b9d" stroke-width="0.35">
+        <rect x="15" y="22" width="3" height="21" rx="0.5"/>
+        <rect x="19" y="22" width="3" height="21" rx="0.5"/>
+      </g>
+      <g stroke="#10151c" stroke-width="2.4" fill="none" stroke-linecap="round">
+        <path d="M52 30 C60 32 62 36 68 38"/>
+        <path d="M52 33 C59 37 61 40 66 44"/>
+      </g>
+      <g stroke="#ff6b9d" stroke-width="0.5" fill="none" opacity="0.8">
+        <path d="M52 28 C61 30 63 34 69 36"/>
+        <path d="M52 31 C60 35 62 38 67 42"/>
+      </g>
+      <path d="M4 4 L26 4 L26 6 L4 18 Z" fill="#dfe8f1" opacity="0.06"/>
+      <text x="5" y="95" font-size="4.5" fill="#ff6b9d" font-family="sans-serif" opacity="0.75">REPUBLIC OF GAMERS</text>
+    `;
+  }
+  if (modele === "station-travail") { // HP Z2 Tower G5 : carte workstation, 4 DIMM, 2 cartes PCIe
+    return `
+      <g fill="#123a2c" stroke="#7ee787" stroke-width="0.35">
+        <rect x="8" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="11.6" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="15.2" y="14" width="2.4" height="25" rx="0.5"/>
+        <rect x="18.8" y="14" width="2.4" height="25" rx="0.5"/>
+      </g>
+      <rect x="26" y="41" width="34" height="12" rx="1" fill="#1f2933" stroke="#8d9bab" stroke-width="0.5"/>
+      <rect x="28" y="43" width="22" height="8" rx="0.5" fill="#34495e"/>
+      <g stroke="#5c6773" stroke-width="0.4">${[30, 33, 36, 39, 42, 45].map((x) => `<path d="M${x} 43v8"/>`).join("")}</g>
+      <circle cx="55" cy="47" r="3.5" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <rect x="26" y="55" width="22" height="3" rx="0.5" fill="#263744" stroke="#7f93a6" stroke-width="0.4"/>
+      <rect x="29" y="55.5" width="3" height="2" fill="#4aa3df"/>
+      <rect x="34" y="55.5" width="3" height="2" fill="#4aa3df"/>
+      <rect x="39" y="55.5" width="7" height="2" fill="#1a2330"/>
+      <rect x="69" y="36" width="29" height="16" rx="1" fill="#24313e" stroke="#5c6773" stroke-width="0.6"/>
+      <path d="M70 42h27M70 48h27" stroke="#34495e" stroke-width="0.6"/>
+      <rect x="72" y="38" width="23" height="3" rx="0.5" fill="#141c24"/>
+      <rect x="69" y="20" width="29" height="14" rx="1" fill="#223041" stroke="#40546a" stroke-width="0.5"/>
+      <path d="M72 23h22M72 27h22M72 31h22" stroke="#4a5563" stroke-width="0.5"/>
+      <g stroke="#d4af37" stroke-width="0.8" fill="none" opacity="0.7">
+        <path d="M53 32 C60 34 61 39 68 42"/>
+        <path d="M53 35 C59 39 60 43 66 46"/>
+      </g>
+      <text x="47" y="84" font-size="5" fill="#dfe8f1" font-family="sans-serif" font-weight="bold" opacity="0.55">HP Z2</text>
+    `;
+  }
+  if (modele === "portable-pro") {
+    return `
+      <rect x="10" y="16" width="18" height="9" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <text x="12" y="22.5" font-size="4" fill="#dfe8f1" font-family="sans-serif" opacity="0.75">ThinkPad</text>
+      <path d="M42 16h44" stroke="#d4af37" stroke-width="1.4" opacity="0.8"/>
+      <path d="M44 20h40" stroke="#c9d3df" stroke-width="0.5" opacity="0.6"/>
+      <circle cx="86" cy="38" r="1.6" fill="#8d9bab"/>
+    `;
+  }
+  if (modele === "aio-famille") {
+    return `
+      <rect x="39" y="7" width="22" height="11" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <text x="42" y="14.5" font-size="4" fill="#dfe8f1" font-family="sans-serif" opacity="0.7">HP</text>
+      <path d="M43 21 C44 25 48 25 49 29" stroke="#c9d3df" stroke-width="0.7" fill="none"/>
+      <circle cx="78" cy="86" r="2" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+    `;
+  }
+  if (modele === "mini-pc") {
+    return `
+      <rect x="12" y="84" width="22" height="8" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
+      <g fill="#1a2330" stroke="#8d9bab" stroke-width="0.4">
+        <rect x="14" y="85.5" width="6" height="4" rx="0.5"/>
+        <rect x="22" y="85.5" width="6" height="4" rx="0.5"/>
+      </g>
+      <g stroke="#c9d3df" stroke-width="0.6">${[15, 17, 19, 21, 23, 25, 27].map((x) => `<path d="M${x} 15v2"/>`).join("")}</g>
+      <text x="60" y="82" font-size="4.5" fill="#dfe8f1" font-family="sans-serif" opacity="0.6">NUC</text>
+    `;
+  }
+  return "";
 }
 
 function rendreReparation() {
   const r = etat.reparation;
   const modele = identifiantModele(r.commande);
   const famille = MODELLES_PC[modele]?.famille || "tour";
-  const faits = r.objectifs.filter((o) => objectifFait(r, o.id)).length;
-  const pourcentage = Math.round((faits / r.objectifs.length) * 100);
   const nomModele = MODELLES_PC[modele]?.label || modele;
-
-  const checklist = r.objectifs.map((o) => {
-    const fait = objectifFait(r, o.id);
-    return `<li class="${fait ? "faite" : ""}"><span class="coche">${fait ? "✓" : "○"}</span>${o.label}</li>`;
-  }).join("");
 
   const vis = [0, 1, 2, 3].map((i) => {
     const retiree = r.visRetirees.includes(i);
     const vissee = r.visRemises.includes(i);
-    const titre = vissee ? "Vis revissée" : retiree ? "Vis rangée dans la boîte" : "Vis en place — prenez un tournevis";
-    return `<button type="button" class="vis ${vissee ? "vissee" : retiree ? "enlevee" : ""}"
-      data-action="vis" data-index="${i}" title="${titre} ${i + 1}" aria-label="${titre} ${i + 1}">
-      ${svgVis(retiree)}</button>`;
+    const enlevee = retiree && !vissee;
+    const titre = vissee ? "Vis revissée" : retiree ? "Trou de vis — revisser" : "Vis — dévisser";
+    return `<button type="button" class="vis ${enlevee ? "retiree" : ""} ${vissee ? "vissee" : ""}" data-action="vis" data-index="${i}" aria-label="${titre}" title="${titre}">${svgVis(enlevee)}</button>`;
   }).join("");
 
-  const poussiere = [0, 1, 2].map((i) => `
-    <button type="button" class="poussiere ${i < 3 - r.poussiere ? "nettoyee" : ""}"
-      data-action="poussiere" data-index="${i}" aria-label="Zone à nettoyer ${i + 1}">
-      ${svgPoussiere()}</button>
-  `).join("");
-
-  const hypotheses = r.diagnostic.hypotheses.map((h) => `
-    <button type="button" class="hypothese ${r.hypotheseChoisie === h.id ? "choisie" : ""}"
-      data-action="hypothese" data-hypothese="${h.id}" aria-label="Hypothèse : ${h.label}">${h.label}</button>
-  `).join("");
+  const poussiere = `
+    <button type="button" class="poussiere ${r.poussiere === 0 ? "nettoyee" : ""}"
+      data-action="poussiere" data-index="0" aria-label="Nettoyer">${svgPoussiere()}</button>
+  `;
 
   const composants = r.composants.map((c) => {
-    const estPanne = c.nom === r.cible;
-    const repere = estPanne && r.diagnosticFait;
-    const retire = estPanne && r.ancienneRetiree;
-    const installe = estPanne && r.pieceInstallee;
+    const estPanne = !!c.defectueux;
+    const retire = !!c.retire;
+    const remplace = !!c.remplace;
+    const panneVisible = estPanne && r.diagnosticFait && !remplace
+      && !(c.nom === "CPU" && r.pateAppliquee);
     const classes = [
-      estPanne && r.diagnosticFait ? "defectueuse" : "",
+      panneVisible ? "defectueuse" : "",
       retire ? "retiree" : "",
-      installe ? "installee" : "",
-      EMPLACEMENTS_COMPOSANTS[famille]?.[c.nom]?.fond ? "fond" : "",
+      remplace ? "installee" : "",
+      tableEmplacements(modele, famille)[c.nom]?.fond ? "fond" : "",
     ].filter(Boolean).join(" ");
-    const pos = emplacementComposant(c.nom, famille);
+    const pos = emplacementComposant(c.nom, famille, modele);
     const style = `left:${pos.x}%;top:${pos.y}%;width:${pos.w}%;height:${pos.h}%`;
-    const legende = installe ? `${c.nom} neuf en place`
-      : retire ? `Emplacement ${c.nom} vide`
-        : repere ? `${c.nom} — pièce défectueuse`
-          : c.nom;
-    const contenu = retire ? svgEmplacement() : svgPiece(c.nom);
+    const legende = retire ? `Emplacement ${c.nom}` : remplace ? `${c.nom} neuf` : panneVisible ? `${c.nom} — défectueux` : c.nom;
+    const contenu = retire
+      ? svgEmplacement()
+      : c.nom === "Carte mère"
+        ? svgCarteMere(modele, famille)
+        : svgPiece(c.nom, modele);
     return `<button type="button" class="composant ${classes}" style="${style}"
       data-action="composant" data-piece="${c.nom}" title="${legende}">
       ${contenu}<span>${legende}</span></button>`;
   }).join("");
 
-  const cpuPos = emplacementComposant("CPU", famille);
+  const cpuPos = emplacementComposant("CPU", famille, modele);
   const pateStyle = `left:${cpuPos.x}%;top:${cpuPos.y + cpuPos.h + 2}%;width:${cpuPos.w}%;height:11%`;
   const interieur = r.capotOuvert
     ? `<div class="interieur">
-        <div class="chassis-interieur">${composants}
+        <div class="chassis-interieur">${svgDecorInterieur(modele, famille)}${composants}
           <div class="zone-nettoyage">${poussiere}</div>
           <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}"
-            data-action="composant" data-piece="CPU" style="${pateStyle}"
-            title="Appliquer de la pâte thermique sur le CPU">
-            ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte appliquée" : "Pâte sur CPU"}</span>
+            data-action="composant" data-piece="CPU" style="${pateStyle}" title="Pâte thermique CPU">
+            ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte OK" : "CPU"}</span>
           </button>
         </div>
-        <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer le capot</span></button>
+        <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer</span></button>
       </div>`
     : `<button type="button" class="capot" data-action="capot">
         ${svgOrdinateur(modele)}
-        <span>Cliquez sur le capot pour ouvrir</span>
-        <small>Dévissez d'abord les 4 vis et mettez-vous à la terre</small>
+        <span>Ouvrir</span>
       </button>`;
 
-  const outils = Object.entries(OUTILS_PAR_CATEGORIE).map(([categorie, cles]) => `
-    <div class="cat-outils">
-      <h4>${categorie}</h4>
-      ${cles.map((cle) => `
-        <button type="button" class="outil ${r.outil === cle ? "actif" : ""}"
-          data-action="outil" data-outil="${cle}" title="${libelleOutil(cle, r.commande, r.cause)}">
-          ${iconeOutil(cle, r.commande, r.cause)}<span>${libelleOutil(cle, r.commande, r.cause)}</span>
-        </button>`).join("")}
-    </div>
-  `).join("");
+  const pos = r.positionsOutils || positionsOutilsDefaut(r.mission);
+  const clesOutils = Object.entries(OUTILS_PAR_CATEGORIE).flatMap(([, cles]) => cles);
+  const gestesNecessaires = ["cable", "tapis", "esd", "test"];
+  if (r.mission?.id === "ssd") gestesNecessaires.push("sauvegarde");
 
-  const gestesNecessaires = ["power", "cable", "tapis", "esd", "test"];
-  if (r.objectifs.some((o) => o.id === "sauvegarde")) gestesNecessaires.push("sauvegarde");
-  if (r.objectifs.some((o) => o.id === "multimetre")) gestesNecessaires.push("mesure");
+  const renduObjet = (cle, type, label, icone) => {
+    const p = pos[cle] || { x: 10, y: 80 };
+    const enMain = r.outil === cle;
+    const pose = Number.isFinite(p.a) ? p.a : 0;
+    return `
+      <button type="button" class="objet-bureau ${type} ${enMain ? "en-main" : ""}"
+        data-action="${type === "outil" ? "outil" : "geste"}" data-outil="${type === "outil" ? cle : ""}" data-geste="${type === "geste" ? cle : ""}"
+        draggable="true" aria-label="${label}" title="${label}"
+        style="left:${p.x}%;top:${p.y}%;--pose:${pose}deg;">
+        ${icone}<span class="etiquette-objet">${label}</span>
+      </button>`;
+  };
+
+  const outils = clesOutils.map((cle) => renduObjet(cle, "outil", libelleOutil(cle, r.commande, r.cause), iconeOutil(cle, r.commande, r.cause))).join("");
   const zones = gestesNecessaires.map((id) => {
     const geste = GESTES_REPARATION[id];
-    return `
-      <button type="button" class="zone-geste ${r.outil === geste.outil ? "outil-ok" : ""}"
-        data-action="geste" data-geste="${id}" title="${geste.label}">
-        ${svgOutil(geste.icone)}<span>${geste.label}</span>
-        <small>${geste.outil ? libelleOutil(geste.outil, r.commande, r.cause) : "sans outil"}</small>
-      </button>
-    `;
+    return renduObjet(id, "geste", geste.label, svgOutil(geste.icone));
   }).join("");
 
-  const logementsVis = [0, 1, 2, 3].map((i) => {
-    const occupe = i < r.visBoite;
-    return `<button type="button" class="logement-vis ${occupe ? "occupe" : ""}"
-      data-action="prendre-vis" data-index="${i}" ${!occupe || r.visEnMain ? "disabled" : ""}
-      aria-label="${occupe ? "Prendre une vis dans la boîte" : "Logement vide"}">${svgVis(!occupe)}</button>`;
-  }).join("");
-
-  const journal = (r.journal || []).slice(0, 5)
-    .map((entree) => `<li>${entree}</li>`).join("");
+  const curseurStyle = r.curseur
+    ? ` style="left:${r.curseur.x}px;top:${r.curseur.y}px"`
+    : "";
+  const symptome = r.commande?.mission?.symptome || "";
+  const retour = r.erreur || r.info;
+  const classeOutil = r.outil ? `outil-${estTournevis(r.outil) ? "tournevis" : r.outil}` : "";
 
   afficherOverlay(`
-    <div class="reparation">
-      <h2>${svgOrdinateur(modele)} ${r.mission.label} — ${r.commande.nom}</h2>
-      <p class="reparation-symptome"><strong>${nomModele} :</strong> ${r.mission.symptome || ""} ${r.diagnostic.indiceSupplementaire || ""}</p>
-      <div class="hypotheses">
-        <h3>Votre diagnostic</h3>
-        <p>Le client décrit un symptôme, pas une pièce. Choisissez une hypothèse puis vérifiez-la dans le PC.</p>
-        <div class="choix-hypotheses">${hypotheses}</div>
-      </div>
-      <div class="barre-progression" title="Objectifs accomplis">
-        <div class="remplissage" style="width:${pourcentage}%"></div>
-        <span>${faits}/${r.objectifs.length} objectifs — ${pourcentage}%</span>
-      </div>
-      <div class="poste-reparation">
-        <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
-          <span class="modele-pc-nom">${nomModele}</span>
-          <div class="vis-groupe">${vis}</div>
-          ${interieur}
-          <button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
-            aria-label="Bouton d'alimentation">${svgPower()}</button>
-        </div>
-        <div class="boite-a-outils">
-          <h3>Boîte à outils</h3>
-          ${outils}
-          <p class="outil-en-main">Outil en main : <strong>${r.outil ? libelleOutil(r.outil, r.commande, r.cause) : "aucun"}</strong></p>
-          <p class="aide-outil">${aideOutil(r.outil)}</p>
-          <p class="astuce">Une erreur coûte 8 secondes, 15 points et 10 de réputation.</p>
-        </div>
-        <div class="panneau-objectifs">
-          <h3>Diagnostic — ${r.diagnostic.titre}</h3>
-          <p class="travail-prevu">${r.diagnostic.travail}</p>
-          <h3>Liste de contrôle</h3>
-          <ol class="checklist">${checklist}</ol>
-          <h3>Zones d'intervention</h3>
-          <div class="zones-externes">${zones}</div>
-        </div>
-        <div class="boite-a-vis">
-          <span class="boite-titre">Boîte à vis — ${r.visBoite}/4</span>
-          <div class="logements">${logementsVis}</div>
-          ${r.visEnMain ? `<span class="vis-en-main">${svgVis(false)} Vis tenue par le tournevis magnétique : cliquez sur un trou du boîtier.</span>` : ""}
-          <h3>Journal de l'atelier</h3>
-          <ul class="journal">${journal || "<li>Pas encore d'action enregistrée.</li>"}</ul>
+    <div class="reparation scene-reparation vue-bureau ${classeOutil}">
+      <div class="bureau" data-action="bureau">
+        <div class="bureau-surface">
+          <div class="poste-reparation poste-reparation-focus">
+            <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
+              <span class="modele-pc-nom">${nomModele}</span>
+              <div class="vis-groupe">${vis}</div>
+              ${interieur}
+              <button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
+                aria-label="Alimentation">${svgPower()}</button>
+            </div>
+          </div>
+          <div class="boite-a-outils etabli-atelier couche-bureau" aria-label="Établi">
+            <div class="outils-range">${outils}</div>
+            <div class="zones-externes">${zones}</div>
+          </div>
         </div>
       </div>
-      ${r.outil ? `<div class="curseur-outil">${iconeOutil(r.outil, r.commande, r.cause)}</div>` : ""}
-      <p class="msg-info">${r.info || ""}</p>
-      <p class="msg-erreur">${r.erreur || ""}</p>
-      <button type="button" class="quitter-reparation" data-action="quitter-reparation">Quitter l'atelier et revenir au garage</button>
+      <div class="bandeau-atelier">
+        ${symptome ? `<p class="symptome-atelier"><strong>${r.commande.nom} :</strong> ${symptome}</p>` : ""}
+        ${retour ? `<p class="${r.erreur ? "msg-erreur" : "msg-info"}">${retour}</p>` : ""}
+        <p class="aide-survol" data-aide-survol></p>
+        <p class="aide-outil">${aideOutil(r.outil)}</p>
+      </div>
+      <button type="button" class="quitter-reparation quit-discret" data-action="quitter-reparation" title="Quitter">×</button>
+      ${r.outil ? `<div class="curseur-outil"${curseurStyle}>${mainTenantOutil(r.outil, r.commande, r.cause)}</div>` : ""}
     </div>
   `, "carte-reparation");
 }
 
-function journaliser(r, texte) {
-  r.journal = r.journal || [];
-  r.journal.unshift(texte);
-  r.journal = r.journal.slice(0, 5);
-}
-
 function infoReparation(texte) {
   const r = etat.reparation;
-  r.info = texte;
+  r.info = texte || "";
   r.erreur = "";
-  if (!texte.startsWith("Outil en main")) journaliser(r, texte);
-  jouerSon("piece");
   rendreReparation();
 }
 
@@ -1974,27 +2720,22 @@ function penaliserReparation(texte) {
   etat.tempsRestant = Math.max(0, etat.tempsRestant - 8000);
   etat.score = Math.max(0, etat.score - 15);
   etat.reputation = Math.max(0, etat.reputation - 10);
-  journaliser(r, `⚠ ${texte}`);
-  r.erreur = `${texte} Pénalité : -8 secondes, -15 points et -10 de réputation.`;
+  r.erreur = texte || "Erreur.";
   r.info = "";
   jouerSon("erreur");
   ajouterParticules(490, 350, "#ff8a8a", "-15", 8);
   rendreReparation();
 }
 
-function prendreOutil(r, attendu, message) {
+function prendreOutil(r, attendu, texte) {
   if (!attendu || r.outil === attendu) return true;
-  infoReparation(message || `Prenez d'abord ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()} dans la boîte à outils.`);
+  infoReparation(texte || `Outil : ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()}.`);
   return false;
 }
 
 function exigerSecurite(r) {
   if (r.allume || r.branche) {
-    penaliserReparation("Éteignez le PC et retirez le câble secteur avant toute intervention.");
-    return false;
-  }
-  if (!r.tapisFait || !r.esdFait) {
-    penaliserReparation("Posez le tapis antistatique et attachez le bracelet au point de terre.");
+    penaliserReparation("Éteignez le PC et débranchez l'alimentation avant d'intervenir à l'intérieur.");
     return false;
   }
   return true;
@@ -2007,12 +2748,12 @@ function gererGeste(r, geste) {
       r.arretFait = true;
       jouerSon("power");
       infoReparation("PC éteint proprement. Vous pouvez maintenant retirer le câble secteur.");
-    } else if (r.capotOuvert || r.visRemises.length < 4) {
-      penaliserReparation("Refermez le capot et remettez les 4 vis avant de rallumer le PC.");
+    } else if (r.capotOuvert) {
+      penaliserReparation("Refermez le boîtier avant de rallumer le PC.");
     } else {
       r.allume = true;
       jouerSon("power");
-      infoReparation("PC rallumé. Lancez le test avec l'écran de contrôle.");
+      infoReparation("PC rallumé. Vous pouvez lancer le test final.");
     }
     return;
   }
@@ -2043,22 +2784,14 @@ function gererGeste(r, geste) {
   } else if (geste === "sauvegarde") {
     r.sauvegardeFaite = true;
     infoReparation("Sauvegarde des données terminée sur la clé USB.");
-  } else if (geste === "mesure") {
-    if (r.allume) {
-      penaliserReparation("Coupez l'alimentation avant de mesurer la tension aux sondes.");
-      return;
-    }
-    r.mesureFaite = true;
-    jouerSon("mesure");
-    infoReparation("Mesure effectuée : la tension relevée est anormale sur le circuit incriminé.");
   } else if (geste === "test") {
     if (!r.allume) {
       infoReparation("Allumez le PC avec le bouton marche / arrêt avant de lancer le test.");
       return;
     }
-    const manquants = objectifsManquants(r);
+    const manquants = reparationsEssentiellesManquantes(r);
     if (manquants.length) {
-      infoReparation(`Le test refuse de démarrer. Il reste : ${manquants.join(", ")}.`);
+      infoReparation(`Il manque : ${manquants.join(", ")}.`);
       return;
     }
     r.verifFaite = true;
@@ -2079,19 +2812,6 @@ function gererReparation(action, donnees = {}) {
     return;
   }
 
-  if (action === "hypothese") {
-    const choix = donnees.hypothese;
-    r.hypotheseChoisie = choix;
-    if (choix === r.diagnostic.bonneHypothese) {
-      r.hypotheseFaite = true;
-      infoReparation(`Hypothèse retenue : ${r.diagnostic.titre}. Vérifiez-la maintenant avec la loupe dans le boîtier ouvert.`);
-    } else {
-      r.hypotheseFaite = false;
-      penaliserReparation("Cette hypothèse ne correspond pas au symptôme. Observez le PC avant de vous engager.");
-    }
-    return;
-  }
-
   if (action === "geste") {
     gererGeste(r, donnees.geste);
     return;
@@ -2099,56 +2819,41 @@ function gererReparation(action, donnees = {}) {
 
   if (action === "vis") {
     if (!estTournevis(r.outil)) {
-      infoReparation("Prenez un tournevis (PH1, PH2, plat ou Torx) pour manipuler les vis.");
+      infoReparation("Prenez le tournevis pour manipuler les vis.");
       return;
     }
     const index = Number(donnees.index);
-    if (r.visEnMain) {
-      if (!r.capotOuvert) {
-        infoReparation("Le capot est fermé : replacez la vis dans un trou du boîtier.");
-        return;
-      }
+    if (r.visRetirees.includes(index)) {
       if (r.visRemises.includes(index)) {
         infoReparation("Cette vis est déjà revissée.");
         return;
       }
-      r.visRemises.push(index);
-      r.visEnMain = false;
-      jouerSon("vis");
-      r.info = `Vis ${index + 1} revissée (${r.visRemises.length}/4). Refermez le capot.`;
-      rendreReparation();
-      return;
-    }
-    if (!r.capotOuvert) {
-      if (!exigerSecurite(r)) return;
-      if (r.visRetirees.includes(index)) {
-        infoReparation("Cette vis est déjà dans la boîte.");
+      if (r.capotOuvert) {
+        infoReparation("Refermez d'abord le boîtier pour revisser les vis.");
         return;
       }
-      r.visRetirees.push(index);
-      r.visBoite++;
+      r.visRemises.push(index);
       jouerSon("vis");
-      r.info = `Vis ${index + 1} retirée et rangée dans la boîte (${r.visBoite}/4).`;
+      if (r.visRemises.length === 4) {
+        infoReparation("Les 4 vis sont revissées. Vous pouvez refermer le boîtier.");
+      } else {
+        infoReparation(`Vis revissée (${r.visRemises.length}/4).`);
+      }
       rendreReparation();
       return;
     }
-    infoReparation("Prenez une vis dans la boîte à vis avec le tournevis magnétique.");
-    return;
-  }
-
-  if (action === "prendre-vis") {
-    if (!estTournevis(r.outil)) {
-      infoReparation("Prenez un tournevis magnétique pour saisir une vis.");
+    if (r.capotOuvert) {
+      infoReparation("Refermez d'abord le boîtier pour retirer des vis.");
       return;
     }
-    if (r.visEnMain || r.visBoite <= 0) {
-      infoReparation(r.visBoite <= 0 ? "La boîte à vis est vide." : "Vous tenez déjà une vis.");
-      return;
-    }
-    r.visBoite--;
-    r.visEnMain = true;
+    if (!exigerSecurite(r)) return;
+    r.visRetirees.push(index);
     jouerSon("vis");
-    r.info = "Vis captée par le tournevis magnétique : cliquez sur un trou du boîtier pour la revisser.";
+    if (r.visRetirees.length === 4) {
+      infoReparation("Les 4 vis sont retirées. Vous pouvez ouvrir le boîtier.");
+    } else {
+      infoReparation(`Vis retirée (${r.visRetirees.length}/4).`);
+    }
     rendreReparation();
     return;
   }
@@ -2157,100 +2862,102 @@ function gererReparation(action, donnees = {}) {
     if (!r.capotOuvert) {
       if (!exigerSecurite(r)) return;
       if (r.visRetirees.length < 4) {
-        infoReparation(`Retirez les 4 vis avant d'ouvrir le capot (${r.visRetirees.length}/4).`);
+        infoReparation(`Retirez d'abord les 4 vis avec le tournevis (${r.visRetirees.length}/4).`);
         return;
       }
       r.capotOuvert = true;
       r.ouvertureFaite = true;
       r.fermetureFaite = false;
       jouerSon("capot");
-      infoReparation("Capot ouvert. Toutes les pièces sont accessibles : inspectez-les à la loupe.");
+      infoReparation("Boîtier ouvert. Cliquez sur une pièce pour l'inspecter, puis réparez la panne.");
     } else {
       if (r.visRemises.length < 4) {
-        infoReparation(`Remettez les 4 vis avant de refermer le capot (${r.visRemises.length}/4).`);
-        return;
+        for (const i of r.visRetirees) if (!r.visRemises.includes(i)) r.visRemises.push(i);
+        infoReparation("Vis revissées automatiquement et boîtier refermé. Rebranchez l'alimentation et lancez le test final.");
+      } else {
+        infoReparation("Boîtier refermé. Rebranchez l'alimentation et lancez le test final.");
       }
       r.capotOuvert = false;
       r.fermetureFaite = true;
       jouerSon("capot");
-      infoReparation("Capot refermé et vissé. Rebranchez l'alimentation puis rallumez le PC.");
     }
     return;
   }
 
   if (action === "poussiere") {
     if (!exigerOuvert(r)) return;
-    if (r.outil !== "air" && r.outil !== "pinceau") {
-      infoReparation("Prenez la bombe à air ou le pinceau antistatique pour dépoussiérer.");
+    if (r.poussiere === 0) {
+      infoReparation("L'intérieur est déjà propre.");
       return;
     }
-    const index = Number(donnees.index);
-    if (index < 3 - r.poussiere) {
-      infoReparation("Cette zone est déjà propre.");
+    if (r.outil !== "air") {
+      infoReparation("Prenez la bombe à air pour dépoussiérer l'intérieur.");
       return;
     }
-    r.poussiere--;
+    r.poussiere = 0;
     jouerSon("air");
-    r.info = r.poussiere === 0 ? "Intérieur dépoussiéré." : `Zone nettoyée : ${3 - r.poussiere}/3.`;
-    rendreReparation();
+    infoReparation("Intérieur dépoussiéré. Vous pouvez continuer la réparation.");
     return;
   }
 
   if (action === "composant") {
     if (!exigerOuvert(r)) return;
     const nom = donnees.piece;
-    const estPanne = nom === r.cible;
+    const c = r.composants.find((x) => x.nom === nom);
+    if (!c) return;
+    const estPanne = !!c.defectueux;
+    const attendu = outilPourPiece(nom);
 
-    if (r.outil === "diagnostic") {
-      if (estPanne) {
-        r.diagnosticFait = true;
-        jouerSon("loupe");
-        infoReparation(`${r.diagnostic.explication} Diagnostic confirmé : ${nom}.`);
-      } else {
-        infoReparation(`${nom} semble en bon état. Continuez l'inspection à la loupe.`);
-      }
+    if (!r.diagnosticFait && estPanne) {
+      r.diagnosticFait = true;
+      jouerSon("loupe");
+    }
+    if (!estPanne && !c.retire && r.outil !== attendu && r.outil !== "pate") {
+      infoReparation(`${nom} OK.`);
       return;
     }
 
-    if (r.outil === "pate" && nom === "CPU") {
+    if (nom === "CPU" && r.outil === "pate") {
       if (!exigerSecurite(r)) return;
       r.pateAppliquee = true;
       jouerSon("pate");
-      infoReparation("Fine couche de pâte thermique appliquée sur le CPU.");
+      infoReparation("Pâte thermique appliquée.");
       return;
     }
 
-    if (estPanne && r.cause === "Pâte thermique") {
-      if (!exigerSecurite(r)) return;
-      if (!prendreOutil(r, "pate", "Prenez la pâte thermique pour traiter la surchauffe.")) return;
-      if (!r.pateAppliquee) {
-        r.pateAppliquee = true;
-        jouerSon("pate");
-        infoReparation("Pâte thermique appliquée sur le CPU : la surchauffe est traitée.");
+    if (c.retire) {
+      if (estPanne && !c.remplace) {
+        if (!prendreOutil(r, "piece", `Prenez ${nom} neuf.`)) return;
+        c.retire = false;
+        c.remplace = true;
+        r.ancienneRetiree = true;
+        r.pieceInstallee = true;
+        jouerSon("clip");
+        infoReparation(`${nom} neuf installé.`);
       } else {
-        infoReparation("La pâte thermique est déjà en place sur le CPU.");
+        c.retire = false;
+        jouerSon("clip");
+        infoReparation(`${nom} remis en place.`);
       }
       return;
     }
 
-    if (estPanne && !r.ancienneRetiree) {
-      const attendu = outilPourPiece(nom);
-      if (!prendreOutil(r, attendu, `Prenez ${libelleOutil(attendu, r.commande, r.cause).toLowerCase()} pour retirer ${nom}.`)) return;
+    if (r.outil !== attendu) {
+      if (estPanne) infoReparation(`${nom} défectueux.`);
+      else infoReparation(`${nom}.`);
+      return;
+    }
+    if (!exigerSecurite(r)) return;
+    c.retire = true;
+    if (estPanne) {
+      c.remplace = false;
       r.ancienneRetiree = true;
-      jouerSon("clip");
-      infoReparation(`${nom} défectueux retiré. Prenez le ${nom} neuf dans la boîte à outils et cliquez sur son emplacement.`);
-      return;
+      r.pieceInstallee = false;
+      infoReparation(`${nom} retiré.`);
+    } else {
+      infoReparation(`${nom} retiré.`);
     }
-
-    if (estPanne && r.ancienneRetiree && !r.pieceInstallee) {
-      if (!prendreOutil(r, "piece", `Prenez le ${nom} neuf dans la boîte à outils.`)) return;
-      r.pieceInstallee = true;
-      jouerSon("clip");
-      infoReparation(`${nom} neuf installé et clipsé. Refermez le boîtier.`);
-      return;
-    }
-
-    infoReparation(`${nom} ne nécessite pas d'intervention avec cet outil.`);
+    jouerSon("clip");
     return;
   }
 
@@ -2281,8 +2988,10 @@ function terminerReparation() {
     etat.reparation = null;
     ouvrirDialogue(
       commande.nom,
-      ["Ah ! Ça repart enfin, merci énormément !",
-        "Vous êtes un vrai professionnel, stagiaire."],
+      [
+        "Ah, nickel, il redémarre normalement ! Merci d'être passé.",
+        "Franchement, ça me sauve la journée. Je vous laisse une bonne note au garage.",
+      ],
       null,
       () => message("Intervention à domicile terminée. +40 points")
     );
@@ -2303,8 +3012,10 @@ function terminerReparation() {
   ajouterParticules(490, 350, "#7ee787", `+${25 + bonusRapidite}`, 18);
   ouvrirDialogue(
     commande.nom,
-    ["Tout fonctionne à nouveau, merci beaucoup !",
-      `${commande.mission.label} : diagnostic ${r.diagnostic.titre} traité avec succès.`],
+    [
+      "Parfait, il a l'air de refonctionner normalement. Merci pour la réparation !",
+      `Vous m'avez expliqué que c'était un problème de ${r.diagnostic.titre.toLowerCase()}, c'est plus clair pour moi.`,
+    ],
     null,
     () => verifierObjectifs()
   );
@@ -2545,11 +3256,6 @@ function dessinerOutilCanvas(cle, x, y, taille = 24) {
       ctx.fillStyle = "#e76f51"; ctx.fillRect(16, 21, 16, 10);
       ctx.fillStyle = "#dfe8f1";
       ctx.beginPath(); ctx.moveTo(19, 33); ctx.lineTo(29, 33); ctx.lineTo(27, 43); ctx.lineTo(21, 43); ctx.closePath(); ctx.fill();
-    } else if (cle === "bracelet") {
-      ctx.strokeStyle = "#4aa3df"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.ellipse(24, 20, 15, 8, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([2, 3]);
-      ctx.beginPath(); ctx.moveTo(38, 23); ctx.lineTo(46, 40); ctx.stroke(); ctx.setLineDash([]);
     } else if (cle === "sauvegarde_usb" || cle === "sauvegarde") {
       ctx.fillStyle = "#263744"; ctx.fillRect(13, 15, 23, 18);
       ctx.fillStyle = "#4aa3df"; ctx.fillRect(16, 18, 17, 12);
@@ -2565,11 +3271,6 @@ function dessinerOutilCanvas(cle, x, y, taille = 24) {
       ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(24, 24, 10, 0.5, Math.PI * 2 - 0.5); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(24, 12); ctx.lineTo(24, 24); ctx.stroke();
-    } else if (cle === "brancher" || cle === "cable") {
-      ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 5; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(5, 42); ctx.bezierCurveTo(12, 30, 18, 38, 24, 24); ctx.stroke();
-      ctx.fillStyle = "#c9d3df"; ctx.fillRect(24, 15, 14, 18);
-      ctx.fillStyle = "#7ee787"; ctx.fillRect(41, 18, 4, 12);
     } else if (cle === "verifier") {
       ctx.fillStyle = "#2f3e50"; ctx.fillRect(5, 8, 38, 27);
       ctx.fillStyle = "#1e5a37"; ctx.fillRect(8, 11, 32, 20);
@@ -2679,7 +3380,6 @@ function dessinerDecorationsGarage() {
   dessinerOutilCanvas("multimetre", 210, 43, 20);
   dessinerOutilCanvas("sauvegarde_usb", 238, 43, 20);
   dessinerOutilCanvas("air", 266, 43, 20);
-  dessinerOutilCanvas("cable", 294, 43, 20);
   ctx.fillStyle = "#ffd166";
   ctx.font = "bold 12px sans-serif";
   ctx.fillText("VRAIE BOÎTE À OUTILS", 50, 96);
@@ -3145,6 +3845,22 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (etat.mode === "reparation" && etat.reparation) {
+    const raccourcis = ["tournevis", "pince", "air", "pate", "piece"];
+    const indice = Number(touche) - 1;
+    if (touche === "Escape") {
+      if (etat.reparation.outil) {
+        etat.reparation.outil = null;
+        etat.reparation.info = "Outil reposé sur le bureau.";
+        rendreReparation();
+      }
+      return;
+    }
+    if (indice >= 0 && indice < raccourcis.length) {
+      gererReparation("outil", { outil: raccourcis[indice] });
+      return;
+    }
+  }
   if (touche === "p" && !e.repeat) basculerPause();
   if (touche === "e" && !e.repeat) interagir();
 });
@@ -3161,8 +3877,22 @@ document.getElementById("commandes-list").addEventListener("click", (e) => {
 });
 
 overlay.addEventListener("click", (e) => {
-  const bouton = e.target.closest("[data-action]");
-  if (!bouton) return;
+  // `.bureau` sert de fond : on l'ignore pour trouver un vrai objet interactif.
+  const bouton = e.target.closest?.("[data-action]:not(.bureau)");
+  if (!bouton) {
+    const bureau = e.target.closest?.(".bureau-surface");
+    if (bureau && etat.reparation?.outil) {
+      const rect = bureau.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      const cle = etat.reparation.outil;
+      etat.reparation.positionsOutils = etat.reparation.positionsOutils || {};
+      etat.reparation.positionsOutils[cle] = { x: Math.max(2, Math.min(94, x)), y: Math.max(2, Math.min(94, y)) };
+      etat.reparation.outil = null;
+      rendreReparation();
+    }
+    return;
+  }
   const action = bouton.dataset.action;
   if (action === "demarrer") {
     etat.mode = "jeu";
@@ -3184,7 +3914,14 @@ overlay.addEventListener("click", (e) => {
     etat.mode = "jeu";
     cacherOverlay();
     message("Vous avez quitté l'atelier. La commande reste en attente.");
-  } else if (["outil", "hypothese", "geste", "vis", "prendre-vis", "capot", "poussiere", "composant"].includes(action)) {
+  } else if (["outil",  "geste", "vis", "capot", "poussiere", "composant"].includes(action)) {
+    if (action === "outil" && etat.reparation) {
+      const scene = overlay.querySelector?.(".scene-reparation");
+      const rect = scene?.getBoundingClientRect?.();
+      if (rect) {
+        etat.reparation.curseur = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+    }
     gererReparation(action, bouton.dataset);
   }
 });
@@ -3193,9 +3930,104 @@ overlay.addEventListener("click", (e) => {
 overlay.addEventListener("mousemove", (e) => {
   const curseur = overlay.querySelector?.(".curseur-outil");
   if (!curseur) return;
-  const rect = overlay.getBoundingClientRect?.() || { left: 0, top: 0 };
-  curseur.style.left = `${e.clientX - rect.left}px`;
-  curseur.style.top = `${e.clientY - rect.top}px`;
+  const scene = overlay.querySelector?.(".scene-reparation") || overlay;
+  const rect = scene.getBoundingClientRect?.() || { left: 0, top: 0 };
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  curseur.style.left = `${x}px`;
+  curseur.style.top = `${y}px`;
+  if (etat.reparation) etat.reparation.curseur = { x, y };
+});
+
+// Au survol d'une pièce, le bandeau explique son état et l'action possible.
+overlay.addEventListener("pointerover", (e) => {
+  const zone = overlay.querySelector?.("[data-aide-survol]");
+  if (!zone) return;
+  const piece = e.target.closest?.(".composant[data-piece]");
+  if (!piece || !etat.reparation) {
+    zone.textContent = "";
+    return;
+  }
+  const nom = piece.dataset.piece;
+  const c = etat.reparation.composants.find((x) => x.nom === nom);
+  let texte = nom;
+  if (c?.remplace) texte += " — remplacée, en bon état";
+  else if (c?.retire) texte += " — emplacement vide : installez la pièce neuve";
+  else if (c?.defectueux && !etat.reparation.diagnosticFait) texte += " — cliquez pour l'inspecter";
+  else if (c?.defectueux) texte += " — défectueuse : retirez-la avec l'outil adapté";
+  else texte += " — en bon état, inspectez-la si besoin";
+  zone.textContent = texte;
+});
+
+// Glisser-déposer : on peut saisir un outil et le déposer sur une zone du PC.
+overlay.addEventListener("dragstart", (e) => {
+  const bouton = e.target.closest?.("[data-action='outil']");
+  if (!bouton || !etat.reparation) return;
+  const cle = bouton.dataset.outil;
+  if (!cle) return;
+  etat.reparation.outil = cle;
+  overlay.querySelectorAll?.(".outil.actif").forEach((el) => el.classList.remove("actif"));
+  bouton.classList.add("actif");
+  let curseur = overlay.querySelector?.(".curseur-outil");
+  if (!curseur) {
+    curseur = document.createElement("div");
+    curseur.className = "curseur-outil";
+    (overlay.querySelector(".scene-reparation") || overlay.querySelector(".carte.reparation"))?.appendChild(curseur);
+    const scene = overlay.querySelector?.(".scene-reparation");
+    const rect = scene?.getBoundingClientRect?.();
+    if (rect) {
+      curseur.style.left = `${e.clientX - rect.left}px`;
+      curseur.style.top = `${e.clientY - rect.top}px`;
+    }
+  }
+  curseur.innerHTML = mainTenantOutil(cle, etat.reparation.commande, etat.reparation.cause);
+  try { e.dataTransfer?.setData("text/plain", cle); } catch (_) {}
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "copy";
+    const img = bouton.querySelector(".modele-2d");
+    if (img) e.dataTransfer.setDragImage(img, 20, 20);
+  }
+});
+
+overlay.addEventListener("dragover", (e) => {
+  if (!etat.reparation) return;
+  const curseur = overlay.querySelector?.(".curseur-outil");
+  if (curseur) {
+    const scene = overlay.querySelector?.(".scene-reparation") || overlay;
+    const rect = scene.getBoundingClientRect?.() || { left: 0, top: 0 };
+    curseur.style.left = `${e.clientX - rect.left}px`;
+    curseur.style.top = `${e.clientY - rect.top}px`;
+  }
+  const cible = e.target.closest?.("[data-action]");
+  const action = cible?.dataset?.action;
+  if ([ "geste", "vis", "capot", "poussiere", "composant", "bureau"].includes(action) || e.target.closest?.(".bureau-surface")) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  }
+});
+
+overlay.addEventListener("drop", (e) => {
+  if (!etat.reparation) return;
+  const cle = e.dataTransfer?.getData("text/plain");
+  const cible = e.target.closest?.("[data-action]");
+  const action = cible?.dataset?.action;
+  if ([ "geste", "vis", "capot", "poussiere", "composant"].includes(action)) {
+    e.preventDefault();
+    if (cle && OUTILS_INFO[cle]) etat.reparation.outil = cle;
+    gererReparation(action, cible.dataset);
+    return;
+  }
+  const bureau = e.target.closest?.(".bureau-surface");
+  if (bureau && cle) {
+    e.preventDefault();
+    const rect = bureau.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    etat.reparation.positionsOutils = etat.reparation.positionsOutils || {};
+    etat.reparation.positionsOutils[cle] = { x: Math.max(2, Math.min(94, x)), y: Math.max(2, Math.min(94, y)) };
+    etat.reparation.outil = null;
+    rendreReparation();
+  }
 });
 
 nouvellePartie();

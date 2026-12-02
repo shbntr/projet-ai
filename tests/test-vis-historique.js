@@ -1,4 +1,4 @@
-/* Harnais Node : valide le cycle complet du tournevis aimanté et de la boîte à vis. */
+/* Harnais Node : valide le cycle libre du tournevis, du capot et du remplacement. */
 "use strict";
 
 const fs = require("fs");
@@ -75,14 +75,19 @@ const commande = {
   id: 999,
   nom: "Mme Test",
   piece: "RAM",
-  mission: { id: "classique", label: "Réparation classique" },
-  ordinateur: "portable",
+  mission: {
+    id: "ram",
+    label: "Ralentissements et écrans bleus",
+    symptome: "Écrans bleus MEMORY_MANAGEMENT et ralentissements.",
+  },
+  ordinateur: "Dell OptiPlex 7010",
+  modele: "tour-bureau",
   patience: 40000,
 };
 api.etat.stock.RAM = 1;
 api.preparerMiniJeu({ commande, mission: commande.mission, intervention: null });
 
-const etape = () => api.etat.reparation.etapes[api.etat.reparation.index];
+const r = () => api.etat.reparation;
 const faire = (action, donnees = {}) => api.gererReparation(action, donnees);
 const html = () => api.html;
 
@@ -91,55 +96,89 @@ function verifier(condition, message) {
   console.log("OK - " + message);
 }
 
-verifier(etape() === "debrancher", "la réparation commence par le débranchement");
-faire("action-simple", { valeur: "debrancher" });
-verifier(etape() === "tournevis", "étape tournevis atteinte");
-verifier(html().includes("<svg"), "les modèles 2D SVG sont rendus");
-verifier(html().includes('data-action="capot"'), "le capot est cliquable");
-verifier(!html().includes("data-action=\"aimanter\""), "aucun bouton d'aimantation n'est présent");
-verifier(html().includes("Boîte à vis"), "la boîte à vis est affichée");
+verifier(r() !== null, "la réparation démarre en mode libre");
+verifier(html().includes("Dell OptiPlex 7010"), "le modèle réel du PC est affiché");
+verifier(html().includes("MEMORY_MANAGEMENT"), "le symptôme du client reste visible dans l'atelier");
+verifier(html().includes("data-outil=\"tournevis\""), "le tournevis est posé sur le bureau");
+verifier(html().includes("data-outil=\"pince\"") && html().includes("data-outil=\"air\""),
+  "la pince et la bombe à air sont disponibles");
+verifier(html().includes("data-outil=\"pate\"") && html().includes("data-outil=\"piece\""),
+  "la pâte thermique et la pièce neuve sont disponibles");
+verifier(html().includes("etiquette-objet") && html().includes("--pose:"),
+  "les outils sont posés comme de vrais objets sur le bureau");
+verifier(html().includes("data-aide-survol"), "le bandeau peut décrire la pièce survolée");
 
-const r = () => api.etat.reparation;
 faire("vis", { index: "0" });
-verifier(r().visRetirees.length === 0 && r().info.includes("tournevis"), "sans tournevis, aucune vis n'est retirée");
+verifier(r().visRetirees.length === 0 && r().info.includes("tournevis"),
+  "sans tournevis, aucune vis n'est retirée");
+verifier(html().includes("Prenez le tournevis"), "le message d'erreur est réellement affiché");
+
 faire("outil", { outil: "tournevis" });
-faire("vis", { index: "0" });
-verifier(r().visRetirees.length === 1, "le tournevis magnétique retire la première vis directement");
+verifier(r().outil === "tournevis", "le tournevis est saisi");
+verifier(html().includes("outil-tournevis"), "les cibles du tournevis sont mises en évidence");
 
-for (const i of [2, 3, 1]) {
-  faire("vis", { index: String(i) });
-}
-verifier(r().visRetirees.length === 4, "les quatre vis ont été retirées une par une");
-verifier(r().visBoite === 4, "les quatre vis sont conservées dans la boîte dédiée");
-verifier(etape() === "ouvrir", "le dévissage ouvre l'étape suivante");
+faire("outil", { outil: "pince" });
+verifier(html().includes("outil-pince"), "la mise en évidence suit l'outil en main");
+faire("outil", { outil: "tournevis" });
+
+// Avant d'ouvrir, le PC doit être éteint et débranché.
+faire("capot");
+verifier(r().capotOuvert === false && r().erreur.includes("Éteignez"),
+  "le capot reste fermé tant que le PC est sous tension");
+
+faire("geste", { geste: "power" });
+faire("geste", { geste: "cable" });
+verifier(r().allume === false && r().branche === false, "le PC est éteint et débranché");
+
+faire("vis", { index: "0" });
+verifier(r().visRetirees.length === 1, "la première vis est retirée");
+verifier(html().includes("Vis retirée"), "le retour de l'atelier est affiché");
+
+for (const i of [1, 2, 3]) faire("vis", { index: String(i) });
+verifier(r().visRetirees.length === 4, "les quatre vis sont retirées une par une");
 
 faire("capot");
-verifier(r().capotOuvert === true && etape() === "nettoyer", "le capot s'ouvre");
-faire("outil", { outil: "air" });
-for (let i = 0; i < 3; i++) faire("poussiere", { index: String(i) });
-verifier(r().poussiere === 0 && etape() === "retirer", "le nettoyage est terminé");
-faire("ancienne");
-verifier(etape() === "installer", "l'ancienne pièce est retirée");
+verifier(r().capotOuvert === true, "le capot s'ouvre après retrait des quatre vis");
+faire("vis", { index: "0" });
+verifier(r().visRemises.length === 0 && r().info.includes("Refermez"),
+  "impossible de revisser une vis tant que le capot est ouvert");
+
+verifier(html().includes("data-action=\"composant\""), "les composants internes sont cliquables");
+verifier(html().includes("data-piece=\"RAM\""), "la barrette RAM est présente dans le châssis");
+
+// On peut retirer n'importe quelle pièce, mais la panne n'est révélée qu'à l'inspection.
+faire("outil", { outil: "pince" });
+faire("composant", { piece: "Câbles" });
+verifier(r().composants.find((c) => c.nom === "Câbles").retire === true,
+  "une pièce saine peut aussi être retirée librement");
+faire("composant", { piece: "Câbles" });
+verifier(r().composants.find((c) => c.nom === "Câbles").retire === false,
+  "la pièce saine est remise en place");
+
+faire("composant", { piece: "RAM" });
+const ram = () => r().composants.find((c) => c.nom === "RAM");
+verifier(r().diagnosticFait === true && ram().retire === true,
+  "l'inspection révèle et retire la RAM défectueuse");
+
 faire("outil", { outil: "piece" });
-faire("slot");
-verifier(etape() === "fermer", "la nouvelle pièce est installée");
-faire("capot");
-verifier(r().capotOuvert === false && etape() === "visser", "le capot est refermé");
+faire("composant", { piece: "RAM" });
+verifier(ram().remplace === true && ram().retire === false && r().pieceInstallee === true,
+  "la RAM neuve est installée");
 
-verifier(html().includes("data-action=\"prendre-vis\""), "les logements de la boîte sont cliquables au revissage");
-faire("outil", { outil: "tournevis" });
-faire("vis", { index: "0" });
-verifier(r().visRemises.length === 0 && r().info.includes("boîte"), "sans vis en main, rien n'est revissé");
-for (const i of [0, 1, 2, 3]) {
-  faire("prendre-vis", { index: String(i) });
-  verifier(r().visEnMain === true && r().visBoite === 3 - i, `vis ${i + 1} prise dans la boîte`);
-  faire("vis", { index: String(i) });
-  verifier(r().visRemises.length === i + 1, `vis ${i + 1} revissée`);
-}
-verifier(r().visBoite === 0 && etape() === "allumer", "la boîte est vide et le test peut démarrer");
-faire("power");
-verifier(api.etat.reparation === null, "la réparation se termine correctement");
+// Le capot se referme et les vis restantes sont revissées automatiquement.
+faire("capot");
+verifier(r().capotOuvert === false && r().fermetureFaite === true, "le capot est refermé");
+verifier(r().visRemises.length === 4, "les vis restantes sont revissées automatiquement");
+
+faire("geste", { geste: "cable" });
+verifier(r().branche === true && r().rebranchementFait === true, "l'alimentation est rebranchée");
+faire("geste", { geste: "power" });
+verifier(r().allume === true, "le PC est rallumé pour le test");
+faire("geste", { geste: "test" });
+
+verifier(api.etat.reparation === null, "la réparation se termine après le test final");
 verifier(api.etat.comptages.reparations === 1, "la réparation est comptée");
+verifier(api.etat.stock.RAM === 0, "la pièce neuve est déduite du stock");
 
 api.dessiner();
 verifier(true, "le dessin 2D (canvas) ne lève aucune erreur");
@@ -148,12 +187,32 @@ const gestionnaireClic = gestionnaires.get("overlay")?.get("click");
 verifier(typeof gestionnaireClic === "function", "le gestionnaire de clics de l'overlay est enregistré");
 api.preparerMiniJeu({ commande, mission: commande.mission, intervention: null });
 gestionnaireClic({
+  clientX: 10,
+  clientY: 10,
   target: {
     closest: (selecteur) => {
-      verifier(selecteur === "[data-action]", "le clic délègue bien aux svg imbriqués");
+      verifier(selecteur === "[data-action]:not(.bureau)", "le clic délègue bien aux svg imbriqués");
       return { dataset: { action: "outil", outil: "tournevis" } };
     },
   },
 });
-verifier(api.etat.reparation.outil === "tournevis", "un clic sur un svg imbriqué sélectionne le tournevis");
+verifier(api.etat.reparation.outil === "tournevis", "un clic sur un svg imbriqué saisit le tournevis");
+
+// Cliquer sur le bureau (hors objet) repose l'outil à l'endroit cliqué.
+faire("outil", { outil: "pince" });
+const bureauFactice = {
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+};
+gestionnaireClic({
+  clientX: 50,
+  clientY: 40,
+  target: {
+    closest: (selecteur) => (selecteur === ".bureau-surface" ? bureauFactice : null),
+  },
+});
+verifier(api.etat.reparation.outil === null, "cliquer sur le bureau repose l'outil en main");
+const posPince = api.etat.reparation.positionsOutils?.pince;
+verifier(Math.round(posPince?.x) === 25 && Math.round(posPince?.y) === 40,
+  "l'outil est reposé exactement à l'endroit cliqué");
+
 console.log("\nTous les tests sont passés.");
