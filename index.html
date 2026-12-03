@@ -50,8 +50,32 @@
     </p>
 
     <div id="overlay" class="overlay cache"></div>
+
+    <!-- Inspecteur 3D persistant : il vit hors de l'overlay pour ne pas être
+         recréé à chaque action et conserver un seul contexte WebGL. -->
+    <section id="vue3d" class="vue3d cache" aria-label="Inspecteur 3D">
+      <header class="vue3d-entete">
+        <div class="vue3d-onglets" role="tablist" aria-label="Élément à inspecter">
+          <button type="button" class="vue3d-onglet actif" data-vue3d="pc" role="tab" aria-selected="true">PC</button>
+          <button type="button" class="vue3d-onglet" data-vue3d="outil" role="tab" aria-selected="false">Outil</button>
+          <button type="button" class="vue3d-onglet" data-vue3d="piece" role="tab" aria-selected="false">Pièce</button>
+        </div>
+        <button type="button" class="vue3d-fermer" data-vue3d="fermer" aria-label="Fermer l'inspecteur 3D">×</button>
+      </header>
+      <div class="vue3d-scene">
+        <model-viewer id="modele3d" camera-controls auto-rotate interaction-prompt="none"
+          shadow-intensity="1.1" exposure="1.05" alt="Modèle 3D de l'atelier"></model-viewer>
+        <p id="vue3d-vide" class="vue3d-vide cache">Prenez un outil pour l'inspecter en 3D.</p>
+      </div>
+      <footer class="vue3d-infos">
+        <strong id="vue3d-titre">Machine</strong>
+        <span id="vue3d-legende"></span>
+        <small id="vue3d-credit"></small>
+      </footer>
+    </section>
   </main>
 
+  <script type="module" src="vendor/model-viewer.min.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

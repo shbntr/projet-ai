@@ -23,10 +23,11 @@
 
 ## À propos
 
-Un petit jeu de gestion en 2D, sans dépendance : incarnez le stagiaire d'un garage
-informatique pendant 7 journées de 3 minutes. Accueillez les clients, recevez les pièces
-apportées par le quartier, puis réparez de vrais modèles de PC dans un atelier en vue
-première personne où chaque outil se saisit et se pose librement sur le bureau.
+Un petit jeu de gestion en 2D, sans framework ni serveur de build : incarnez le stagiaire
+d'un garage informatique pendant 7 journées de 3 minutes. Accueillez les clients, recevez
+les pièces apportées par le quartier, puis réparez de vrais modèles de PC dans un atelier
+en vue première personne où chaque outil se saisit et se pose librement sur le bureau.
+Un inspecteur 3D local permet de manipuler chaque machine, outil et composant.
 
 ## Fonctionnalités
 
@@ -41,6 +42,9 @@ première personne où chaque outil se saisit et se pose librement sur le bureau
   machine : DIMM de bureau ou SO-DIMM de portable, SSD 2,5" ou barrette M.2, ventilateur axial
   ou soufflante, carte graphique gaming ou workstation
 - Outils, pièces et ordinateurs modélisés en 2D (SVG dans l'interface, formes dessinées sur le canvas)
+- **Inspecteur 3D** intégré à l'atelier : trois onglets (PC, outil, pièce) affichent les modèles
+  GLTF/GLB locaux avec rotation et zoom. Le panneau se met à jour quand on prend un outil ou
+  qu'on inspecte un composant
 - 6 modèles de PC réels : Dell OptiPlex 7010, Lenovo ThinkPad T480, HP Pavilion 24 All-in-One,
   ASUS ROG Strix GT15, HP Z2 Tower G5 et Intel NUC 11 Pro, chacun avec sa carte mère, ses slots
   (DIMM, PCIe, M.2), ses cartes filles et son câblage propres
@@ -67,8 +71,9 @@ git clone https://github.com/<utilisateur>/<projet>.git
 cd <projet>
 ```
 
-Aucune dépendance n'est à installer : le jeu est composé de `index.html`, `style.css`
-et `game.js`.
+Aucune dépendance npm n'est à installer : le jeu est composé de `index.html`, `style.css`
+et `game.js`. Le composant `<model-viewer>` est déjà vendorisé dans `vendor/`, et les
+modèles 3D libres sont dans `assets/3d/` (voir `assets/3d/SOURCES.md`).
 
 ## Configuration
 
@@ -78,13 +83,15 @@ et la préférence son via `localStorage` (`garage_record`, `garage_audio`).
 ## Utilisation
 
 ```bash
-# Lancer le jeu en local (recommandé)
+# Lancer le jeu en local
 python3 -m http.server 8000
 
 # Puis ouvrir http://localhost:8000 dans le navigateur
 ```
 
-Il est aussi possible d'ouvrir directement `index.html` dans un navigateur moderne.
+Un serveur HTTP est nécessaire : `<model-viewer>` est chargé comme module JavaScript et
+les fichiers GLTF sont récupérés par le navigateur. Ouvrir `index.html` en `file://`
+affiche le jeu 2D, mais l'inspecteur 3D reste indisponible.
 
 ## Le jeu
 
@@ -116,6 +123,10 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
   éclairé comme une paillasse, avec un tapis antistatique sous le PC.
 - Raccourcis d'atelier : `1` à `5` prennent directement un outil, `Échap` le repose. Le survol d'une
   pièce affiche son état dans le bandeau sans révéler la panne.
+- Le bouton **Inspecteur 3D** du bandeau ouvre un panneau flottant avec les onglets
+  **PC**, **Outil** et **Pièce**. Le modèle se fait tourner à la souris ; les onglets
+  s'actualisent quand on prend un outil ou qu'on clique sur un composant. Les modèles de PC
+  sont des proxies libres, pas des scans exacts des machines (voir `assets/3d/SOURCES.md`).
 - Les actions sont **libres** : éteignez et débranchez le PC, dévissez les quatre vis, ouvrez le
   capot, cliquez sur une pièce pour l'inspecter. La pièce en panne se révèle alors en rouge. Toute
   pièce peut être retirée puis remise avec l'outil adapté (pince pour la RAM et les câbles, tournevis
@@ -141,12 +152,19 @@ Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000
 
 ```text
 projet-ai/
-├── tests/                    # Harnais Node de vérification des réparations
+├── tests/                    # Harnais Node de vérification
 │   ├── test-reparation.js    # Parcours complet d'une réparation réaliste
-│   └── test-vis-historique.js# Cycle tournevis / capot / remplacement libre
-├── index.html                # Page du jeu 2D et interface de réparation
-├── style.css                 # Styles du jeu et de l'overlay
-├── game.js                   # Logique du jeu (moteur, missions, modèles 2D)
+│   ├── test-vis-historique.js# Cycle tournevis / capot / remplacement libre
+│   └── test-assets-3d.js     # Présence et validité des modèles 3D
+├── assets/3d/                # Modèles GLTF/GLB libres et leurs crédits
+│   ├── outils/               # Tournevis, pince, bombe à air, pâte thermique
+│   ├── composants/           # Carte mère, CPU, RAM, stockage, GPU, etc.
+│   ├── pc/                   # Proxies 3D des six machines
+│   └── SOURCES.md            # Auteurs, licences et URL de chaque fichier
+├── vendor/                   # model-viewer vendorisé + sa licence BSD-3
+├── index.html                # Page du jeu 2D, interface et inspecteur 3D
+├── style.css                 # Styles du jeu, de l'overlay et du panneau 3D
+├── game.js                   # Logique du jeu (moteur, missions, modèles 2D/3D)
 └── README.md                 # Ce fichier
 ```
 
@@ -158,6 +176,7 @@ Aucune dépendance externe n'est requise :
 node --check game.js
 node tests/test-reparation.js
 node tests/test-vis-historique.js
+node tests/test-assets-3d.js
 ```
 
 Le harnais `tests/test-reparation.js` vérifie que les six modèles de PC produisent
@@ -172,6 +191,11 @@ réalise la réparation « pâte thermique » jusqu'au test final et à la conso
 d'intervention sous tension, retrait des quatre vis, garde-fou de revissage capot ouvert,
 retrait/remise d'une pièce saine, diagnostic et remplacement de la RAM, revissage automatique,
 rebranchement, test final, et affichage des messages d'atelier.
+
+`tests/test-assets-3d.js` vérifie que les 23 modèles référencés par `game.js` existent,
+que les GLB ont un en-tête `glTF` valide, que les glTF texte sont en version 2.0 et que
+leurs tampons et textures sont présents, ainsi que le vendor de `model-viewer` et le
+fichier de crédits `assets/3d/SOURCES.md`.
 
 ## Sauvegarde
 
@@ -190,7 +214,12 @@ Les contributions sont les bienvenues !
 
 ## Licence
 
-Ce projet est distribué sous licence [MIT](LICENSE).
+Le code du jeu est distribué sous licence [MIT](LICENSE).
+
+Les modèles 3D de `assets/3d/` ne sont pas couverts par la licence MIT du code : ils
+restent sous leurs licences d'origine (principalement CC0, un proxy CC-BY 3.0).
+Les auteurs, licences et URL sont listés dans [`assets/3d/SOURCES.md`](assets/3d/SOURCES.md).
+`<model-viewer>` est distribué sous BSD-3-Clause (voir `vendor/model-viewer.LICENSE.txt`).
 
 ## Auteurs
 

@@ -18,6 +18,8 @@ if (typeof window !== "undefined") {
 const canvas = document.getElementById("monde");
 const ctx = canvas.getContext("2d");
 const overlay = document.getElementById("overlay");
+const vue3d = document.getElementById("vue3d");
+const modele3d = document.getElementById("modele3d");
 
 const JOURS = 7;
 const DUREE_JOUR_MS = 180000;      // 3 minutes par journée
@@ -286,6 +288,204 @@ const OUTILS_PAR_CATEGORIE = {
   Outils: ["tournevis", "pince", "air", "pate"],
   Pièces: ["piece"],
 };
+
+/* ---------- Banque de modèles 3D (fichiers locaux, licences libres) ----------
+ * Les GLTF/GLB sont dans assets/3d/. Les modèles de PC sont des proxies libres :
+ * aucun modèle exact gratuit n'existe pour la plupart des machines du jeu.
+ * Le rendu est assuré par <model-viewer>, vendorisé dans vendor/ (BSD-3-Clause).
+ */
+const SOURCES_3D_OUTILS = {
+  tournevis: "assets/3d/outils/tournevis/screwdrivers_02_1k.gltf",
+  pince: "assets/3d/outils/pince/pliers_1k.gltf",
+  air: "assets/3d/outils/bombe_air/lubricant_spray_1k.gltf",
+  pate: "assets/3d/outils/pate_thermique.glb",
+  piece: "assets/3d/composants/ram_ddr5.glb",
+};
+
+const SOURCES_3D_PC = {
+  "tour-bureau": "assets/3d/pc/optiplex_7010_proxy.glb",
+  "portable-pro": "assets/3d/pc/thinkpad_t480_proxy.glb",
+  "aio-famille": "assets/3d/pc/pavilion_24_aio_proxy.glb",
+  "tour-gamer": "assets/3d/pc/rog_strix_gt15_proxy.glb",
+  "station-travail": "assets/3d/pc/hp_z2_g5_proxy.glb",
+  "mini-pc": "assets/3d/pc/nuc_11_pro_proxy.glb",
+};
+
+const SOURCES_3D_COMPOSANTS = {
+  "Carte mère": "assets/3d/composants/carte_mere.glb",
+  "CPU": "assets/3d/composants/cpu.glb",
+  "RAM": "assets/3d/composants/ram_ddr5.glb",
+  "SSD": "assets/3d/composants/ssd_m2.glb",
+  "Carte graphique": "assets/3d/composants/carte_graphique.glb",
+  "Alimentation": "assets/3d/composants/alimentation.glb",
+  "Ventilateur": "assets/3d/composants/ventilateur.glb",
+  "Câbles": "assets/3d/composants/cables.glb",
+  "Batterie": "assets/3d/composants/batterie_secours.glb",
+  "Écran": "assets/3d/pc/pavilion_24_aio_proxy.glb",
+  "Ventirad": "assets/3d/composants/ventirad.glb",
+  "Disque dur": "assets/3d/composants/disque_dur.glb",
+};
+
+const LEGENDES_3D_COMPOSANTS = {
+  "Carte mère": "Carte mère ATX générique, emplacements CPU/RAM/PCIe.",
+  "CPU": "Processeur générique, socket et contacteurs visibles.",
+  "RAM": "Barrette DDR5 générique, dissipateur et échelle réelle.",
+  "SSD": "SSD M.2 2280 NVMe, double face.",
+  "Carte graphique": "Carte graphique PCIe générique avec ventilateurs.",
+  "Alimentation": "Bloc d'alimentation ATX générique.",
+  "Ventilateur": "Ventilateur de boîtier 120 mm.",
+  "Câbles": "Câble réseau générique (la nappe interne reste dessinée en SVG).",
+  "Batterie": "Batterie externe utilisée comme proxy : pas une batterie de portable.",
+  "Écran": "Moniteur utilisé comme proxy de dalle AIO.",
+  "Ventirad": "Ventirad CPU à tours et caloducs.",
+  "Disque dur": "Disque dur 3,5 pouces générique.",
+};
+
+const LEGENDES_3D_PC = {
+  "tour-bureau": "Proxy tour bureau (Grab3D) — Dell OptiPlex 7010 non disponible gratuitement.",
+  "portable-pro": "Proxy portable (Grab3D) — ThinkPad T480 exact payant.",
+  "aio-famille": "Proxy moniteur (Grab3D) — AIO Pavilion 24 approché par un écran.",
+  "tour-gamer": "Proxy tour gaming RGB (Grab3D) — ROG Strix GT15 exact introuvable.",
+  "station-travail": "Proxy boîtier tour (Grab3D) — HP Z2 G5 exact payant/absent.",
+  "mini-pc": "Proxy mini-PC (Poly Pizza, CC-BY) — OptiPlex 7050 Micro, pas un NUC.",
+};
+
+const LEGENDES_3D_OUTILS = {
+  tournevis: "Tournevis générique à manche bi-matière (modèle Poly Haven).",
+  pince: "Pince universelle usée, mâchoires crantées.",
+  air: "Aérosol avec paille, utilisé ici comme bombe à air comprimé.",
+  pate: "Seringue avec aiguille : proxy de pâte thermique.",
+  piece: "Barrette mémoire DDR5 générique servant de pièce de rechange.",
+};
+
+// Crédits affichés dans l'inspecteur 3D. Tous les fichiers sont locaux.
+// Les licences CC0 ne demandent pas d'attribution, mais les auteurs sont cités ;
+// le proxy Poly Pizza est en CC-BY 3.0 et exige cette attribution.
+const CREDITS_3D = {
+  "assets/3d/outils/tournevis/screwdrivers_02_1k.gltf": { auteur: "BKS", site: "Poly Haven", licence: "CC0", url: "https://polyhaven.com/a/screwdrivers_02" },
+  "assets/3d/outils/pince/pliers_1k.gltf": { auteur: "PierreB3D", site: "Poly Haven", licence: "CC0", url: "https://polyhaven.com/a/pliers" },
+  "assets/3d/outils/bombe_air/lubricant_spray_1k.gltf": { auteur: "James Ray Cock", site: "Poly Haven", licence: "CC0", url: "https://polyhaven.com/a/lubricant_spray" },
+  "assets/3d/outils/pate_thermique.glb": { auteur: "Innerscene", site: "Innerscene", licence: "CC0", url: "https://www.innerscene.com/tools/library/3d-parts/syringe-with-needle-77b67fe1" },
+  "assets/3d/composants/carte_mere.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/motherboard/" },
+  "assets/3d/composants/cpu.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/cpu/" },
+  "assets/3d/composants/ram_ddr5.glb": { auteur: "Innerscene", site: "Innerscene", licence: "CC0", url: "https://www.innerscene.com/tools/library/3d-parts/ddr5-ram-stick-376e4682" },
+  "assets/3d/composants/ram_dimm.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/ram-stick/" },
+  "assets/3d/composants/ssd_m2.glb": { auteur: "Innerscene", site: "Innerscene", licence: "CC0", url: "https://www.innerscene.com/tools/library/3d-parts/m-2-2280-nvme-ssd-double-sided-66eda476" },
+  "assets/3d/composants/ssd_25.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/ssd/" },
+  "assets/3d/composants/disque_dur.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/hard-drive/" },
+  "assets/3d/composants/ventilateur.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/pc-fan-120mm" },
+  "assets/3d/composants/ventirad.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/cpu-cooler/" },
+  "assets/3d/composants/carte_graphique.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/graphics-card/" },
+  "assets/3d/composants/alimentation.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/power-supply-unit/" },
+  "assets/3d/composants/cables.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/ethernet-cable/" },
+  "assets/3d/composants/batterie_secours.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/battery-bank/" },
+  "assets/3d/pc/optiplex_7010_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/desktop-pc/" },
+  "assets/3d/pc/thinkpad_t480_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/laptop/" },
+  "assets/3d/pc/pavilion_24_aio_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/computer-monitor/" },
+  "assets/3d/pc/rog_strix_gt15_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/gaming-pc/" },
+  "assets/3d/pc/hp_z2_g5_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/pc-case/" },
+  "assets/3d/pc/nuc_11_pro_proxy.glb": { auteur: "Gav Grant (Shaddam)", site: "Poly Pizza", licence: "CC-BY 3.0", url: "https://poly.pizza/m/3mANYC9YrZf" },
+};
+
+const vue3dEtat = { cible: "pc" };
+
+function descripteur3D(cible) {
+  const r = etat?.reparation;
+  if (!r) return null;
+  if (cible === "outil") {
+    if (!r.outil) return null;
+    const src = SOURCES_3D_OUTILS[r.outil];
+    if (!src) return null;
+    return {
+      src,
+      titre: OUTILS_INFO[r.outil]?.label || r.outil,
+      legende: LEGENDES_3D_OUTILS[r.outil] || "",
+    };
+  }
+  if (cible === "piece") {
+    const nom = r.pieceVue3d || (r.cause === "Pâte thermique" ? "CPU" : r.cause) || "RAM";
+    const src = SOURCES_3D_COMPOSANTS[nom];
+    if (!src) return null;
+    return {
+      src,
+      titre: nom,
+      legende: LEGENDES_3D_COMPOSANTS[nom] || "",
+    };
+  }
+  const modele = identifiantModele(r.commande);
+  const src = SOURCES_3D_PC[modele];
+  if (!src) return null;
+  return {
+    src,
+    titre: MODELLES_PC[modele]?.label || modele,
+    legende: LEGENDES_3D_PC[modele] || "",
+  };
+}
+
+function actualiserVue3D() {
+  if (!vue3d || !modele3d) return;
+  const desc = descripteur3D(vue3dEtat.cible);
+  const vide = document.getElementById("vue3d-vide");
+  const titre = document.getElementById("vue3d-titre");
+  const legende = document.getElementById("vue3d-legende");
+  const credit = document.getElementById("vue3d-credit");
+
+  if (titre && desc) titre.textContent = desc.titre;
+  if (legende) legende.textContent = desc ? desc.legende : "";
+  if (vide && vide.classList) {
+    if (desc) vide.classList.add("cache");
+    else vide.classList.remove("cache");
+  }
+  if (!desc) {
+    if (typeof modele3d.removeAttribute === "function") modele3d.removeAttribute("src");
+    if (credit) credit.textContent = "";
+    return;
+  }
+
+  const infos = CREDITS_3D[desc.src];
+  if (credit) {
+    credit.innerHTML = infos
+      ? `${infos.auteur} · <a href="${infos.url}" target="_blank" rel="noopener">${infos.site}</a> · ${infos.licence}`
+      : "";
+  }
+
+  if (typeof modele3d.setAttribute === "function") {
+    if (modele3d.getAttribute("src") !== desc.src) {
+      modele3d.setAttribute("src", desc.src);
+      modele3d.setAttribute("alt", `Modèle 3D : ${desc.titre}`);
+    }
+  }
+}
+
+function marquerOnglets3D() {
+  if (!vue3d || typeof vue3d.querySelectorAll !== "function") return;
+  vue3d.querySelectorAll("[data-vue3d]").forEach((bouton) => {
+    const cible = bouton.dataset.vue3d;
+    if (cible === "fermer") return;
+    const actif = cible === vue3dEtat.cible;
+    bouton.classList.toggle("actif", actif);
+    bouton.setAttribute("aria-selected", actif ? "true" : "false");
+  });
+}
+
+function ouvrirVue3D(cible) {
+  if (!vue3d) return;
+  vue3dEtat.cible = ["outil", "piece", "pc"].includes(cible) ? cible : "pc";
+  if (vue3d.classList) vue3d.classList.remove("cache");
+  marquerOnglets3D();
+  actualiserVue3D();
+}
+
+function fermerVue3D() {
+  if (vue3d?.classList) vue3d.classList.add("cache");
+  if (modele3d && typeof modele3d.removeAttribute === "function") modele3d.removeAttribute("src");
+}
+
+function synchroniserVue3D() {
+  if (!vue3d || !vue3d.classList || vue3d.classList.contains("cache")) return;
+  marquerOnglets3D();
+  actualiserVue3D();
+}
 
 // Toutes les pièces présentes dans un PC, selon sa famille. La pièce en panne
 // est mise en évidence dans le boîtier ouvert.
@@ -1585,6 +1785,7 @@ function afficherOverlay(html, classe = "") {
 function cacherOverlay() {
   overlay.classList.add("cache");
   overlay.innerHTML = "";
+  fermerVue3D();
 }
 
 function majHud() {
@@ -2699,6 +2900,8 @@ function rendreReparation() {
       <div class="bandeau-atelier">
         ${symptome ? `<p class="symptome-atelier"><strong>${r.commande.nom} :</strong> ${symptome}</p>` : ""}
         ${retour ? `<p class="${r.erreur ? "msg-erreur" : "msg-info"}">${retour}</p>` : ""}
+        <button type="button" class="bouton-vue3d" data-action="vue-3d"
+          title="Ouvrir l'inspecteur 3D (modèles locaux)">🧊 Inspecteur 3D</button>
         <p class="aide-survol" data-aide-survol></p>
         <p class="aide-outil">${aideOutil(r.outil)}</p>
       </div>
@@ -3853,11 +4056,13 @@ window.addEventListener("keydown", (e) => {
         etat.reparation.outil = null;
         etat.reparation.info = "Outil reposé sur le bureau.";
         rendreReparation();
+        synchroniserVue3D();
       }
       return;
     }
     if (indice >= 0 && indice < raccourcis.length) {
       gererReparation("outil", { outil: raccourcis[indice] });
+      synchroniserVue3D();
       return;
     }
   }
@@ -3868,6 +4073,33 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => touches.delete(normaliserTouche(e.key)));
 window.addEventListener("blur", () => touches.clear());
 document.getElementById("audio").addEventListener("click", basculerAudio);
+
+// Inspecteur 3D : les onglets changent la cible sans recharger tout l'atelier.
+vue3d?.addEventListener("click", (e) => {
+  const bouton = e.target.closest?.("[data-vue3d]");
+  if (!bouton) return;
+  const cible = bouton.dataset.vue3d;
+  if (cible === "fermer") {
+    fermerVue3D();
+    return;
+  }
+  vue3dEtat.cible = cible;
+  marquerOnglets3D();
+  actualiserVue3D();
+});
+
+// Si WebGL ou le fichier local ne répond pas, on garde un message lisible
+// plutôt qu'un cadre vide.
+modele3d?.addEventListener("error", () => {
+  const vide = document.getElementById("vue3d-vide");
+  if (!vide) return;
+  vide.textContent = "Rendu 3D indisponible : vérifiez que le jeu est servi en HTTP.";
+  vide.classList.remove("cache");
+});
+modele3d?.addEventListener("load", () => {
+  const vide = document.getElementById("vue3d-vide");
+  if (vide) vide.classList.add("cache");
+});
 
 document.getElementById("commandes-list").addEventListener("click", (e) => {
   const item = e.target.closest("li[data-cmd]");
@@ -3890,6 +4122,7 @@ overlay.addEventListener("click", (e) => {
       etat.reparation.positionsOutils[cle] = { x: Math.max(2, Math.min(94, x)), y: Math.max(2, Math.min(94, y)) };
       etat.reparation.outil = null;
       rendreReparation();
+      synchroniserVue3D();
     }
     return;
   }
@@ -3914,6 +4147,15 @@ overlay.addEventListener("click", (e) => {
     etat.mode = "jeu";
     cacherOverlay();
     message("Vous avez quitté l'atelier. La commande reste en attente.");
+  } else if (action === "vue-3d") {
+    if (etat.reparation) {
+      const cible = etat.reparation.outil
+        ? "outil"
+        : etat.reparation.pieceVue3d
+          ? "piece"
+          : "pc";
+      ouvrirVue3D(cible);
+    }
   } else if (["outil",  "geste", "vis", "capot", "poussiere", "composant"].includes(action)) {
     if (action === "outil" && etat.reparation) {
       const scene = overlay.querySelector?.(".scene-reparation");
@@ -3922,7 +4164,11 @@ overlay.addEventListener("click", (e) => {
         etat.reparation.curseur = { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
     }
+    if (action === "composant" && etat.reparation) {
+      etat.reparation.pieceVue3d = bouton.dataset.piece;
+    }
     gererReparation(action, bouton.dataset);
+    synchroniserVue3D();
   }
 });
 
@@ -3968,6 +4214,7 @@ overlay.addEventListener("dragstart", (e) => {
   etat.reparation.outil = cle;
   overlay.querySelectorAll?.(".outil.actif").forEach((el) => el.classList.remove("actif"));
   bouton.classList.add("actif");
+  synchroniserVue3D();
   let curseur = overlay.querySelector?.(".curseur-outil");
   if (!curseur) {
     curseur = document.createElement("div");
@@ -4014,7 +4261,9 @@ overlay.addEventListener("drop", (e) => {
   if ([ "geste", "vis", "capot", "poussiere", "composant"].includes(action)) {
     e.preventDefault();
     if (cle && OUTILS_INFO[cle]) etat.reparation.outil = cle;
+    if (action === "composant" && cible.dataset?.piece) etat.reparation.pieceVue3d = cible.dataset.piece;
     gererReparation(action, cible.dataset);
+    synchroniserVue3D();
     return;
   }
   const bureau = e.target.closest?.(".bureau-surface");
