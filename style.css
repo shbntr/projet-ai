@@ -1738,6 +1738,67 @@ kbd {
   background: transparent;
 }
 
+.vue3d-controles {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.vue3d-controle {
+  margin: 0;
+  padding: 4px 9px;
+  background: rgba(20, 28, 38, 0.88);
+  color: #c9d3df;
+  border: 1px solid #3a4a5c;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.vue3d-controle:hover {
+  background: #2f4052;
+  color: #e8eef5;
+  border-color: #5b7893;
+}
+
+.vue3d-controle[aria-pressed="true"] {
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+  border-color: #ffd166;
+}
+
+.vue3d-aide {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  color: #7f93a6;
+  font-size: 0.62rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.vue3d.agrandi {
+  width: min(760px, calc(100vw - 36px));
+}
+
+.vue3d.agrandi .vue3d-scene {
+  height: min(62vh, 520px);
+}
+
+
 .vue3d-vide {
   position: absolute;
   inset: 0;

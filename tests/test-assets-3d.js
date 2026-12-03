@@ -45,5 +45,19 @@ assert.ok(gltf >= 3, `modèles glTF texte (${gltf})`);
 assert.ok(fs.existsSync(path.join(racine, "vendor/model-viewer.min.js")), "model-viewer vendorisé");
 assert.ok(fs.existsSync(path.join(racine, "assets/3d/SOURCES.md")), "crédits 3D documentés");
 
+// Le NUC 11 Pro est le seul PC en CAO officielle : il ne doit pas être un proxy.
+assert.ok(
+  game.includes('"mini-pc": "assets/3d/pc/nuc_11_pro.glb"'),
+  "Intel NUC 11 Pro référencé par son modèle CAO exact"
+);
+
+// Les contrôles de manipulation sont présents dans l'inspecteur.
+const html = fs.readFileSync(path.join(racine, "index.html"), "utf8");
+for (const action of ["recentrer", "rotation", "agrandir"]) {
+  assert.ok(html.includes(`data-vue3d-action="${action}"`), `contrôle 3D : ${action}`);
+}
+assert.ok(html.includes("Glisser pour tourner"), "aide à la manipulation affichée");
+assert.ok(/<model-viewer[^>]*camera-controls/.test(html), "caméra manipulable à la souris");
+
 console.log(`OK - ${chemins.length} modèles 3D référencés (${glb} GLB, ${gltf} glTF) sont présents et valides`);
 console.log("PASS");

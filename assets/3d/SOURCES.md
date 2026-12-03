@@ -7,6 +7,7 @@ gratuites. Aucun modèle payant n'a été acheté. Ils sont affichés dans le je
 > **Important** : plusieurs modèles de PC sont des **proxies génériques**. Aucun modèle
 > 3D exact et gratuit n'a été trouvé pour la plupart des machines du jeu. Les proxies
 > servent à donner un rendu crédible ; ils ne prétendent pas reproduire le modèle exact.
+> Seul le mini-PC Intel NUC 11 Pro utilise un fichier CAO officiel, converti localement.
 
 ## Outils
 
@@ -44,13 +45,19 @@ gratuites. Aucun modèle payant n'a été acheté. Ils sont affichés dans le je
 | `pc/pavilion_24_aio_proxy.glb` | HP Pavilion 24 All-in-One | Moniteur générique | Grab3D — « Computer Monitor » | Grab3D | **CC0** | https://grab3d.com/models/electronics/computer-monitor/ |
 | `pc/rog_strix_gt15_proxy.glb` | ASUS ROG Strix GT15 | Tour gaming RGB générique | Grab3D — « Gaming PC » | Grab3D | **CC0** | https://grab3d.com/models/electronics/gaming-pc/ |
 | `pc/hp_z2_g5_proxy.glb` | HP Z2 Tower G5 | Boîtier tour générique | Grab3D — « PC Case » | Grab3D | **CC0** | https://grab3d.com/models/electronics/pc-case/ |
-| `pc/nuc_11_pro_proxy.glb` | Intel NUC 11 Pro | Dell OptiPlex 7050 Micro (proxy) | Poly Pizza — « Dell optiplex 7050 Micro » | Gav Grant (Shaddam) | **CC-BY 3.0** | https://poly.pizza/m/3mANYC9YrZf |
+| `pc/nuc_11_pro.glb` | Intel NUC 11 Pro | Intel NUC 11 Pro (CAO officielle) | ASUS — plans mécaniques NUC, `NUC11PAK_STEP.zip` | Intel / ASUS | CAO officielle Intel/ASUS | https://www.asus.com/support/faq/1052528 |
 
-### Attribution obligatoire
+### Crédit et licence
 
-Le proxy `pc/nuc_11_pro_proxy.glb` est publié en **CC-BY 3.0**. L'attribution
-« Gav Grant (Shaddam) · Poly Pizza · CC-BY 3.0 » est affichée dans l'inspecteur 3D
-du jeu et doit rester visible si le fichier est redistribué.
+Le fichier `pc/nuc_11_pro.glb` est un fichier CAO officiel Intel/ASUS téléchargé
+gratuitement (`NUC11PAK_STEP.zip`), converti localement en GLB. La mention
+« Intel / ASUS · plans mécaniques NUC · CAO officielle Intel/ASUS » est affichée
+dans l'inspecteur 3D. Ce fichier n'est pas publié sous licence CC0/CC-BY : il reste
+la propriété de ses fabricants et sert uniquement à l'illustration du jeu.
+
+Les cinq autres modèles de PC restent des proxies libres (CC0) : aucun modèle
+exact gratuit n'a été trouvé pour l'OptiPlex 7010, le ThinkPad T480, le Pavilion 24
+AIO, le ROG Strix GT15 ni le HP Z2 Tower G5.
 
 ## Rendu 3D
 

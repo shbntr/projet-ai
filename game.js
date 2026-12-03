@@ -290,8 +290,9 @@ const OUTILS_PAR_CATEGORIE = {
 };
 
 /* ---------- Banque de modèles 3D (fichiers locaux, licences libres) ----------
- * Les GLTF/GLB sont dans assets/3d/. Les modèles de PC sont des proxies libres :
- * aucun modèle exact gratuit n'existe pour la plupart des machines du jeu.
+ * Les GLTF/GLB sont dans assets/3d/. La plupart des PC sont des proxies libres :
+ * aucun modèle exact gratuit n'existe pour ces machines. Le mini-PC utilise en
+ * revanche le fichier CAO officiel Intel/ASUS, converti en GLB.
  * Le rendu est assuré par <model-viewer>, vendorisé dans vendor/ (BSD-3-Clause).
  */
 const SOURCES_3D_OUTILS = {
@@ -308,7 +309,7 @@ const SOURCES_3D_PC = {
   "aio-famille": "assets/3d/pc/pavilion_24_aio_proxy.glb",
   "tour-gamer": "assets/3d/pc/rog_strix_gt15_proxy.glb",
   "station-travail": "assets/3d/pc/hp_z2_g5_proxy.glb",
-  "mini-pc": "assets/3d/pc/nuc_11_pro_proxy.glb",
+  "mini-pc": "assets/3d/pc/nuc_11_pro.glb",
 };
 
 const SOURCES_3D_COMPOSANTS = {
@@ -347,7 +348,7 @@ const LEGENDES_3D_PC = {
   "aio-famille": "Proxy moniteur (Grab3D) — AIO Pavilion 24 approché par un écran.",
   "tour-gamer": "Proxy tour gaming RGB (Grab3D) — ROG Strix GT15 exact introuvable.",
   "station-travail": "Proxy boîtier tour (Grab3D) — HP Z2 G5 exact payant/absent.",
-  "mini-pc": "Proxy mini-PC (Poly Pizza, CC-BY) — OptiPlex 7050 Micro, pas un NUC.",
+  "mini-pc": "Intel NUC 11 Pro — modèle CAO officiel Intel/ASUS converti en GLB.",
 };
 
 const LEGENDES_3D_OUTILS = {
@@ -384,7 +385,7 @@ const CREDITS_3D = {
   "assets/3d/pc/pavilion_24_aio_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/computer-monitor/" },
   "assets/3d/pc/rog_strix_gt15_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/gaming-pc/" },
   "assets/3d/pc/hp_z2_g5_proxy.glb": { auteur: "Grab3D", site: "Grab3D", licence: "CC0", url: "https://grab3d.com/models/electronics/pc-case/" },
-  "assets/3d/pc/nuc_11_pro_proxy.glb": { auteur: "Gav Grant (Shaddam)", site: "Poly Pizza", licence: "CC-BY 3.0", url: "https://poly.pizza/m/3mANYC9YrZf" },
+  "assets/3d/pc/nuc_11_pro.glb": { auteur: "Intel / ASUS", site: "ASUS — plans mécaniques NUC", licence: "CAO officielle Intel/ASUS", url: "https://www.asus.com/support/faq/1052528" },
 };
 
 const vue3dEtat = { cible: "pc" };
@@ -479,6 +480,52 @@ function ouvrirVue3D(cible) {
 function fermerVue3D() {
   if (vue3d?.classList) vue3d.classList.add("cache");
   if (modele3d && typeof modele3d.removeAttribute === "function") modele3d.removeAttribute("src");
+}
+
+// Contrôles visibles : recentrer la caméra, couper la rotation automatique et
+// agrandir l'inspecteur. On reste tolérant si l'API model-viewer n'est pas prête.
+function recentrerVue3D() {
+  if (!modele3d) return;
+  try {
+    if (typeof modele3d.setAttribute === "function") {
+      modele3d.setAttribute("camera-orbit", "auto auto auto");
+      modele3d.setAttribute("camera-target", "auto auto auto");
+    }
+    if (typeof modele3d.removeAttribute === "function") modele3d.removeAttribute("field-of-view");
+    if (typeof modele3d.resetTurntableRotation === "function") modele3d.resetTurntableRotation(0);
+    if (typeof modele3d.jumpCameraToGoal === "function") modele3d.jumpCameraToGoal();
+  } catch (_) {
+    /* API indisponible : la vue reste utilisable à la souris. */
+  }
+}
+
+function basculerRotationAuto() {
+  if (!modele3d) return;
+  let actif = false;
+  if (typeof modele3d.toggleAttribute === "function") {
+    actif = modele3d.toggleAttribute("auto-rotate");
+  } else if (typeof modele3d.hasAttribute === "function") {
+    actif = !modele3d.hasAttribute("auto-rotate");
+    if (actif) modele3d.setAttribute?.("auto-rotate", "");
+    else modele3d.removeAttribute?.("auto-rotate");
+  }
+  const bouton = vue3d?.querySelector?.('[data-vue3d-action="rotation"]');
+  if (bouton) {
+    bouton.setAttribute("aria-pressed", actif ? "true" : "false");
+    bouton.textContent = actif ? "⏸ Rotation auto" : "▶ Rotation auto";
+  }
+}
+
+function basculerAgrandissementVue3D() {
+  if (!vue3d?.classList || typeof vue3d.classList.toggle !== "function") return;
+  const avant = typeof vue3d.classList.contains === "function" && vue3d.classList.contains("agrandi");
+  vue3d.classList.toggle("agrandi");
+  const agrandi = typeof vue3d.classList.contains === "function" ? vue3d.classList.contains("agrandi") : !avant;
+  const bouton = vue3d.querySelector?.('[data-vue3d-action="agrandir"]');
+  if (bouton) {
+    bouton.setAttribute("aria-pressed", agrandi ? "true" : "false");
+    bouton.textContent = agrandi ? "⤡ Réduire" : "⛶ Agrandir";
+  }
 }
 
 function synchroniserVue3D() {
@@ -4076,6 +4123,14 @@ document.getElementById("audio").addEventListener("click", basculerAudio);
 
 // Inspecteur 3D : les onglets changent la cible sans recharger tout l'atelier.
 vue3d?.addEventListener("click", (e) => {
+  const action = e.target.closest?.("[data-vue3d-action]");
+  if (action) {
+    const nom = action.dataset.vue3dAction;
+    if (nom === "recentrer") recentrerVue3D();
+    else if (nom === "rotation") basculerRotationAuto();
+    else if (nom === "agrandir") basculerAgrandissementVue3D();
+    return;
+  }
   const bouton = e.target.closest?.("[data-vue3d]");
   if (!bouton) return;
   const cible = bouton.dataset.vue3d;

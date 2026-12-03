@@ -66,6 +66,15 @@
         <model-viewer id="modele3d" camera-controls auto-rotate interaction-prompt="none"
           shadow-intensity="1.1" exposure="1.05" alt="Modèle 3D de l'atelier"></model-viewer>
         <p id="vue3d-vide" class="vue3d-vide cache">Prenez un outil pour l'inspecter en 3D.</p>
+        <div class="vue3d-controles" role="group" aria-label="Contrôles de la vue 3D">
+          <button type="button" class="vue3d-controle" data-vue3d-action="recentrer"
+            title="Revenir à la vue de départ">⟲ Recentrer</button>
+          <button type="button" class="vue3d-controle" data-vue3d-action="rotation"
+            aria-pressed="true" title="Activer ou couper la rotation automatique">⏸ Rotation auto</button>
+          <button type="button" class="vue3d-controle" data-vue3d-action="agrandir"
+            aria-pressed="false" title="Agrandir ou réduire l'inspecteur">⛶ Agrandir</button>
+        </div>
+        <p class="vue3d-aide">Glisser pour tourner · molette pour zoomer</p>
       </div>
       <footer class="vue3d-infos">
         <strong id="vue3d-titre">Machine</strong>

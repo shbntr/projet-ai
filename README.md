@@ -43,11 +43,11 @@ Un inspecteur 3D local permet de manipuler chaque machine, outil et composant.
   ou soufflante, carte graphique gaming ou workstation
 - Outils, pièces et ordinateurs modélisés en 2D (SVG dans l'interface, formes dessinées sur le canvas)
 - **Inspecteur 3D** intégré à l'atelier : trois onglets (PC, outil, pièce) affichent les modèles
-  GLTF/GLB locaux avec rotation et zoom. Le panneau se met à jour quand on prend un outil ou
-  qu'on inspecte un composant
-- 6 modèles de PC réels : Dell OptiPlex 7010, Lenovo ThinkPad T480, HP Pavilion 24 All-in-One,
-  ASUS ROG Strix GT15, HP Z2 Tower G5 et Intel NUC 11 Pro, chacun avec sa carte mère, ses slots
-  (DIMM, PCIe, M.2), ses cartes filles et son câblage propres
+  GLTF/GLB locaux avec rotation et zoom, plus des boutons Recentrer, Rotation auto et Agrandir.
+  Le panneau se met à jour quand on prend un outil ou qu'on inspecte un composant
+- 6 modèles de PC : Dell OptiPlex 7010, Lenovo ThinkPad T480, HP Pavilion 24 All-in-One,
+  ASUS ROG Strix GT15, HP Z2 Tower G5 et Intel NUC 11 Pro (CAO officielle), chacun avec sa carte
+  mère, ses slots (DIMM, PCIe, M.2), ses cartes filles et son câblage propres
 - Dons apportés par les habitants au garage, réception par le stagiaire puis rangement dans le stock de l'entreprise
 - Collisions avec le mobilier, les maisons et les arbres ; décorations variées dans le garage et le quartier
 - Score, réputation, patience des clients et des donateurs, réserve payante, café, pause et record local
@@ -195,7 +195,8 @@ rebranchement, test final, et affichage des messages d'atelier.
 `tests/test-assets-3d.js` vérifie que les 23 modèles référencés par `game.js` existent,
 que les GLB ont un en-tête `glTF` valide, que les glTF texte sont en version 2.0 et que
 leurs tampons et textures sont présents, ainsi que le vendor de `model-viewer` et le
-fichier de crédits `assets/3d/SOURCES.md`.
+fichier de crédits `assets/3d/SOURCES.md`. Il contrôle aussi que le NUC 11 Pro pointe
+vers sa CAO exacte et que les boutons Recentrer / Rotation auto / Agrandir sont présents.
 
 ## Sauvegarde
 
@@ -217,7 +218,8 @@ Les contributions sont les bienvenues !
 Le code du jeu est distribué sous licence [MIT](LICENSE).
 
 Les modèles 3D de `assets/3d/` ne sont pas couverts par la licence MIT du code : ils
-restent sous leurs licences d'origine (principalement CC0, un proxy CC-BY 3.0).
+restent sous leurs licences d'origine (principalement CC0) ou, pour le NUC 11 Pro, sous
+la propriété d'Intel/ASUS (fichier CAO officiel téléchargé gratuitement).
 Les auteurs, licences et URL sont listés dans [`assets/3d/SOURCES.md`](assets/3d/SOURCES.md).
 `<model-viewer>` est distribué sous BSD-3-Clause (voir `vendor/model-viewer.LICENSE.txt`).
 

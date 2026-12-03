@@ -7,7 +7,7 @@ Aucun fichier n'est payant ; les licences sont dans [`SOURCES.md`](SOURCES.md).
 assets/3d/
 ├── outils/          Tournevis, pince, bombe à air, pâte thermique
 ├── composants/      Carte mère, CPU, RAM, SSD, HDD, ventilateur, GPU, PSU…
-├── pc/              Un proxy par machine du jeu (6)
+├── pc/              Cinq proxies + le NUC 11 Pro en CAO officielle (6)
 ├── SOURCES.md       Crédits complets : auteur, licence, URL
 └── README.md        Ce fichier
 ```
@@ -40,3 +40,10 @@ Dans l'atelier, cliquez sur **Inspecteur 3D**. Les onglets **PC**, **Outil** et
 
 Vérifier les droits avant tout remplacement : les modèles exacts de PC sont
 souvent payants ou sous licence éditoriale.
+
+## Convertir une CAO officielle (exemple du NUC 11 Pro)
+
+Le NUC 11 Pro utilise `NUC11PAK_STEP.zip`, téléchargé gratuitement sur la page des
+plans mécaniques ASUS/Intel (voir `SOURCES.md`). La conversion locale en GLB a été
+faite avec `gmsh` (STEP → STL) puis `trimesh` (STL → GLB, échelle mm → m, matériau
+PBR). Le fichier obtenu fait environ 1,5 Mo. Aucun service payant n'est nécessaire.
