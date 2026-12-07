@@ -65,7 +65,7 @@ globalThis.__api = {
   gererReparation,
   rendreReparation,
   dessiner,
-  get html() { return overlay.innerHTML; },
+  get html() { return overlayContenu.innerHTML; },
 };
 `;
 vm.runInContext(source, contexte, { filename: "game.js" });

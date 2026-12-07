@@ -18,8 +18,12 @@ if (typeof window !== "undefined") {
 const canvas = document.getElementById("monde");
 const ctx = canvas.getContext("2d");
 const overlay = document.getElementById("overlay");
+const overlayContenu = document.getElementById("overlay-contenu");
 const vue3d = document.getElementById("vue3d");
 const modele3d = document.getElementById("modele3d");
+const pc3dLayer = document.getElementById("pc3d-layer");
+const modele3dPc = document.getElementById("modele3d-pc");
+let modelePc3dEchec = false;
 
 const JOURS = 7;
 const DUREE_JOUR_MS = 180000;      // 3 minutes par journée
@@ -423,6 +427,45 @@ function descripteur3D(cible) {
   };
 }
 
+function cacherModelePc3D() {
+  if (pc3dLayer) pc3dLayer.classList.add("cache");
+}
+
+function positionnerModelePc3D() {
+  if (!pc3dLayer || pc3dLayer.classList.contains("cache")) return;
+  const slot = overlayContenu?.querySelector?.(".pc3d-slot");
+  if (!slot) {
+    pc3dLayer.classList.add("cache");
+    return;
+  }
+  const r = slot.getBoundingClientRect();
+  if (!r.width || !r.height) {
+    requestAnimationFrame(positionnerModelePc3D);
+    return;
+  }
+  pc3dLayer.style.left = r.left + "px";
+  pc3dLayer.style.top = r.top + "px";
+  pc3dLayer.style.width = r.width + "px";
+  pc3dLayer.style.height = r.height + "px";
+}
+
+function placerModelePc3D(modele) {
+  if (!modele3dPc) return;
+  const slot = overlay.querySelector?.("[data-pc3d-slot]");
+  const src = SOURCES_3D_PC[modele];
+  if (!slot || !src) return;
+  if (typeof modele3dPc.getAttribute === "function" && modele3dPc.getAttribute("src") !== src) {
+    modele3dPc.setAttribute("src", src);
+    modele3dPc.setAttribute("alt", `Modèle 3D : ${MODELLES_PC[modele]?.label || modele}`);
+  }
+  if (slot.classList) {
+    if (modelePc3dEchec) slot.classList.add("echec");
+    else if (modele3dPc.loaded) slot.classList.add("charge");
+  }
+  positionnerModelePc3D();
+}
+
+
 function actualiserVue3D() {
   if (!vue3d || !modele3d) return;
   const desc = descripteur3D(vue3dEtat.cible);
@@ -658,97 +701,14 @@ const POINTES_TOURNEVIS = {
 };
 
 function svgOutil(cle) {
-  const formes = {
-    "tournevis-ph1": formeTournevis("tournevis-ph1", "#c94b3a", "#ff7b66", POINTES_TOURNEVIS.ph1),
-    "tournevis-ph2": formeTournevis("tournevis-ph2", "#2f6ea5", "#4aa3df", POINTES_TOURNEVIS.ph2),
-    "tournevis-plat": formeTournevis("tournevis-plat", "#8a5a2b", "#d59a5c", POINTES_TOURNEVIS.plat),
-    "tournevis-torx": formeTournevis("tournevis-torx", "#a8891f", "#ffd166", POINTES_TOURNEVIS.torx),
-    tournevis: formeTournevis("tournevis", "#c94b3a", "#ff7b66", POINTES_TOURNEVIS.ph2),
-    air: `
-      <defs><linearGradient id="air-can" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd3ff"/><stop offset="0.5" stop-color="#4aa3df"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
-      <rect x="14" y="16" width="20" height="26" rx="4" fill="url(#air-can)" stroke="#2b587a"/>
-      <ellipse cx="24" cy="16" rx="10" ry="3" fill="#b8e6ff" stroke="#2b587a"/>
-      <rect x="16" y="24" width="16" height="10" rx="1" fill="#e8eef5"/>
-      <text x="24" y="31" font-size="4.2" text-anchor="middle" fill="#2f6ea5" font-family="sans-serif">AIR</text>
-      <rect x="20" y="9" width="8" height="7" rx="1" fill="#c9d3df" stroke="#8d9bab"/>
-      <path d="M28 11 L40 6 L40 16 Z" fill="#e8eef5" stroke="#8d9bab"/>
-      <path d="M40 7 L46 4 M41 11 L47 11 M40 15 L46 18" stroke="#b8c7d9" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-    `,
-    cable: `
-      <circle cx="20" cy="20" r="12" fill="rgba(126,231,135,0.15)" stroke="#7ee787" stroke-width="4"/>
-      <path d="M29 29 L43 43" stroke="#7ee787" stroke-width="5"/>
-      <path d="M13 20h14" stroke="#e8eef5" stroke-width="2"/>
-    `,
-    pince: `
-      <defs><linearGradient id="tool-pince" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f4f8"/><stop offset="1" stop-color="#8d9bab"/></linearGradient><linearGradient id="tool-grip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#c9971a"/></linearGradient></defs>
-      <path d="M14 6 C12 18 20 31 23 44 L25 44 C22 29 17 17 19 6 Z" fill="url(#tool-pince)" stroke="#5c6773" stroke-width="0.8"/>
-      <path d="M34 6 C36 18 28 31 25 44 L23 44 C26 29 31 17 29 6 Z" fill="url(#tool-pince)" stroke="#5c6773" stroke-width="0.8"/>
-      <path d="M16 7h4l-1 10h-3zM28 7h4l0 10h-3z" fill="url(#tool-grip)" stroke="#8a6510" stroke-width="0.5"/>
-      <path d="M17 9h2M17 11h2M17 13h2M29 9h2M29 11h2M29 13h2" stroke="#8a6510" stroke-width="0.6"/>
-      <circle cx="24" cy="22" r="2.4" fill="#4aa3df" stroke="#2f6ea5"/>
-      <circle cx="24" cy="22" r="0.8" fill="#e8eef5"/>
-      <path d="M20 38l3 6M28 38l-3 6" stroke="#5c6773" stroke-width="1.2"/>
-    `,
-    pate: `
-      <defs><linearGradient id="tool-tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="0.5" stop-color="#dfe8f1"/><stop offset="1" stop-color="#b8c7d9"/></linearGradient></defs>
-      <rect x="16" y="3" width="16" height="5" rx="1.5" fill="#5c6773" stroke="#3a4652"/>
-      <rect x="15" y="7" width="18" height="30" rx="3" fill="url(#tool-tube)" stroke="#7f93a6"/>
-      <rect x="17" y="20" width="14" height="12" rx="1" fill="#d94f3d"/>
-      <rect x="17" y="20" width="14" height="3" rx="1" fill="#ff6b5b" opacity="0.5"/>
-      <text x="24" y="28" font-size="4" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">THERMAL</text>
-      <text x="24" y="32" font-size="3" text-anchor="middle" fill="#ffe0dc" font-family="sans-serif">PASTE</text>
-      <path d="M20 37h8l-1.5 5h-5z" fill="#c9d3df" stroke="#8d9bab"/>
-      <path d="M22 42h4v2h-4z" fill="#9db4cc"/>
-      <path d="M23 44c0 2 2 2 2 0" fill="#c9d3df" stroke="#8d9bab" stroke-width="0.5"/>
-    `,
-    tapis: `
-      <defs><pattern id="tool-grille" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0h6M0 0v6" stroke="#3d5568" stroke-width="0.6"/></pattern></defs>
-      <rect x="3" y="11" width="42" height="26" rx="3" fill="#2f4a5e" stroke="#7ee787" stroke-width="1.5"/>
-      <rect x="5" y="13" width="38" height="22" rx="2" fill="url(#tool-grille)"/>
-      <circle cx="40" cy="33" r="2.5" fill="#ffd166" stroke="#8d9bab"/>
-      <path d="M42 33h5" stroke="#ffd166" stroke-width="1.5"/>
-    `,
-    bracelet: `
-      <defs><linearGradient id="tool-bracelet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4aa3df"/><stop offset="1" stop-color="#2f6ea5"/></linearGradient></defs>
-      <path d="M9 19 C9 9 39 9 39 19 C39 29 9 29 9 19 Z" fill="url(#tool-bracelet)" stroke="#1b2530"/>
-      <path d="M13 19 C13 13 35 13 35 19 C35 25 13 25 13 19 Z" fill="#1b2530" opacity="0.65"/>
-      <rect x="31" y="24" width="9" height="8" rx="2" fill="#34495e" stroke="#c9d3df"/>
-      <path d="M40 28 C44 28 43 36 47 38" stroke="#ffd166" stroke-width="1.8" fill="none" stroke-dasharray="2 2"/>
-      <circle cx="47" cy="39" r="2" fill="#c9d3df"/>
-    `,
-    sauvegarde_usb: `
-      <defs><linearGradient id="tool-usb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset="1" stop-color="#9db4cc"/></linearGradient></defs>
-      <rect x="13" y="15" width="23" height="18" rx="3" fill="#263744" stroke="#7f93a6"/>
-      <rect x="16" y="18" width="17" height="12" rx="1" fill="#4aa3df"/>
-      <path d="M11 18h3v12h-3z" fill="url(#tool-usb)" stroke="#7f93a6"/>
-      <rect x="12" y="21" width="2" height="2" fill="#1b2530"/><rect x="12" y="26" width="2" height="2" fill="#1b2530"/>
-      <circle cx="33" cy="24" r="1.6" fill="#7ee787"/>
-      <rect x="36" y="20" width="7" height="8" rx="2" fill="#34495e"/>
-    `,
-    interrupteur: `
-      <circle cx="24" cy="24" r="16" fill="#3a4a5a" stroke="#c9d3df" stroke-width="2"/>
-      <circle cx="24" cy="24" r="11" fill="#263744" stroke="#7ee787" stroke-width="2"/>
-      <path d="M24 14v10" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/>
-      <path d="M17 19a9 9 0 1 0 14 0" fill="none" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/>
-    `,
-    brancher: `
-      <path d="M6 40 C12 30 18 38 24 24" stroke="#e76f51" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <rect x="24" y="15" width="14" height="18" rx="3" fill="#c9d3df" stroke="#7f93a6"/>
-      <rect x="27" y="9" width="2.5" height="7" fill="#8d9bab"/><rect x="33" y="9" width="2.5" height="7" fill="#8d9bab"/>
-      <path d="M40 18h5v10h-5z" fill="#34495e"/>
-      <path d="M43 16v14" stroke="#7ee787" stroke-width="2"/>
-    `,
-    verifier: `
-      <rect x="5" y="8" width="38" height="27" rx="3" fill="#2f3e50" stroke="#8d9bab"/>
-      <rect x="8" y="11" width="32" height="20" rx="1" fill="#1e5a37"/>
-      <path d="M15 21l6 6 13-14" stroke="#7ee787" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="21" y="35" width="6" height="5" fill="#8d9bab"/>
-      <rect x="14" y="40" width="20" height="3" rx="1.5" fill="#aebdcb"/>
-    `,
-  };
-  formes.cable = formes.brancher;
-  const svg = modele2d(formes[cle] || formes.tournevis, "outil-modele");
-  return svg.replace("<svg ", `<svg data-modele="${cle}" `);
+  const src = SOURCES_3D_OUTILS[cle];
+  if (!src) return "";
+  return `<model-viewer
+    src="${src}"
+    alt="Outil : ${cle}"
+    interaction-prompt="none"
+    style="width:100%;height:100%;--poster-color:transparent;background:transparent;pointer-events:none"
+  >`;
 }
 
 function svgPiece(type, modele) {
@@ -1825,13 +1785,15 @@ function basculerPause() {
 /* ---------- Interface ---------- */
 
 function afficherOverlay(html, classe = "") {
-  overlay.innerHTML = `<div class="carte ${classe}">${html}</div>`;
+  const cible = overlayContenu || overlay;
+  cible.innerHTML = `<div class="carte ${classe}">${html}</div>`;
   overlay.classList.remove("cache");
 }
 
 function cacherOverlay() {
+  const cible = overlayContenu || overlay;
+  cible.innerHTML = "";
   overlay.classList.add("cache");
-  overlay.innerHTML = "";
   fermerVue3D();
 }
 
@@ -2245,7 +2207,16 @@ function svgMain() {
 }
 
 function iconeOutil(cle, commande, cause) {
-  if (cle === "piece") return svgPiece(cause || commande?.piece || "RAM", identifiantModele(commande));
+  if (cle === "piece") {
+    const pieceNom = cause || commande?.piece || "RAM";
+    const pieceSrc = SOURCES_3D_COMPOSANTS[pieceNom] || SOURCES_3D_COMPOSANTS["RAM"];
+    if (pieceSrc) {
+      return `<model-viewer src="${pieceSrc}" alt="Pièce : ${pieceNom}"
+        interaction-prompt="none"
+        style="width:100%;height:100%;--poster-color:transparent;background:transparent;pointer-events:none"></model-viewer>`;
+    }
+    return svgPiece(pieceNom, identifiantModele(commande));
+  }
   return svgOutil(cle);
 }
 
@@ -2868,9 +2839,13 @@ function rendreReparation() {
     const legende = retire ? `Emplacement ${c.nom}` : remplace ? `${c.nom} neuf` : panneVisible ? `${c.nom} — défectueux` : c.nom;
     const contenu = retire
       ? svgEmplacement()
-      : c.nom === "Carte mère"
-        ? svgCarteMere(modele, famille)
-        : svgPiece(c.nom, modele);
+      : (SOURCES_3D_COMPOSANTS[c.nom]
+        ? `<model-viewer src="${SOURCES_3D_COMPOSANTS[c.nom]}" alt="${c.nom}"
+            interaction-prompt="none"
+            style="width:100%;height:100%;--poster-color:transparent;background:transparent;pointer-events:none"></model-viewer>`
+        : c.nom === "Carte mère"
+          ? svgCarteMere(modele, famille)
+          : svgPiece(c.nom, modele));
     return `<button type="button" class="composant ${classes}" style="${style}"
       data-action="composant" data-piece="${c.nom}" title="${legende}">
       ${contenu}<span>${legende}</span></button>`;
@@ -2878,6 +2853,8 @@ function rendreReparation() {
 
   const cpuPos = emplacementComposant("CPU", famille, modele);
   const pateStyle = `left:${cpuPos.x}%;top:${cpuPos.y + cpuPos.h + 2}%;width:${cpuPos.w}%;height:11%`;
+  const boutonPower = `<button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
+                aria-label="Alimentation">${svgPower()}</button>`;
   const interieur = r.capotOuvert
     ? `<div class="interieur">
         <div class="chassis-interieur">${svgDecorInterieur(modele, famille)}${composants}
@@ -2889,10 +2866,14 @@ function rendreReparation() {
         </div>
         <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer</span></button>
       </div>`
-    : `<button type="button" class="capot" data-action="capot">
-        ${svgOrdinateur(modele)}
-        <span>Ouvrir</span>
-      </button>`;
+    : `<div class="capot capot-3d">
+        <div class="pc3d-slot" data-pc3d-slot>
+          ${svgOrdinateur(modele)}
+          <div class="vis-groupe vis-groupe-3d">${vis}</div>
+          ${boutonPower}
+        </div>
+        <button type="button" class="capot-ouvrir" data-action="capot">Ouvrir le capot</button>
+      </div>`;
 
   const pos = r.positionsOutils || positionsOutilsDefaut(r.mission);
   const clesOutils = Object.entries(OUTILS_PAR_CATEGORIE).flatMap(([, cles]) => cles);
@@ -2925,17 +2906,17 @@ function rendreReparation() {
   const retour = r.erreur || r.info;
   const classeOutil = r.outil ? `outil-${estTournevis(r.outil) ? "tournevis" : r.outil}` : "";
 
+  placerModelePc3D(modele);
   afficherOverlay(`
     <div class="reparation scene-reparation vue-bureau ${classeOutil}">
       <div class="bureau" data-action="bureau">
         <div class="bureau-surface">
           <div class="poste-reparation poste-reparation-focus">
-            <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : ""}">
+            <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : "boitier-3d"}">
               <span class="modele-pc-nom">${nomModele}</span>
-              <div class="vis-groupe">${vis}</div>
+              ${r.capotOuvert ? `<div class="vis-groupe">${vis}</div>` : ""}
               ${interieur}
-              <button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
-                aria-label="Alimentation">${svgPower()}</button>
+              ${r.capotOuvert ? boutonPower : ""}
             </div>
           </div>
           <div class="boite-a-outils etabli-atelier couche-bureau" aria-label="Établi">
@@ -2956,6 +2937,10 @@ function rendreReparation() {
       ${r.outil ? `<div class="curseur-outil"${curseurStyle}>${mainTenantOutil(r.outil, r.commande, r.cause)}</div>` : ""}
     </div>
   `, "carte-reparation");
+  requestAnimationFrame(() => {
+    placerModelePc3D(modele);
+    requestAnimationFrame(() => placerModelePc3D(modele));
+  });
 }
 
 function infoReparation(texte) {
@@ -4081,6 +4066,8 @@ function normaliserTouche(touche) {
   return touche.length === 1 ? touche.toLowerCase() : touche;
 }
 
+window.addEventListener("resize", () => { try { positionnerModelePc3D(); } catch (_) {} });
+window.addEventListener("scroll", () => { try { positionnerModelePc3D(); } catch (_) {} }, true);
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
     e.preventDefault();

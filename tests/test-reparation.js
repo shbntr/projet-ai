@@ -42,7 +42,7 @@ context.globalThis = context;
 vm.createContext(context);
 
 let src = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
-src += `\nglobalThis.__api={get etat(){return etat;},nouvellePartie,preparerJour,finaliserAccueil,ouvrirReparation,ouvrirIntervention,preparerMiniJeu,gererReparation,html:()=>overlay.innerHTML,dessiner,svgModelePC,svgOutil,MODELLES_PC,OUTILS_INFO,OUTILS_PAR_CATEGORIE};`;
+src += `\nglobalThis.__api={get etat(){return etat;},nouvellePartie,preparerJour,finaliserAccueil,ouvrirReparation,ouvrirIntervention,preparerMiniJeu,gererReparation,html:()=>overlayContenu.innerHTML,dessiner,svgModelePC,svgOutil,MODELLES_PC,OUTILS_INFO,OUTILS_PAR_CATEGORIE};`;
 vm.runInContext(src, context, { filename: "game.js" });
 const api = context.__api;
 

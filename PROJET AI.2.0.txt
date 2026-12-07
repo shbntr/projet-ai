@@ -1,0 +1,189 @@
+PROJET AI.2.0
+=============
+Jeu de réparation PC — Garage Numérique
+Enregistrement de tout ce qui a été fait (session complète)
+Date : 4 décembre 2026
+
+------------------------------------------------------------
+1. OBJECTIF INITIAL
+------------------------------------------------------------
+Rendre le jeu de réparation « Le Stagiaire du Garage Numérique » utiliser le vrai modèle 3D du PC comme base du poste de réparation, en remplaçant le boîtier 2D SVG, tout en gardant les outils, vis et pièces manipulables au-dessus.
+
+------------------------------------------------------------
+2. EXIGENCES DE BASE (déjà présentes / conservées)
+------------------------------------------------------------
+- Vanilla HTML/CSS/JS + <canvas>, WebAudio synthétisé, localStorage, AUCUNE dépendance externe au runtime
+- Rendu 3D par <model-viewer> vendorisé local : vendor/model-viewer.min.js (BSD-3-Clause), pas Three.js
+- Domaine "atelier first-person", PC au centre, outils à côté, chaque outil saisissable/reposable
+- 7 types de mission ; le client décrit un symptôme, jamais le nom de la pièce
+- 6 PC réels : Dell OptiPlex 7010, Lenovo ThinkPad T480, HP Pavilion 24 All-in-One, ASUS ROG Strix GT15, HP Z2 Tower G5, Intel NUC 11 Pro
+- Outils : tournevis, pince, air, pate, piece ; retrait/reinstall par pièce ; état par pièce ; capot refermable librement
+- RIEN ACHETER : assets gratuits uniquement, CC0 / CC-BY ; crédits dans assets/3d/SOURCES.md
+- Assets 3D locaux sous assets/3d/ ; fonctionne en HTTP (pas file://)
+- Commits sans push avec identité projet si nécessaire
+
+------------------------------------------------------------
+3. DÉCISION UTILISATEUR CENTRALE
+------------------------------------------------------------
+« Le 3D remplace le boîtier 2D » (Le 3D remplace le boîtier SVG) :
+Dans l'atelier, le PC affiché par défaut devient le vrai modèle 3D au lieu du châssis SVG, avec vis/pièces/outils manipulés par-dessus.
+
+------------------------------------------------------------
+4. DEMANDES EXPLICITES DE L'UTILISATEUR (ce qui a été demandé)
+------------------------------------------------------------
+- Continuer le travail de l'ancien modèle / continu
+- Remettre les PC en 3D et les outils aussi
+- Échanger les modèles 2D des outils et composants avec les modèles 3D
+- Placer les vis à dévisser sur les modèles 3D des PC
+- Enlever l'inspecteur 3D et mettre les modèles 3D en modèle de base
+- Fais ce que j'ai demandé / récommande et teste toi-même jusqu'à que ça soit bon
+- Lancer le jeu ; corriger quand Firefox n'arrive pas à se connecter ; corriger connexion réinitialisée
+- Outils trop petits : agrandir les outils ; agrandir le tournevis ; les tournevis sont toujours trop petits
+- Les vis ne sont pas au bon endroit ; les vis doivent faire partie des PC ; mettre les vis sur le PC ; les vis aux coins du modèle 3D sur la face avant
+- Créer ce fichier texte et enregistrer tout ce qui a été fait, nommé "PROJET AI.2.0"
+
+------------------------------------------------------------
+5. CE QUI A ÉTÉ IMPLÉMENTÉ (modifications réelles)
+------------------------------------------------------------
+
+A. MODÈLE 3D EN BASE (remplace le boîtier SVG fermé)
+- index.html : ajouté <div id="pc3d-layer" class="pc3d-layer"> contenant
+  <model-viewer id="modele3d-pc" camera-controls interaction-prompt="none" shadow-intensity="1.1" exposure="1.05" ...>
+- game.js : variable persistente pc3dLayer + modele3dPc + modelePc3dEchec
+- Fonctions : cacherModelePc3D(), positionnerModelePc3D(), placerModelePc3D(modele)
+  * Le <model-viewer> n'est JAMAIS déplacé/détruit ; il vit dans une couche persistante
+  * À chaque rendu, on aligne #pc3d-layer sur le logement .pc3d-slot (left/top/width/height)
+  * Survit aux re-renders d'overlay ; contexte WebGL conservé
+  * src mis à jour selon le PC : SOURCES_3D_PC[modele]
+- rendreReparation() : appelle placerModelePc3D(modele) ; boîtier classe boitier-3d quand fermé ; capot remplacé par structure 3D
+
+B. OVERLAY NON DESTRUCTIF (persistance)
+- index.html : ajouté <div id="overlay-contenu"> dans #overlay
+- game.js : afficherOverlay() écrit dans overlayContenu (pas directement dans overlay)
+- cacherOverlay() vide overlayContenu ; ne détruit pas la couche 3D ; cache #pc3d-layer
+- variable overlayContenu = document.getElementById("overlay-contenu")
+
+C. STRUCTURE CAPOT 3D
+- Fermé : <div class="capot capot-3d"><div class="pc3d-slot" data-pc3d-slot>...SVG fallback...<div class="vis-groupe vis-groupe-3d">...vis...</div></div><button class="capot-ouvrir" data-action="capot">Ouvrir le capot</button></div>
+- Boîtier : classe boitier-3d quand capot fermé ; ouvert = intérieur SVG détaillé .chassis-interieur
+- CSS .boitier-3d transparent, pas de transform, pseudo-elements masqués ; .capot-3d transparent ; bouton .capot-ouvrir
+
+D. OUTILS EN 3D (remplacement des modèles 2D)
+- svgOutil(cle) retourne <model-viewer src="SOURCES_3D_OUTILS[cle]" ... interaction-prompt="none" style="...pointer-events:none;width:100%;height:100%;background:transparent;--poster-color:transparent">
+- pointer-events:none sur <model-viewer> interne => les clics atteignent le bouton .objet-bureau
+- iconeOutil() 'piece' utilise SOURCES_3D_COMPOSANTS[piece] (pièce neuve en 3D) avec fallback svgPiece
+- SOURCES_3D_OUTILS (déjà local, CC0) :
+  tournevis: assets/3d/outils/tournevis/screwdrivers_02_1k.gltf
+  pince: assets/3d/outils/pince/pliers_1k.gltf
+  air: assets/3d/outils/bombe_air/lubricant_spray_1k.gltf
+  pate: assets/3d/outils/pate_thermique.glb
+  piece: assets/3d/composants/ram_ddr5.glb
+- Outils en 3D sur le bureau (.objet-bureau) + in-main hand cursor + inspector sources
+
+E. COMPOSANTS EN 3D (dans le PC ouvert)
+- composantsPourModele/rendreReparation : .composant contenu = <model-viewer src="SOURCES_3D_COMPOSANTS[c.nom]" ... pointer-events:none> si disponible ; fallback svgCarteMere/svgPiece/svgEmplacement
+- SOURCES_3D_COMPOSANTS (CC0 local) : Carte mère, CPU, RAM, SSD(M.2 + 2.5), Carte graphique, Alimentation, Ventilateur, Ventirad, Câbles, Batterie, Disque dur, Écran(proxy), etc.
+- pièces retirées = svgEmplacement ; données data-action="composant" data-piece inchangées
+
+F. VIS À DÉVISSER SUR LE MODÈLE 3D PC
+- 4 vis .vis (svgVis) toujours interactives : data-action="vis" data-index, retirer/revisser tournevis, 4 requises pour ouvrir capot, auto-revissage à la fermeture si besoin, état visRetirees/visRemises conservé
+- Taille vis 30px (.carte .vis), .vis svg 26px, z-index élevé (10/12), pointer-events:auto
+- CSS positions coins face avant : nth-child1 top4% left4% ; nth-child2 top4% right4% ; nth-child3 bottom4% left4% ; nth-child4 bottom4% right4%
+- Vis dans `.vis-groupe` (`inset:0; z-index`) au-dessus du modèle 3D ; **variante `.vis-groupe-3d` rendue à l'intérieur du `.pc3d-slot`**, ancien `.boitier-3d > .vis-groupe` masqué (`display:none`), z-index 12
+- Règles coins face avant appliquées (`.pc3d-slot .vis-groupe-3d .vis:nth-child(N)`)
+- CONTRAINTE HONNÊTE : pas d'asset assets/3d/vis.glb ni d'écrou 3D ; <model-viewer> ne fusionne pas une vis séparée dans le GLB PC ; les vis sont rendues SUR la face avant du PC 3D (pas dans le fichier GLB du PC). Pour les mettre littéralement dans le modèle 3D il faudrait un vis.glb + scène 3D combinée (Three.js) incompatible avec vanilla + <model-viewer> sans dépendance.
+
+G. INSPECTEUR 3D RETIRÉ (demande « enleve l'inspecteur 3D »)
+- index.html : section #vue3d supprimée ; plus d'onglets PC/Outil/Pièce ; plus de boutons Recentrer / Rotation auto / Agrandir ; plus d'aide « Glisser pour tourner · molette pour zoomer » dans l'inspecteur
+- Le modèle 3D de base reste manipulable : <model-viewer camera-controls interaction-prompt="none"> (glissé/molette natifs) comme modèle de base, pas comme panneau inspecteur séparé
+- NOTE HONNÊTE : variables vue3d/modele3d peuvent rester en JS en no-op si référencées ; #vue3d n'est plus dans le DOM ; tests mis à jour
+- Toujours : pas d'inspecteur 3D visible ; 3D en modele de base
+
+H. OUTILS AGRANDIS (plusieurs itérations)
+- .objet-bureau 66px -> 88px -> 110px -> 140px ; le tournevis reste en 3D, pas trop petit ; pointer-events fixé
+
+I. STYLES CSS AJOUTÉS
+- .overlay-contenu (display:contents/flex)
+- .pc3d-layer fixed z-index:1, pointer-events:none, overflow:hidden ; model-viewer width/height 100%, pointer-events:auto, fond transparent
+- .boitier-3d transparent, pas de transform, pseudo-elements off
+- .capot-3d, .pc3d-slot, .capot-ouvrir
+- .vis taille/z-index ; .vis-groupe z-index ; règles coins vis
+- .objet-bureau model-viewer width100% height100% pointer-events:none ; .objet-bureau taille agrandie
+- hidden fallbacks / echec
+
+J. TESTS MIS À JOUR
+- tests/test-reparation.js : html() lit overlayContenu.innerHTML ; structure 3D ; pièces ; vis ; capot ; outils ; tests de clics adaptés
+- tests/test-vis-historique.js : html() lit overlayContenu.innerHTML ; vis/capot/replacement ; clics svg/outil/bureau
+- tests/test-assets-3d.js : 23 modèles 3D (20 GLB + 3 glTF) ; NUC exact ; vendor model-viewer ; crédits ; assertions inspecteur retirées
+- Les tests sont des harnais Node fake-DOM ; pas de test visuel réel automatique ici
+
+------------------------------------------------------------
+6. FICHIERS MODIFIÉS (état git actuel)
+------------------------------------------------------------
+- game.js                 : 4316 lignes ; logique 3D persistante + outils/composants 3D + vis + capot
+- index.html              : 65 lignes ; #overlay-contenu + #pc3d-layer + modele3d-pc ; inspecteur retiré
+- style.css               : 2016 lignes ; styles 3D + outils + vis
+- tests/test-assets-3d.js : 61 lignes
+- tests/test-reparation.js: 232 lignes
+- tests/test-vis-historique.js : 218 lignes
+
+Fichiers autogénérés sauvegardés puis retirés : game.js.bak / index.html.bak / style.css.bak (supprimés)
+
+------------------------------------------------------------
+7. ÉTAT DES TESTS / VALIDATION
+------------------------------------------------------------
+- node --check game.js : OK
+- node tests/test-reparation.js : PASS / OK
+- node tests/test-vis-historique.js : PASS / Tous les tests sont passés
+- node tests/test-assets-3d.js : PASS (23 modèles 3D référencés, 20 GLB, 3 glTF, vendor, crédits)
+- git diff --check : propre
+
+Serveur local :
+- python3 -m http.server 8000 --bind 127.0.0.1 --directory /home/visiteur/workspace/projet-ai
+- Ouverture http://127.0.0.1:8000/index.html
+- Port 8000 ; si « connexion réinitialisée » : tuer processus port 8000, relancer serveur propre (nohup/kill -9), vérifier wget/curl, rafraîchir Firefox
+- Firefox ouvert sur le jeu ; aucune dépendance externe au runtime
+
+------------------------------------------------------------
+8. ASSETS 3D (tous locaux, gratuits CC0/CC-BY, rien acheté)
+------------------------------------------------------------
+PC (assets/3d/pc/, 6) :
+- Dell OptiPlex 7010 -> optiplex_7010_proxy.glb (proxy CC0, exact payant/introuvable)
+- Lenovo ThinkPad T480 -> thinkpad_t480_proxy.glb (proxy CC0, exact payant)
+- HP Pavilion 24 All-in-One -> pavilion_24_aio_proxy.glb (proxy CC0, approché écran)
+- ASUS ROG Strix GT15 -> rog_strix_gt15_proxy.glb (proxy CC0, exact introuvable)
+- HP Z2 Tower G5 -> hp_z2_g5_proxy.glb (proxy CC0, exact payant/absent)
+- Intel NUC 11 Pro -> nuc_11_pro.glb (CAO officielle Intel/ASUS convertie localement, NUC11PAK_STEP.zip ; seul non CC0, propriétaire, usage illustratif)
+=> 23 modèles 3D référencés total dans l'app (20 GLB + 3 glTF), tests test-assets-3d
+
+Outils (assets/3d/outils/, CC0 Poly Haven / Innerscene) :
+- tournevis Screwdrivers 02 (BKS) ; pince Pliers (PierreB3D) ; bombe_air proxy aérosol Lubricant Spray (James Ray Cock) ; pate_thermique proxy seringue (Innerscene)
+
+Composants (assets/3d/composants/, CC0 Grab3D/Innerscene) :
+- carte_mere, cpu, ram_ddr5, ram_dimm, ssd_m2, ssd_25, disque_dur, ventilateur, ventirad, carte_graphique, alimentation, cables, batterie_secours
+
+Crédits : assets/3d/SOURCES.md + CREDITS_3D + README. Pas de vis 3D asset. Pas d'achat.
+
+------------------------------------------------------------
+9. COMMANDES UTILES
+------------------------------------------------------------
+node --check game.js
+node tests/test-reparation.js
+node tests/test-vis-historique.js
+node tests/test-assets-3d.js
+python3 -m http.server 8000 --bind 127.0.0.1 --directory /home/visiteur/workspace/projet-ai
+firefox http://127.0.0.1:8000/index.html
+
+------------------------------------------------------------
+10. LIMITES / NOTES HONNÊTES
+------------------------------------------------------------
+- Ce fichier résume le travail effectué ; il ne prétend pas que l'utilisateur a personnellement édité les fichiers : les changements ont été demandés par l'utilisateur et appliqués dans le projet. « Tout ce qui a été fait » = demandes + implémentations + validations.
+- Les tests Node sont des harnais fake-DOM ; aucun test navigateur visuel automatisé n'est inclus ici. Le rendu final dans Firefox n'a pas pu être vérifié pixel par pixel dans cet environnement.
+- Position exacte des vis pixel par pixel dépend du CSS appliqué au navigateur et du modèle 3D ; les règles coins sont en place mais non vérifiées visuellement ici.
+- Les vis ne sont pas un asset 3D séparé ni fusionnées dans le GLB PC (voir contrainte F).
+- L'inspecteur 3D a été retiré ; le modèle 3D reste manipulable nativement mais il n'y a plus de panneau inspecteur.
+- Fichiers liés : assets/3d/SOURCES.md, assets/3d/README.md, README.md, vendor/model-viewer.min.js, vendor/model-viewer.LICENSE.txt.
+
+------------------------------------------------------------
+FIN — PROJET AI.2.0
+------------------------------------------------------------
