@@ -435,18 +435,19 @@ function positionnerModelePc3D() {
   if (!pc3dLayer || pc3dLayer.classList.contains("cache")) return;
   const slot = overlayContenu?.querySelector?.(".pc3d-slot");
   if (!slot) {
-    pc3dLayer.classList.add("cache");
+    cacherModelePc3D();
     return;
   }
-  const r = slot.getBoundingClientRect();
-  if (!r.width || !r.height) {
-    requestAnimationFrame(positionnerModelePc3D);
-    return;
+  // Garder le modèle 3D DANS le slot (même contexte d'empilement que vis/bouton)
+  if (pc3dLayer.parentElement !== slot) {
+    slot.insertBefore(pc3dLayer, slot.firstChild);
   }
-  pc3dLayer.style.left = r.left + "px";
-  pc3dLayer.style.top = r.top + "px";
-  pc3dLayer.style.width = r.width + "px";
-  pc3dLayer.style.height = r.height + "px";
+  pc3dLayer.style.position = "absolute";
+  pc3dLayer.style.left = "0";
+  pc3dLayer.style.top = "0";
+  pc3dLayer.style.width = "100%";
+  pc3dLayer.style.height = "100%";
+  pc3dLayer.style.zIndex = "1";
 }
 
 function placerModelePc3D(modele) {

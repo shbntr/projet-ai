@@ -309,7 +309,7 @@ kbd {
   top: 8px;
   bottom: auto;
 }
-.carte .pc3d-slot .bouton-power {
+.carte .capot-3d .pc3d-slot .bouton-power {
   position: absolute;
   left: 50%;
   bottom: 11%;
@@ -324,7 +324,7 @@ kbd {
   box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.55);
   background: #7ee787;
 }
-.carte .pc3d-slot .bouton-power svg {
+.carte .capot-3d .pc3d-slot .bouton-power svg {
   width: 26px;
   height: 26px;
 }
@@ -1127,8 +1127,8 @@ kbd {
 .carte .vue-bureau .couche-bureau .zones-externes { position: static; display: block; }
 .carte .vue-bureau .objet-bureau {
   position: absolute;
-  width: 220px;
-  height: 220px;
+  width: 240px;
+  height: 240px;
   min-height: 0;
   padding: 0;
   border: none;
