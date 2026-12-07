@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Le Stagiaire du Garage Numérique</title>
-  <link rel="stylesheet" href="style.css?v=20261207e">
+  <link rel="stylesheet" href="style.css?v=20261207fix23">
 </head>
 <body>
   <main>
@@ -52,7 +52,8 @@
     <div id="overlay" class="overlay cache">
       <!-- Couche persistante du modèle 3D du PC : base de l'atelier -->
       <div id="pc3d-layer" class="pc3d-layer" aria-hidden="true">
-        <model-viewer id="modele3d-pc" camera-controls interaction-prompt="none"
+        <model-viewer id="modele3d-pc" interaction-prompt="none"
+          camera-orbit="-20deg 78deg 92%" field-of-view="auto"
           shadow-intensity="1.1" exposure="1.05" alt="Modèle 3D du PC en réparation"></model-viewer>
       </div>
       <div id="overlay-contenu" class="overlay-contenu"></div>
@@ -60,6 +61,6 @@
   </main>
 
   <script type="module" src="vendor/model-viewer.min.js"></script>
-  <script src="game.js?v=20261207e"></script>
+  <script src="game.js?v=20261207fix23"></script>
 </body>
 </html>

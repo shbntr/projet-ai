@@ -51,11 +51,10 @@ assert.ok(
   "Intel NUC 11 Pro référencé par son modèle CAO exact"
 );
 
-// Les contrôles de manipulation sont présents dans l'inspecteur.
+// L'inspecteur 3D a été retiré : le modèle 3D est en base dans l'atelier.
 const html = fs.readFileSync(path.join(racine, "index.html"), "utf8");
-for (const action of ["recentrer", "rotation", "agrandir"]) {
-}
-assert.ok(/<model-viewer[^>]*camera-controls/.test(html), "caméra manipulable à la souris");
+assert.ok(/id="modele3d-pc"/.test(html), "modèle 3D PC présent en base");
+assert.ok(!/id="vue3d"/.test(html), "inspecteur 3D retiré");
 
 console.log(`OK - ${chemins.length} modèles 3D référencés (${glb} GLB, ${gltf} glTF) sont présents et valides`);
 console.log("PASS");

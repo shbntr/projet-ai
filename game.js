@@ -428,7 +428,13 @@ function descripteur3D(cible) {
 }
 
 function cacherModelePc3D() {
-  if (pc3dLayer) pc3dLayer.classList.add("cache");
+  if (pc3dLayer) {
+    pc3dLayer.classList.add("cache");
+    // remettre le calque à la racine overlay pour ne pas le perdre au prochain render
+    if (pc3dLayer.parentElement && pc3dLayer.parentElement !== overlay) {
+      overlay.insertBefore(pc3dLayer, overlay.firstChild);
+    }
+  }
 }
 
 function positionnerModelePc3D() {
@@ -448,22 +454,33 @@ function positionnerModelePc3D() {
   pc3dLayer.style.width = "100%";
   pc3dLayer.style.height = "100%";
   pc3dLayer.style.zIndex = "1";
+  pc3dLayer.style.pointerEvents = "none";
+  if (modele3dPc) {
+    modele3dPc.style.pointerEvents = "none";
+    modele3dPc.removeAttribute("camera-controls");
+    // Vue fixe côté composants pour aligner le panneau latéral sur le modèle 3D.
+    modele3dPc.setAttribute("camera-orbit", "-18deg 78deg 96%");
+    modele3dPc.setAttribute("field-of-view", "auto");
+  }
 }
 
 function placerModelePc3D(modele) {
-  if (!modele3dPc) return;
-  const slot = overlay.querySelector?.("[data-pc3d-slot]");
-  const src = SOURCES_3D_PC[modele];
-  if (!slot || !src) return;
-  if (typeof modele3dPc.getAttribute === "function" && modele3dPc.getAttribute("src") !== src) {
-    modele3dPc.setAttribute("src", src);
-    modele3dPc.setAttribute("alt", `Modèle 3D : ${MODELLES_PC[modele]?.label || modele}`);
+  if (!pc3dLayer || !modele3dPc) return;
+  const slot = overlayContenu?.querySelector?.(".pc3d-slot");
+  if (!slot) {
+    cacherModelePc3D();
+    return;
   }
-  if (slot.classList) {
-    if (modelePc3dEchec) slot.classList.add("echec");
-    else if (modele3dPc.loaded) slot.classList.add("charge");
+  pc3dLayer.classList.remove("cache");
+  const src = SOURCES_3D_PC[modele];
+  if (src && modele3dPc.getAttribute("src") !== src) {
+    modele3dPc.setAttribute("src", src);
+  }
+  if (src) {
+    pc3dLayer.classList.remove("echec");
   }
   positionnerModelePc3D();
+  requestAnimationFrame(positionnerModelePc3D);
 }
 
 
@@ -623,8 +640,6 @@ function outilPourPiece(piece) {
 const GESTES_REPARATION = {
   power: { label: "Bouton power", outil: null, icone: "interrupteur" },
   cable: { label: "Câble secteur", outil: null, icone: "cable" },
-  tapis: { label: "Tapis ESD", outil: null, icone: "tapis" },
-  esd: { label: "Bracelet ESD", outil: null, icone: "bracelet" },
   sauvegarde: { label: "Clé USB", outil: null, icone: "sauvegarde_usb" },
   test: { label: "Écran test", outil: null, icone: "verifier" },
 };
@@ -703,13 +718,39 @@ const POINTES_TOURNEVIS = {
 
 function svgOutil(cle) {
   const src = SOURCES_3D_OUTILS[cle];
-  if (!src) return "";
+  if (!src) {
+    // Fallback 2D visible pour les gestes/icônes sans modèle 3D dédié.
+    const fallback = {
+      cable: `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><path d="M10 10c8 0 8 28 16 28h12" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/><path d="M10 10c8 0 8 28 16 28h12" fill="none" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/><rect x="34" y="33" width="8" height="10" rx="2" fill="#dfe8f1" stroke="#8d9bab"/><path d="M36 36h1.5M40.5 36H42" stroke="#8d9bab"/></svg>`,
+      sauvegarde_usb: `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><rect x="14" y="10" width="20" height="28" rx="3" fill="#2f7df6" stroke="#d7e8ff"/><rect x="17" y="6" width="14" height="8" rx="1.5" fill="#cfd8e3" stroke="#8d9bab"/><path d="M20 8.5h2M26 8.5h2" stroke="#607080" stroke-width="1.5"/><path d="M24 18v10m-4-4 4 4 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+      verifier: `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><rect x="6" y="8" width="36" height="26" rx="2" fill="#1f2a36" stroke="#8d9bab"/><rect x="9" y="11" width="30" height="18" rx="1" fill="#163a2a"/><path d="M12 25l6-5 5 4 7-8 6 5" fill="none" stroke="#7ee787" stroke-width="2"/><rect x="20" y="34" width="8" height="4" fill="#8d9bab"/><rect x="14" y="38" width="20" height="2" rx="1" fill="#8d9bab"/></svg>`,
+      interrupteur: `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="#2b3948" stroke="#dfe8f1" stroke-width="2"/><path d="M24 16v8" stroke="#7ee787" stroke-width="2.5" stroke-linecap="round"/><path d="M18 20a8 8 0 1 0 12 0" fill="none" stroke="#7ee787" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      test: `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><rect x="6" y="8" width="36" height="26" rx="2" fill="#1f2a36" stroke="#8d9bab"/><rect x="9" y="11" width="30" height="18" rx="1" fill="#163a2a"/><path d="M12 25l6-5 5 4 7-8 6 5" fill="none" stroke="#7ee787" stroke-width="2"/><rect x="20" y="34" width="8" height="4" fill="#8d9bab"/><rect x="14" y="38" width="20" height="2" rx="1" fill="#8d9bab"/></svg>`,
+    };
+    return fallback[cle] || `<svg viewBox="0 0 48 48" class="modele-2d" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="#2b3948" stroke="#9db4cc"/><text x="24" y="29" text-anchor="middle" font-size="18" fill="#ffd166">?</text></svg>`;
+  }
+  // Framing safe par outil (évite les modèles invisibles / trop zoomés).
+  const cadrage = {
+    tournevis: "0deg 75deg 85%",
+    pince: "0deg 75deg 90%",
+    air: "0deg 75deg 90%",
+    pate: "0deg 75deg 95%",
+    piece: "0deg 75deg 85%",
+    cable: "0deg 75deg 90%",
+    test: "0deg 70deg 95%",
+    sauvegarde: "0deg 75deg 95%",
+  };
+  const orbit = cadrage[cle] || "0deg 75deg 90%";
   return `<model-viewer
     src="${src}"
     alt="Outil : ${cle}"
     interaction-prompt="none"
-    style="width:100%;height:100%;--poster-color:transparent;background:transparent;pointer-events:none"
-  >`;
+    camera-orbit="${orbit}"
+    field-of-view="30deg"
+    loading="eager"
+    reveal="auto"
+    style="width:100%;height:100%;--poster-color:transparent;background:transparent;pointer-events:none;display:block;"
+  ></model-viewer>`;
 }
 
 function svgPiece(type, modele) {
@@ -1786,16 +1827,24 @@ function basculerPause() {
 /* ---------- Interface ---------- */
 
 function afficherOverlay(html, classe = "") {
+  // Sauver le calque 3D avant de remplacer le contenu (il peut avoir été déplacé dans le slot)
+  if (pc3dLayer && pc3dLayer.parentElement && pc3dLayer.parentElement !== overlay) {
+    overlay.insertBefore(pc3dLayer, overlay.firstChild);
+  }
   const cible = overlayContenu || overlay;
   cible.innerHTML = `<div class="carte ${classe}">${html}</div>`;
   overlay.classList.remove("cache");
 }
 
 function cacherOverlay() {
+  if (pc3dLayer && pc3dLayer.parentElement && pc3dLayer.parentElement !== overlay) {
+    overlay.insertBefore(pc3dLayer, overlay.firstChild);
+  }
   const cible = overlayContenu || overlay;
   cible.innerHTML = "";
   overlay.classList.add("cache");
   fermerVue3D();
+  cacherModelePc3D();
 }
 
 function majHud() {
@@ -2267,16 +2316,16 @@ function ouvrirIntervention(maison) {
 // droite, petits gestes alignés devant. `a` donne l'angle de pose (degrés).
 function positionsOutilsDefaut(mission) {
   const cles = Object.values(OUTILS_PAR_CATEGORIE).flat();
-  const gestes = ["cable", "tapis", "esd", "test"];
+  const gestes = ["cable", "test"];
   if (mission?.id === "ssd") gestes.push("sauvegarde");
   const pos = {};
 
   const coins = [
-    { x: 7, y: 27, a: -12 },
-    { x: 7, y: 52, a: 8 },
-    { x: 93, y: 27, a: 11 },
-    { x: 93, y: 52, a: -7 },
-    { x: 30, y: 92, a: 3 },
+    { x: 9, y: 24, a: -10 },
+    { x: 9, y: 58, a: 8 },
+    { x: 91, y: 24, a: 10 },
+    { x: 91, y: 58, a: -8 },
+    { x: 24, y: 90, a: 3 },
   ];
   cles.forEach((cle, i) => {
     pos[cle] = coins[i % coins.length];
@@ -2307,8 +2356,6 @@ function preparerMiniJeu(donnees) {
     arretFait: false,
     debranchementFait: false,
     rebranchementFait: false,
-    tapisFait: false,
-    esdFait: false,
     diagnosticFait: false,
     sauvegardeFaite: false,
     mesureFaite: false,
@@ -2857,7 +2904,7 @@ function rendreReparation() {
   const boutonPower = `<button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
                 aria-label="Alimentation">${svgPower()}</button>`;
   const interieur = r.capotOuvert
-    ? `<div class="interieur">
+    ? `<div class="interieur vue-interieur-tour">
         <div class="chassis-interieur">${svgDecorInterieur(modele, famille)}${composants}
           <div class="zone-nettoyage">${poussiere}</div>
           <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}"
@@ -2865,31 +2912,42 @@ function rendreReparation() {
             ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte OK" : "CPU"}</span>
           </button>
         </div>
-        <button type="button" class="capot-fermer" data-action="capot">${svgOrdinateur(modele)}<span>Refermer</span></button>
+        <button type="button" class="capot-fermer" data-action="capot" title="Remettre le panneau latéral">
+          <span class="icone-remonter">↩</span><span>Remettre le panneau</span>
+        </button>
       </div>`
     : `<div class="capot capot-3d">
         <div class="pc3d-slot" data-pc3d-slot>
           ${svgOrdinateur(modele)}
-          <div class="vis-groupe vis-groupe-3d">${vis}</div>
+          <div class="pc-face panneau-lateral" aria-label="Panneau latéral du PC">
+            <div class="panneau-cadre" data-action="capot" title="Retirer le panneau latéral (après avoir retiré les 4 vis)">
+              <span class="poignee-panneau"></span>
+              <span class="texte-panneau">Côté composants</span>
+              <span class="texte-panneau-sub">${r.visRetirees.length >= 4 ? "Cliquer pour retirer le panneau" : "Dévisser les 4 vis puis retirer le panneau"}</span>
+            </div>
+            <div class="vis-groupe vis-groupe-3d">${vis}</div>
+          </div>
           ${boutonPower}
         </div>
-        <button type="button" class="capot-ouvrir" data-action="capot">Ouvrir le capot</button>
+        <button type="button" class="capot-ouvrir" data-action="capot">Retirer le panneau</button>
       </div>`;
 
   const pos = r.positionsOutils || positionsOutilsDefaut(r.mission);
   const clesOutils = Object.entries(OUTILS_PAR_CATEGORIE).flatMap(([, cles]) => cles);
-  const gestesNecessaires = ["cable", "tapis", "esd", "test"];
+  const gestesNecessaires = ["cable", "test"];
   if (r.mission?.id === "ssd") gestesNecessaires.push("sauvegarde");
 
   const renduObjet = (cle, type, label, icone) => {
     const p = pos[cle] || { x: 10, y: 80 };
     const enMain = r.outil === cle;
     const pose = Number.isFinite(p.a) ? p.a : 0;
+    let taille = type === "outil" ? 84 : 72;
+    if (cle === "tournevis") taille = 140;
     return `
       <button type="button" class="objet-bureau ${type} ${enMain ? "en-main" : ""}"
         data-action="${type === "outil" ? "outil" : "geste"}" data-outil="${type === "outil" ? cle : ""}" data-geste="${type === "geste" ? cle : ""}"
         draggable="true" aria-label="${label}" title="${label}"
-        style="left:${p.x}%;top:${p.y}%;--pose:${pose}deg;">
+        style="left:${p.x}%;top:${p.y}%;--pose:${pose}deg;width:${taille}px !important;height:${taille}px !important;min-width:${taille}px !important;min-height:${taille}px !important;max-width:${taille}px !important;max-height:${taille}px !important;transform:translate(-50%,-50%) rotate(${pose}deg) !important;">
         ${icone}<span class="etiquette-objet">${label}</span>
       </button>`;
   };
@@ -2907,7 +2965,6 @@ function rendreReparation() {
   const retour = r.erreur || r.info;
   const classeOutil = r.outil ? `outil-${estTournevis(r.outil) ? "tournevis" : r.outil}` : "";
 
-  placerModelePc3D(modele);
   afficherOverlay(`
     <div class="reparation scene-reparation vue-bureau ${classeOutil}">
       <div class="bureau" data-action="bureau">
@@ -2929,19 +2986,24 @@ function rendreReparation() {
       <div class="bandeau-atelier">
         ${symptome ? `<p class="symptome-atelier"><strong>${r.commande.nom} :</strong> ${symptome}</p>` : ""}
         ${retour ? `<p class="${r.erreur ? "msg-erreur" : "msg-info"}">${retour}</p>` : ""}
-        <button type="button" class="bouton-vue3d" data-action="vue-3d"
-          title="Ouvrir l'inspecteur 3D (modèles locaux)">🧊 Inspecteur 3D</button>
         <p class="aide-survol" data-aide-survol></p>
         <p class="aide-outil">${aideOutil(r.outil)}</p>
       </div>
       <button type="button" class="quitter-reparation quit-discret" data-action="quitter-reparation" title="Quitter">×</button>
+      <div style="position:absolute;left:10px;bottom:8px;font-size:10px;color:#7f93a6;opacity:.8;pointer-events:none">build 2026-12-07-FIX23</div>
       ${r.outil ? `<div class="curseur-outil"${curseurStyle}>${mainTenantOutil(r.outil, r.commande, r.cause)}</div>` : ""}
     </div>
   `, "carte-reparation");
-  requestAnimationFrame(() => {
-    placerModelePc3D(modele);
-    requestAnimationFrame(() => placerModelePc3D(modele));
-  });
+  placerModelePc3D(modele);
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => {
+      placerModelePc3D(modele);
+      requestAnimationFrame(() => placerModelePc3D(modele));
+    });
+  }
+  if (typeof setTimeout === "function") {
+    setTimeout(() => placerModelePc3D(modele), 120);
+  }
 }
 
 function infoReparation(texte) {
@@ -3011,12 +3073,6 @@ function gererGeste(r, geste) {
       r.rebranchementFait = true;
       infoReparation("Câble d'alimentation rebranché.");
     }
-  } else if (geste === "tapis") {
-    r.tapisFait = true;
-    infoReparation("Tapis antistatique posé sur l'établi.");
-  } else if (geste === "esd") {
-    r.esdFait = true;
-    infoReparation("Bracelet attaché au point de terre : vous êtes protégé contre l'électricité statique.");
   } else if (geste === "sauvegarde") {
     r.sauvegardeFaite = true;
     infoReparation("Sauvegarde des données terminée sur la clé USB.");
@@ -3105,13 +3161,13 @@ function gererReparation(action, donnees = {}) {
       r.ouvertureFaite = true;
       r.fermetureFaite = false;
       jouerSon("capot");
-      infoReparation("Boîtier ouvert. Cliquez sur une pièce pour l'inspecter, puis réparez la panne.");
+      infoReparation("Panneau latéral retiré. Cliquez sur une pièce pour l'inspecter, puis réparez la panne.");
     } else {
       if (r.visRemises.length < 4) {
         for (const i of r.visRetirees) if (!r.visRemises.includes(i)) r.visRemises.push(i);
-        infoReparation("Vis revissées automatiquement et boîtier refermé. Rebranchez l'alimentation et lancez le test final.");
+        infoReparation("Panneau remis et vis revissées. Rebranchez l'alimentation et lancez le test final.");
       } else {
-        infoReparation("Boîtier refermé. Rebranchez l'alimentation et lancez le test final.");
+        infoReparation("Panneau remis. Rebranchez l'alimentation et lancez le test final.");
       }
       r.capotOuvert = false;
       r.fermetureFaite = true;

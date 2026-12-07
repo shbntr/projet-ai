@@ -99,9 +99,6 @@ doA("geste", { geste: "power" });
 ok(r().arretFait === true, "le PC peut être éteint");
 doA("geste", { geste: "cable" });
 ok(r().debranchementFait === true, "le câble secteur est retiré");
-doA("geste", { geste: "tapis" });
-doA("geste", { geste: "esd" });
-ok(r().tapisFait && r().esdFait, "tapis et bracelet sont en place");
 
 // Vis apparentes : on les dévisse puis on ouvre le capot.
 doA("outil", { outil: "tournevis" });
@@ -206,8 +203,6 @@ ok(r().cause === "Pâte thermique", "cette panne ne demande pas de remplacement 
 ok(api.html().includes("boitier"), "la vue PC est affichée");
 doA("geste", { geste: "power" });
 doA("geste", { geste: "cable" });
-doA("geste", { geste: "tapis" });
-doA("geste", { geste: "esd" });
 doA("outil", { outil: "tournevis" });
 for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");

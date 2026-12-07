@@ -214,14 +214,23 @@ kbd {
 .pc3d-layer {
   position: fixed;
   z-index: 3;
-  pointer-events: none;
+  pointer-events: none !important;
   overflow: hidden;
+}
+/* Quand le modèle 3D est placé dans le slot, il remplit le PC */
+.pc3d-slot .pc3d-layer {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
 }
 .pc3d-layer model-viewer {
   display: block;
   width: 100%;
   height: 100%;
-  pointer-events: auto;
+  pointer-events: none;
   --poster-color: transparent;
   background: transparent;
 }
@@ -230,12 +239,24 @@ kbd {
 }
 
 /* Boîtier 3D : le vrai modèle remplace le dessin SVG fermé */
-.carte .boitier.boitier-3d {
+.carte .boitier.boitier-3d,
+.carte .boitier.boitier-3d.modele-mini-pc,
+.carte .boitier.boitier-3d.modele-portable-pro,
+.carte .boitier.boitier-3d.modele-aio-famille,
+.carte .boitier.boitier-3d.modele-tour-bureau,
+.carte .boitier.boitier-3d.modele-tour-gamer,
+.carte .boitier.boitier-3d.modele-station-travail {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  transform: none;
+  transform: none !important;
   transform-style: flat;
+  width: min(620px, 92vw) !important;
+  max-width: 620px !important;
+  height: 460px !important;
+  min-height: 460px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 .carte .boitier.boitier-3d::before,
 .carte .boitier.boitier-3d::after {
@@ -261,10 +282,11 @@ kbd {
 .carte .boitier-3d .capot.capot-3d {
   position: absolute;
   inset: 0;
-  min-height: 420px;
+  min-height: 460px;
 }
 .carte .vue-bureau .poste-reparation-focus .boitier-3d .pc3d-slot {
-  min-height: 420px;
+  min-height: 460px;
+  height: 100%;
 }
 .carte .capot-3d .pc3d-slot > svg,
 .carte .capot-3d .pc3d-slot > .modele-2d {
@@ -274,24 +296,132 @@ kbd {
   height: 100%;
   visibility: hidden;
 }
+.carte .capot-3d .pc3d-slot > .pc3d-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1 !important;
+  pointer-events: none;
+}
 /* Les vis et le bouton d'alim sont dans le slot (au-dessus du modèle 3D) */
 .carte .capot-3d .pc3d-slot .vis-groupe-3d,
 .carte .capot-3d .pc3d-slot .bouton-power {
   position: absolute;
 }
+
+/* Panneau face avant visible sur le PC 3D (repère pour vis / alim) */
+.carte .pc-face {
+  position: absolute;
+  left: 52%;
+  top: 49%;
+  width: 44%;
+  height: 80%;
+  transform: translate(-50%, -50%) perspective(1200px) rotateY(-8deg);
+  transform-origin: 50% 50%;
+  z-index: 30;
+  pointer-events: none;
+  border: none;
+  background: transparent;
+}
+/* Panneau latéral intégré au modèle 3D (côté composants) */
+.carte .boitier.modele-tour-bureau .pc-face { width: 41%; height: 78%; top: 49%; left: 53%; }
+.carte .boitier.modele-tour-gamer .pc-face { width: 38%; height: 80%; top: 49%; left: 53%; }
+.carte .boitier.modele-station-travail .pc-face { width: 43%; height: 80%; top: 49%; left: 53%; }
+.carte .boitier.modele-mini-pc .pc-face { width: 54%; height: 40%; top: 52%; left: 50%; transform: translate(-50%, -50%) perspective(1200px) rotateX(6deg); }
+.carte .boitier.modele-portable-pro .pc-face { width: 78%; height: 40%; top: 56%; left: 50%; transform: translate(-50%, -50%) perspective(1200px) rotateX(16deg); }
+.carte .boitier.modele-aio-famille .pc-face { width: 68%; height: 60%; top: 45%; left: 50%; transform: translate(-50%, -50%); }
+
+.carte .panneau-cadre {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(140, 155, 170, 0.55);
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.18), rgba(255,255,255,0.05) 12%, rgba(0,0,0,0.06) 50%, rgba(255,255,255,0.04) 88%, rgba(0,0,0,0.22)),
+    linear-gradient(180deg, #6b7683 0%, #5f6b78 35%, #586471 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.08),
+    inset 0 0 0 2px rgba(0,0,0,0.18),
+    0 2px 6px rgba(0,0,0,0.25);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.carte .panneau-cadre::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  bottom: 10px;
+  border: 1px solid rgba(0,0,0,0.18);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.carte .panneau-cadre:hover { border-color: rgba(255, 209, 102, 0.75); box-shadow: 0 0 0 2px rgba(255,209,102,0.18), inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 0 2px rgba(0,0,0,0.18); }
+.carte .poignee-panneau {
+  position: absolute;
+  right: 18px;
+  top: 45%;
+  width: 10px;
+  height: 56px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #7f8c9a, #4f5d6b);
+  border: 1px solid rgba(255,255,255,0.25);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.25);
+}
+.carte .texte-panneau {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(232, 238, 245, 0.62);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.carte .texte-panneau-sub {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: rgba(255, 209, 102, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.carte .pc-face-label {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10,15,20,0.72);
+  color: #c9d3df;
+  font-size: 0.58rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.carte .pc-face .vis-groupe-3d { position: absolute; inset: 0; }
+.carte .pc-face .bouton-power { pointer-events: auto; }
+
 .carte .capot-3d .capot-ouvrir {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  bottom: 6px;
   transform: translateX(-50%);
-  z-index: 20;
+  z-index: 60;
   margin: 0;
-  padding: 7px 16px;
-  background: rgba(20, 28, 38, 0.88);
+  padding: 8px 18px;
+  background: rgba(20, 28, 38, 0.94);
   color: #ffd166;
   border: 1px solid #ffd166;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: bold;
   cursor: pointer;
   pointer-events: auto;
@@ -311,19 +441,22 @@ kbd {
 }
 .carte .capot-3d .pc3d-slot .bouton-power {
   position: absolute;
-  left: 50%;
-  bottom: 11%;
+  left: 34%;
+  bottom: 18%;
   top: auto;
   right: auto;
   transform: translateX(-50%);
-  width: 58px;
-  height: 58px;
-  z-index: 40;
-  pointer-events: auto;
-  border: 3px solid #e8eef5;
-  box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.55);
-  background: #7ee787;
+  width: 46px;
+  height: 46px;
+  z-index: 60;
+  pointer-events: auto !important;
+  border: 2px solid #eef4fb;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.55);
+  background: radial-gradient(circle at 35% 35%, #b7ffbf, #62d16c 70%);
 }
+.carte .boitier.modele-mini-pc .capot-3d .pc3d-slot .bouton-power { left: 50%; bottom: 24%; width: 40px; height: 40px; }
+.carte .boitier.modele-portable-pro .capot-3d .pc3d-slot .bouton-power { left: 50%; bottom: 30%; width: 38px; height: 38px; }
+.carte .boitier.modele-aio-famille .capot-3d .pc3d-slot .bouton-power { left: 50%; bottom: 18%; }
 .carte .capot-3d .pc3d-slot .bouton-power svg {
   width: 26px;
   height: 26px;
@@ -489,26 +622,22 @@ kbd {
   border-color: #ffd166;
 }
 
-.carte .boitier.modele-mini-pc .vis {
-  width: 22px;
-  height: 22px;
-}
+.carte .boitier.modele-mini-pc:not(.boitier-3d) .vis { width: 22px; height: 22px; }
+.carte .boitier.modele-mini-pc:not(.boitier-3d) { width: min(360px, 100%); height: 300px; transform: rotateX(6deg) rotateY(-10deg); }
+.carte .boitier.modele-mini-pc:not(.boitier-3d) .vis:nth-child(1) { top: 24%; left: 24%; }
+.carte .boitier.modele-mini-pc:not(.boitier-3d) .vis:nth-child(2) { top: 24%; right: 24%; }
+.carte .boitier.modele-mini-pc:not(.boitier-3d) .vis:nth-child(3) { bottom: 24%; left: 24%; }
+.carte .boitier.modele-mini-pc:not(.boitier-3d) .vis:nth-child(4) { bottom: 24%; right: 24%; }
 
-.carte .boitier.modele-mini-pc { width: min(360px, 100%); height: 300px; transform: rotateX(6deg) rotateY(-10deg); }
-.carte .boitier.modele-mini-pc .vis:nth-child(1) { top: 24%; left: 24%; }
-.carte .boitier.modele-mini-pc .vis:nth-child(2) { top: 24%; right: 24%; }
-.carte .boitier.modele-mini-pc .vis:nth-child(3) { bottom: 24%; left: 24%; }
-.carte .boitier.modele-mini-pc .vis:nth-child(4) { bottom: 24%; right: 24%; }
+.carte .boitier.modele-portable-pro:not(.boitier-3d) { width: min(620px, 100%); height: 300px; transform: rotateX(8deg) rotateY(-5deg); border-radius: 14px; }
+.carte .boitier.modele-portable-pro:not(.boitier-3d) .vis:nth-child(1) { top: auto; bottom: 8px; left: 22%; }
+.carte .boitier.modele-portable-pro:not(.boitier-3d) .vis:nth-child(2) { top: auto; bottom: 8px; left: 40%; }
+.carte .boitier.modele-portable-pro:not(.boitier-3d) .vis:nth-child(3) { top: auto; bottom: 8px; left: 58%; }
+.carte .boitier.modele-portable-pro:not(.boitier-3d) .vis:nth-child(4) { top: auto; bottom: 8px; left: 76%; }
 
-.carte .boitier.modele-portable-pro { width: min(620px, 100%); height: 300px; transform: rotateX(8deg) rotateY(-5deg); border-radius: 14px; }
-.carte .boitier.modele-portable-pro .vis:nth-child(1) { top: auto; bottom: 8px; left: 22%; }
-.carte .boitier.modele-portable-pro .vis:nth-child(2) { top: auto; bottom: 8px; left: 40%; }
-.carte .boitier.modele-portable-pro .vis:nth-child(3) { top: auto; bottom: 8px; left: 58%; }
-.carte .boitier.modele-portable-pro .vis:nth-child(4) { top: auto; bottom: 8px; left: 76%; }
-
-.carte .boitier.modele-aio-famille { width: min(640px, 100%); height: 380px; transform: rotateX(3deg) rotateY(-4deg); border-radius: 12px; }
-.carte .boitier.modele-tour-gamer { transform: rotateX(5deg) rotateY(-8deg); }
-.carte .boitier.modele-station-travail { width: min(520px, 100%); height: 390px; transform: rotateX(4deg) rotateY(-6deg); }
+.carte .boitier.modele-aio-famille:not(.boitier-3d) { width: min(640px, 100%); height: 380px; transform: rotateX(3deg) rotateY(-4deg); border-radius: 12px; }
+.carte .boitier.modele-tour-gamer:not(.boitier-3d) { transform: rotateX(5deg) rotateY(-8deg); }
+.carte .boitier.modele-station-travail:not(.boitier-3d) { width: min(520px, 100%); height: 390px; transform: rotateX(4deg) rotateY(-6deg); }
 
 .carte .pc-cible {
   position: absolute;
@@ -741,7 +870,7 @@ kbd {
   color: #9db4cc;
 }
 
-.carte .outil {
+.carte .outil:not(.objet-bureau) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -757,7 +886,7 @@ kbd {
   cursor: pointer;
 }
 
-.carte .outil.actif {
+.carte .outil.actif:not(.objet-bureau) {
   border-color: #ffd166;
   background: #3a3320;
   color: #ffd166;
@@ -1050,7 +1179,7 @@ kbd {
 .carte .scene-reparation { position: relative; padding: 8px; perspective: 1400px; }
 .carte .scene-reparation .poste-reparation-focus { min-height: 430px; width: 100%; display: flex; align-items: center; justify-content: center; }
 .carte .scene-reparation .boitier { max-width: 560px; flex: 0 1 560px; margin-left: auto; margin-right: auto; }
-.carte .scene-reparation .boitier.boitier-3d { width: min(560px, 92vw); min-height: 420px; margin-left: auto; margin-right: auto; }
+.carte .scene-reparation .boitier.boitier-3d { width: min(560px, 92vw); min-height: 460px; margin-left: auto; margin-right: auto; }
 .carte .etabli-atelier {
   flex: none; max-width: none; max-height: none; overflow: visible;
   display: flex; align-items: center; justify-content: center; gap: 12px;
@@ -1070,7 +1199,7 @@ kbd {
 .carte .vue-bureau .bureau { width: 100%; }
 .carte .vue-bureau .bureau-surface {
   position: relative;
-  min-height: 560px;
+  min-height: 700px;
   padding: 18px 18px 24px;
   background:
     linear-gradient(180deg, rgba(255,255,255,.06), transparent 30%),
@@ -1079,7 +1208,7 @@ kbd {
   border: 2px solid #8a6a4a;
   border-radius: 12px;
   box-shadow: inset 0 0 60px rgba(0,0,0,.35);
-  overflow: hidden;
+  overflow: visible;
 }
 /* Tapis antistatique sous le PC et éclairage de la paillasse. */
 .carte .vue-bureau .bureau-surface::before {
@@ -1127,66 +1256,108 @@ kbd {
 .carte .vue-bureau .couche-bureau .zones-externes { position: static; display: block; }
 .carte .vue-bureau .objet-bureau {
   position: absolute;
-  width: 240px;
-  height: 240px;
+  width: 140px;
+  height: 140px;
   min-height: 0;
-  padding: 0;
-  border: none;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
   border-radius: 0;
-  background: none;
-  box-shadow: none;
-  transform: translate(-50%, -50%) rotate(var(--pose, 0deg));
+  background: none !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%) rotate(var(--pose, 0deg)) !important;
   transform-origin: 50% 80%;
   cursor: grab;
   pointer-events: auto;
-  z-index: 20;
-  transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+  z-index: 30;
+  transition: filter 0.16s ease, opacity 0.16s ease;
+  overflow: visible !important;
+  display: block !important;
+  flex: none !important;
+  gap: 0 !important;
+}
+.carte .vue-bureau .objet-bureau.outil,
+.carte .vue-bureau .objet-bureau.outil:hover,
+.carte .vue-bureau .objet-bureau.outil:focus-visible,
+.carte .vue-bureau .objet-bureau.outil:active,
+.carte .vue-bureau .objet-bureau.outil.en-main {
+  width: 84px !important;
+  height: 84px !important;
+  min-width: 84px !important;
+  min-height: 84px !important;
+  max-width: 84px !important;
+  max-height: 84px !important;
+}
+.carte .vue-bureau .objet-bureau.outil[data-outil="tournevis"],
+.carte .vue-bureau .objet-bureau.outil[data-outil="tournevis"]:hover,
+.carte .vue-bureau .objet-bureau.outil[data-outil="tournevis"]:focus-visible,
+.carte .vue-bureau .objet-bureau.outil[data-outil="tournevis"]:active,
+.carte .vue-bureau .objet-bureau.outil[data-outil="tournevis"].en-main {
+  width: 140px !important;
+  height: 140px !important;
+  min-width: 140px !important;
+  min-height: 140px !important;
+  max-width: 140px !important;
+  max-height: 140px !important;
+}
+.carte .vue-bureau .objet-bureau.geste,
+.carte .vue-bureau .objet-bureau.geste:hover,
+.carte .vue-bureau .objet-bureau.geste:focus-visible,
+.carte .vue-bureau .objet-bureau.geste:active,
+.carte .vue-bureau .objet-bureau.geste.en-main {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+  max-width: 72px !important;
+  max-height: 72px !important;
 }
 .carte .vue-bureau .objet-bureau:hover,
-.carte .vue-bureau .objet-bureau:focus-visible {
-  transform: translate(-50%, -50%) rotate(var(--pose, 0deg));
+.carte .vue-bureau .objet-bureau:focus-visible,
+.carte .vue-bureau .objet-bureau:focus {
+  transform: translate(-50%, -50%) rotate(var(--pose, 0deg)) !important;
   filter: brightness(1.08);
   z-index: 30;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
 }
-.carte .vue-bureau .objet-bureau:active { cursor: grabbing; }
+.carte .vue-bureau .objet-bureau:active {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) rotate(var(--pose, 0deg)) !important;
+}
 .carte .vue-bureau .objet-bureau.en-main {
   opacity: 0.28;
   filter: grayscale(0.6);
-  transform: translate(-50%, -50%) rotate(var(--pose, 0deg)) scale(1);
+  transform: translate(-50%, -50%) rotate(var(--pose, 0deg)) !important;
 }
 .carte .vue-bureau .objet-bureau .modele-2d {
   width: 100%;
   height: 100%;
+  display: block;
   filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.5));
 }
 .carte .vue-bureau .objet-bureau model-viewer {
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  display: block !important;
+  pointer-events: none !important;
   --poster-color: transparent;
+  --progress-bar-color: transparent;
+  --progress-bar-height: 0px;
   background: transparent;
   filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.5));
 }
-.carte .vue-bureau .objet-bureau .etiquette-objet {
-  display: block;
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 2px);
-  transform: translateX(-50%);
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: rgba(10, 15, 20, 0.9);
-  color: #e8eef5;
-  font-size: 0.68rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s ease;
+.carte .vue-bureau .objet-bureau model-viewer::part(default-progress-bar) {
+  display: none !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  background: transparent !important;
 }
-.carte .vue-bureau .objet-bureau:hover .etiquette-objet,
-.carte .vue-bureau .objet-bureau:focus-visible .etiquette-objet { opacity: 1; }
+.carte .vue-bureau .objet-bureau .etiquette-objet {
+  display: none !important;
+}
 
 /* L'outil en main met en évidence les zones sur lesquelles il peut agir. */
 .carte .reparation.outil-tournevis .vis,
@@ -1261,7 +1432,7 @@ kbd {
   letter-spacing: 0.05em;
 }
 
-.carte .outil {
+.carte .outil:not(.objet-bureau) {
   min-height: 42px;
   padding: 4px 6px;
   font-size: 0.76rem;
@@ -1269,16 +1440,16 @@ kbd {
   user-select: none;
 }
 
-.carte .outil:active {
+.carte .outil:not(.objet-bureau):active {
   cursor: grabbing;
 }
 
-.carte .outil .modele-2d {
+.carte .outil:not(.objet-bureau) .modele-2d {
   width: 30px;
   height: 30px;
 }
 
-.carte .outil[data-outil^="tournevis"] .modele-2d {
+.carte .outil:not(.objet-bureau)[data-outil^="tournevis"] .modele-2d {
   width: 40px;
   height: 30px;
 }
@@ -1745,9 +1916,9 @@ kbd {
 .carte .curseur-outil {
   position: absolute;
   z-index: 100;
-  width: 92px;
-  height: 92px;
-  margin: -22px 0 0 -22px;
+  width: 140px;
+  height: 140px;
+  margin: -30px 0 0 -30px;
   pointer-events: none;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
 }
@@ -1763,8 +1934,8 @@ kbd {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 62px;
-  height: 62px;
+  width: 92px;
+  height: 92px;
   z-index: 2;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
 }
@@ -2062,21 +2233,27 @@ kbd {
 }
 .carte .pc3d-slot .vis-groupe .vis,
 .carte .pc3d-slot .vis-groupe-3d .vis {
-  pointer-events: auto;
+  pointer-events: auto !important;
   z-index: 40;
-  width: 40px;
-  height: 40px;
-  background: rgba(141, 155, 171, 0.98);
-  border: 2px solid #eef4fb;
-  box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 3px 8px rgba(0,0,0,.5);
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 30% 30%, #d7dde3 0%, #b0bac4 35%, #7f8a95 100%);
+  border: 1px solid rgba(236, 242, 248, 0.9);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 1px 2px rgba(255,255,255,.55), 0 2px 4px rgba(0,0,0,.45);
 }
+.carte .pc3d-slot .vis-groupe .vis::before,
+.carte .pc3d-slot .vis-groupe-3d .vis::before { width: 9px; height: 2px; background: #5a646f; box-shadow: none; }
+.carte .pc3d-slot .vis-groupe .vis::after,
+.carte .pc3d-slot .vis-groupe-3d .vis::after { width: 2px; height: 9px; background: #5a646f; box-shadow: none; }
+.carte .pc3d-slot .vis-groupe .vis:hover,
+.carte .pc3d-slot .vis-groupe-3d .vis:hover { filter: brightness(1.1); transform: scale(1.08); }
 .carte .pc3d-slot .vis-groupe .vis svg,
 .carte .pc3d-slot .vis-groupe-3d .vis svg { width: 28px; height: 28px; }
 .carte .pc3d-slot .vis-groupe .vis:nth-child(1),
-.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(1) { top: 10%; left: 28%; right: auto; bottom: auto; }
+.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(1) { top: 10px; left: 10px; right: auto; bottom: auto; }
 .carte .pc3d-slot .vis-groupe .vis:nth-child(2),
-.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(2) { top: 10%; right: 28%; left: auto; bottom: auto; }
+.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(2) { top: 10px; right: 10px; left: auto; bottom: auto; }
 .carte .pc3d-slot .vis-groupe .vis:nth-child(3),
-.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(3) { bottom: 18%; left: 28%; top: auto; right: auto; }
+.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(3) { bottom: 10px; left: 10px; top: auto; right: auto; }
 .carte .pc3d-slot .vis-groupe .vis:nth-child(4),
-.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(4) { bottom: 18%; right: 28%; left: auto; top: auto; }
+.carte .pc3d-slot .vis-groupe-3d .vis:nth-child(4) { bottom: 10px; right: 10px; left: auto; top: auto; }
