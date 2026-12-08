@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <defs>
+    <radialGradient id="cap" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff9a8e"/>
+      <stop offset="100%" stop-color="#c94b3a"/>
+    </radialGradient>
+    <radialGradient id="rim" cx="35%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#7a2e27"/>
+      <stop offset="100%" stop-color="#4a1714"/>
+    </radialGradient>
+    <style>
+      .turn { transform-origin: 32px 32px; animation: turn 0.7s linear infinite; }
+      @keyframes turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+  </defs>
+  <!-- ombre -->
+  <ellipse cx="32" cy="36" rx="22" ry="20" fill="#000" opacity=".18"/>
+  <!-- poignée vue de dos -->
+  <g class="turn">
+    <circle cx="32" cy="32" r="22" fill="url(#rim)"/>
+    <circle cx="32" cy="32" r="19" fill="url(#cap)" stroke="#a33a2f" stroke-width="1.2"/>
+    <!-- rainures de prise -->
+    <g stroke="#8a2f24" stroke-width="2" stroke-linecap="round" opacity=".55">
+      <path d="M32 16v6"/><path d="M32 42v6"/>
+      <path d="M16 32h6"/><path d="M42 32h6"/>
+      <path d="M21 21l4.2 4.2"/><path d="M38.8 38.8l4.2 4.2"/>
+      <path d="M43 21l-4.2 4.2"/><path d="M25.2 38.8 21 43"/>
+    </g>
+    <!-- méplat central / capuchon -->
+    <circle cx="32" cy="32" r="9" fill="#d95a4a" stroke="#a33a2f" stroke-width="1"/>
+    <circle cx="32" cy="32" r="5.5" fill="#e86a5a" stroke="#b84539" stroke-width="1"/>
+    <path d="M28 32h8M32 28v8" stroke="#ffd7d2" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
+    <!-- reflet -->
+    <path d="M22 24c2.5-4 6-6.5 10-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".35"/>
+  </g>
+</svg>

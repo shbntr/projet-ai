@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <style>
+    .pulse { animation: pulse 1s ease-in-out infinite; transform-origin: 46px 40px; }
+    @keyframes pulse { 0%,100%{opacity:.4; transform:scale(.9);} 50%{opacity:1; transform:scale(1.2);} }
+  </style>
+  <path d="M10 18c10 0 10 20 24 20h10" fill="none" stroke="#1b2430" stroke-width="7" stroke-linecap="round"/>
+  <path d="M10 18c10 0 10 20 24 20h10" fill="none" stroke="#7ee787" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M10 18c10 0 10 20 24 20" fill="none" stroke="#5ad36a" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+  <rect x="42" y="32" width="14" height="14" rx="2.5" fill="#dfe8f1" stroke="#8d9bab" stroke-width="1.5"/>
+  <rect x="46" y="28" width="2" height="4" rx="0.5" fill="#9aa9ba"/>
+  <rect x="50" y="28" width="2" height="4" rx="0.5" fill="#9aa9ba"/>
+  <circle class="pulse" cx="49" cy="39" r="2.5" fill="#7ee787"/>
+</svg>

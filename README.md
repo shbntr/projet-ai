@@ -83,11 +83,14 @@ et la préférence son via `localStorage` (`garage_record`, `garage_audio`).
 ## Utilisation
 
 ```bash
-# Lancer le jeu en local
-python3 -m http.server 8000
+# Lancer le serveur applicatif Python (sert le jeu + reçoit les logs)
+python3 server.py --host 127.0.0.1 --port 8000
 
 # Puis ouvrir http://localhost:8000 dans le navigateur
 ```
+
+Les actions du jeu (démarrage, accueil, réparation, erreurs, etc.) sont envoyées à `POST /api/log`
+et écrites dans les logs du serveur Python.
 
 Un serveur HTTP est nécessaire : `<model-viewer>` est chargé comme module JavaScript et
 les fichiers GLTF sont récupérés par le navigateur. Ouvrir `index.html` en `file://`
@@ -95,7 +98,7 @@ affiche le jeu 2D, mais l'inspecteur 3D reste indisponible.
 
 ## Le jeu
 
-Ouvrez `index.html` dans un navigateur (ou utilisez `python3 -m http.server 8000`).
+Ouvrez `index.html` dans un navigateur après avoir lancé `python3 server.py`.
 
 - **Déplacement** : flèches ou `ZQSD` · **Action** : `E` · **Dialogue** : `Entrée`, réponses `1`–`7`
   · **Pause** : `P` · **Commande active** : clic dans le carnet.

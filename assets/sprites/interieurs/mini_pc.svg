@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1000" height="1000">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3d4957"/><stop offset="100%" stop-color="#171e27"/></linearGradient>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e6a48"/><stop offset="100%" stop-color="#123d2a"/></linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="0.8" stdDeviation="0.8" flood-color="#000" flood-opacity=".4"/></filter>
+  </defs>
+  <rect width="100" height="100" fill="#121820"/>
+  <rect x="10" y="18" width="80" height="64" rx="4" fill="url(#metal)" stroke="#6b7a8c" stroke-width=".8"/>
+  <rect x="13" y="21" width="74" height="58" rx="3" fill="#1a232d" stroke="#4f5d6e" stroke-width=".5"/>
+  <g filter="url(#soft)">
+    <rect x="18" y="28" width="54" height="42" rx="2" fill="url(#pcb)" stroke="#7ee787" stroke-width=".45"/>
+    <g fill="none" stroke="#7fd79a" stroke-width=".35" opacity=".5"><path d="M24 38c8 0 8 8 16 8s10-6 18-4"/><path d="M24 56c8 0 10 6 18 6h14"/></g>
+    <!-- ventilateur central -->
+    <circle cx="45" cy="48" r="13" fill="#151d26" stroke="#7a8797" stroke-width=".7"/>
+    <circle cx="45" cy="48" r="4" fill="#2f3a47" stroke="#6b7a8c" stroke-width=".5"/>
+    <g stroke="#8d9bab" stroke-width=".8" stroke-linecap="round">
+      <path d="M45 36v4"/><path d="M45 56v4"/><path d="M33 48h4"/><path d="M53 48h4"/>
+      <path d="M36.5 39.5l2.8 2.8"/><path d="M50.7 53.7l2.8 2.8"/><path d="M53.5 39.5l-2.8 2.8"/><path d="M39.3 53.7l-2.8 2.8"/>
+    </g>
+    <!-- RAM SO-DIMM -->
+    <rect x="60" y="34" width="8" height="18" rx=".7" fill="#2a3542" stroke="#8d9bab" stroke-width=".5"/>
+    <rect x="61.2" y="35.5" width="5.6" height="15" rx=".4" fill="#3a4654"/>
+    <!-- SSD M.2 -->
+    <rect x="22" y="62" width="20" height="5.5" rx=".7" fill="#2f3946" stroke="#8d9bab" stroke-width=".4"/>
+    <rect x="23.5" y="63" width="5" height="3.5" rx=".4" fill="#1f2833"/>
+    <text x="35" y="66.2" font-size="2.4" font-family="Arial" fill="#cfd8e3">NVMe</text>
+    <!-- antenne wifi / ports -->
+    <rect x="58" y="60" width="10" height="6" rx=".8" fill="#202a35" stroke="#8d9bab" stroke-width=".4"/>
+    <circle cx="61" cy="63" r="1" fill="#7ee787" opacity=".8"/><circle cx="65" cy="63" r="1" fill="#4aa3df" opacity=".8"/>
+  </g>
+  <!-- ports arrière suggestion -->
+  <g fill="#0f151c" stroke="#6b7a8c" stroke-width=".4">
+    <rect x="20" y="20.5" width="8" height="3" rx=".5"/><rect x="30" y="20.5" width="10" height="3" rx=".5"/><rect x="42" y="20.5" width="6" height="3" rx=".5"/><rect x="50" y="20.5" width="6" height="3" rx=".5"/>
+  </g>
+  <g fill="#c7d3df" stroke="#7f8ea1" stroke-width=".25">
+    <circle cx="14" cy="22" r="1.2"/><circle cx="86" cy="22" r="1.2"/><circle cx="14" cy="78" r="1.2"/><circle cx="86" cy="78" r="1.2"/>
+  </g>
+</svg>

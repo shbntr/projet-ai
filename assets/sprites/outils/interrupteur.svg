@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <style>
+    .ring { animation: ring 1.2s ease-in-out infinite; transform-origin: 32px 32px; }
+    @keyframes ring { 0%,100%{opacity:.35; transform:scale(1);} 50%{opacity:1; transform:scale(1.06);} }
+  </style>
+  <circle cx="32" cy="32" r="20" fill="#2b3948" stroke="#dfe8f1" stroke-width="2"/>
+  <circle class="ring" cx="32" cy="32" r="16" fill="none" stroke="#7ee787" stroke-width="2" opacity=".5"/>
+  <path d="M32 20v12" stroke="#7ee787" stroke-width="3" stroke-linecap="round"/>
+  <path d="M23 26a11 11 0 1 0 18 0" fill="none" stroke="#7ee787" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

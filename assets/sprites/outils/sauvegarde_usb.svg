@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <style>
+    .arrow { animation: bob 1s ease-in-out infinite; }
+    @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(3px);} }
+  </style>
+  <rect x="18" y="16" width="28" height="38" rx="4" fill="#2f7df6" stroke="#cfe2ff" stroke-width="1.5"/>
+  <rect x="22" y="8" width="20" height="10" rx="2" fill="#d7e2ee" stroke="#8fa1b5" stroke-width="1.2"/>
+  <rect x="26" y="11" width="3" height="3" rx="0.5" fill="#607080"/>
+  <rect x="35" y="11" width="3" height="3" rx="0.5" fill="#607080"/>
+  <circle cx="32" cy="34" r="9" fill="#1f5fc2"/>
+  <g class="arrow" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M32 28v12"/><path d="M27 35l5 5 5-5"/>
+  </g>
+</svg>

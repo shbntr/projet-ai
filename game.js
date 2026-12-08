@@ -5,24 +5,101 @@ if (typeof window !== "undefined") {
     box.style.cssText = "position:fixed;z-index:99999;inset:0;overflow:auto;margin:0;padding:16px;background:#111;color:#ff6b6b;font:14px/1.4 monospace;white-space:pre-wrap";
     box.textContent = String(msg) + "\n" + src + ":" + line + ":" + col + "\n" + (err && err.stack ? err.stack : "");
     (document.body || document.documentElement).appendChild(box);
+    try { if (typeof journaliserJeu === "function") journaliserJeu("erreur_js", { message: String(msg), source: String(src), ligne: line, colonne: col }, "error"); } catch (_) {}
   };
   window.addEventListener("unhandledrejection", function (e) {
     const box = document.createElement("pre");
     box.style.cssText = "position:fixed;z-index:99999;inset:0;overflow:auto;margin:0;padding:16px;background:#111;color:#ff6b6b;font:14px/1.4 monospace;white-space:pre-wrap";
     box.textContent = "Unhandled rejection: " + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason));
     (document.body || document.documentElement).appendChild(box);
+    try { if (typeof journaliserJeu === "function") journaliserJeu("promesse_rejetee", { raison: String(e?.reason?.stack || e?.reason || "") }, "error"); } catch (_) {}
   });
 }
 
 // Jeu 2D : un stagiaire enchaîne accueil, dons des habitants, rangement, dialogue et réparations.
 const canvas = document.getElementById("monde");
 const ctx = canvas.getContext("2d");
+
+const SPRITES_PERSONNAGES = {
+  stagiaire: "assets/sprites/personnages/stagiaire.svg",
+  client: "assets/sprites/personnages/client.svg",
+  donateur: "assets/sprites/personnages/donateur.svg",
+  habitant: "assets/sprites/personnages/habitant.svg",
+};
+const SPRITES_OUTILS = {
+  tournevis: "assets/sprites/outils/tournevis.svg",
+  tournevis_dos: "assets/sprites/outils/tournevis_dos.svg",
+  "tournevis-ph1": "assets/sprites/outils/tournevis.svg",
+  "tournevis-ph2": "assets/sprites/outils/tournevis.svg",
+  "tournevis-plat": "assets/sprites/outils/tournevis.svg",
+  "tournevis-torx": "assets/sprites/outils/tournevis.svg",
+  pince: "assets/sprites/outils/pince.svg",
+  air: "assets/sprites/outils/bombe_air.svg",
+  pate: "assets/sprites/outils/pate_thermique.svg",
+  piece: "assets/sprites/outils/piece_ram.svg",
+  cable: "assets/sprites/outils/cable.svg",
+  sauvegarde: "assets/sprites/outils/sauvegarde_usb.svg",
+  sauvegarde_usb: "assets/sprites/outils/sauvegarde_usb.svg",
+  verifier: "assets/sprites/outils/verifier.svg",
+  test: "assets/sprites/outils/verifier.svg",
+  interrupteur: "assets/sprites/outils/interrupteur.svg",
+  multimetre: "assets/sprites/outils/multimetre.svg",
+};
+const cacheSprites = new Map();
+function spriteImage(src) {
+  if (!src) return null;
+  if (cacheSprites.has(src)) return cacheSprites.get(src);
+  if (typeof Image === "undefined") { cacheSprites.set(src, null); return null; }
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  cacheSprites.set(src, img);
+  return img;
+}
+function dessinerSprite(src, x, y, w, h) {
+  const img = spriteImage(src);
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, x, y, w, h);
+    return true;
+  }
+  return false;
+}
 const overlay = document.getElementById("overlay");
 const overlayContenu = document.getElementById("overlay-contenu");
 const vue3d = document.getElementById("vue3d");
 const modele3d = document.getElementById("modele3d");
 const pc3dLayer = document.getElementById("pc3d-layer");
 const modele3dPc = document.getElementById("modele3d-pc");
+
+const ENDPOINT_LOG_JEU = "/api/log";
+
+function journaliserJeu(event, details = {}, niveau = "info") {
+  try {
+    const payload = {
+      event: String(event || "evenement"),
+      niveau,
+      horodatage: new Date().toISOString(),
+      jour: etat?.jour ?? null,
+      mode: etat?.mode ?? null,
+      details,
+    };
+    const corps = JSON.stringify(payload);
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([corps], { type: "application/json" });
+      if (navigator.sendBeacon(ENDPOINT_LOG_JEU, blob)) return;
+    }
+    if (typeof fetch === "function") {
+      fetch(ENDPOINT_LOG_JEU, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: corps,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch (_) {
+    /* le logging ne doit jamais casser le jeu */
+  }
+}
 let modelePc3dEchec = false;
 
 const JOURS = 7;
@@ -60,13 +137,23 @@ const ORDINATEURS = ["portable", "tour", "tablette", "PC tout-en-un", "netbook"]
 // et un agencement interne reconnaissables. Les modèles sont dessinés en SVG dans
 // l'overlay et en canvas dans le monde.
 const MODELLES_PC = {
-  "tour-bureau": { label: "Dell OptiPlex 7010", famille: "tour", couleur: "#526477", accent: "#7ee787" },
-  "portable-pro": { label: "Lenovo ThinkPad T480", famille: "portable", couleur: "#33465a", accent: "#4aa3df" },
-  "aio-famille": { label: "HP Pavilion 24 All-in-One", famille: "aio", couleur: "#3a4a5a", accent: "#74b9ff" },
-  "tour-gamer": { label: "ASUS ROG Strix GT15", famille: "tour", couleur: "#2b3745", accent: "#ff6b9d" },
-  "station-travail": { label: "HP Z2 Tower G5", famille: "tour", couleur: "#5b6570", accent: "#ffd166" },
-  "mini-pc": { label: "Intel NUC 11 Pro", famille: "mini", couleur: "#3f4d5c", accent: "#9b8cff" },
+  "tour-bureau": { label: "Dell OptiPlex 7010", famille: "tour", groupe: "tours", couleur: "#526477", accent: "#7ee787" },
+  "portable-pro": { label: "Lenovo ThinkPad T480", famille: "portable", groupe: "portables", couleur: "#33465a", accent: "#4aa3df" },
+  "aio-famille": { label: "HP Pavilion 24 All-in-One", famille: "aio", groupe: "tours", couleur: "#3a4a5a", accent: "#74b9ff" },
+  "tour-gamer": { label: "ASUS ROG Strix GT15", famille: "tour", groupe: "tours", couleur: "#2b3745", accent: "#ff6b9d" },
+  "station-travail": { label: "HP Z2 Tower G5", famille: "tour", groupe: "tours", couleur: "#5b6570", accent: "#ffd166" },
+  "mini-pc": { label: "Intel NUC 11 Pro", famille: "mini", groupe: "tours", couleur: "#3f4d5c", accent: "#9b8cff" },
 };
+
+const GROUPES_PC = {
+  tours: { label: "Tours de PC", modeles: ["tour-bureau", "tour-gamer", "station-travail", "mini-pc", "aio-famille"] },
+  portables: { label: "PC portables", modeles: ["portable-pro"] },
+};
+
+function groupeModelePc(modele) {
+  const id = modele?.modele || modele;
+  return MODELLES_PC[id]?.groupe || (MODELLES_PC[id]?.famille === "portable" ? "portables" : "tours");
+}
 
 const MODELLES_PAR_TYPE = {
   portable: "portable-pro",
@@ -458,9 +545,23 @@ function positionnerModelePc3D() {
   if (modele3dPc) {
     modele3dPc.style.pointerEvents = "none";
     modele3dPc.removeAttribute("camera-controls");
-    // Vue fixe côté composants pour aligner le panneau latéral sur le modèle 3D.
-    modele3dPc.setAttribute("camera-orbit", "-18deg 78deg 96%");
-    modele3dPc.setAttribute("field-of-view", "auto");
+    const modele = etat?.reparation?.modele || identifiantModele(etat?.reparation?.commande);
+    const groupe = groupeModelePc(modele);
+    // PC portable : fermé et retourné (vue dessous) pour ouvrir par le bas.
+    // Tours / autres : vue côté composants.
+    if (groupe === "portables") {
+      modele3dPc.setAttribute("camera-orbit", "0deg 160deg 92%");
+      modele3dPc.setAttribute("field-of-view", "28deg");
+      modele3dPc.setAttribute("camera-target", "auto auto auto");
+      modele3dPc.style.transform = "rotate(180deg)";
+      modele3dPc.style.transformOrigin = "50% 50%";
+    } else {
+      modele3dPc.setAttribute("camera-orbit", "90deg 76deg 96%");
+      modele3dPc.setAttribute("field-of-view", "auto");
+      modele3dPc.setAttribute("camera-target", "auto auto auto");
+      modele3dPc.style.transform = "";
+      modele3dPc.style.transformOrigin = "";
+    }
   }
 }
 
@@ -479,6 +580,7 @@ function placerModelePc3D(modele) {
   if (src) {
     pc3dLayer.classList.remove("echec");
   }
+  // Forcer la bonne orientation selon le groupe (portable retourné / tour côté composants).
   positionnerModelePc3D();
   requestAnimationFrame(positionnerModelePc3D);
 }
@@ -610,6 +712,7 @@ function reparationsEssentiellesManquantes(r) {
   if (r.cause !== "Pâte thermique" && !(r.ancienneRetiree && r.pieceInstallee)) manquants.push("remplacer");
   if (["ventilateur", "pate"].includes(r.mission?.id) && !r.pateAppliquee) manquants.push("pâte thermique");
   if (!r.fermetureFaite) manquants.push("refermer");
+  if ((r.visRemises?.length || 0) < 4) manquants.push("revisser");
   if (!r.rebranchementFait) manquants.push("rebrancher");
   return manquants;
 }
@@ -717,6 +820,11 @@ const POINTES_TOURNEVIS = {
 };
 
 function svgOutil(cle) {
+  const sprite = SPRITES_OUTILS[cle];
+  if (sprite) {
+    const label = OUTILS_INFO[cle]?.label || cle;
+    return `<img src="${sprite}" alt="${label}" class="sprite-outil modele-2d" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));">`;
+  }
   const src = SOURCES_3D_OUTILS[cle];
   if (!src) {
     // Fallback 2D visible pour les gestes/icônes sans modèle 3D dédié.
@@ -1421,6 +1529,7 @@ function svgPower() {
 
 function message(texte, duree = 4000) {
   etat.message = { texte, jusqu: performance.now() + duree };
+  journaliserJeu("message", { texte: String(texte) });
   majCarnet();
 }
 
@@ -1613,6 +1722,7 @@ function nouveauClient() {
     nom: NOMS_CLIENTS[(id - 1) % NOMS_CLIENTS.length],
     ordinateur: mission.ordinateur || ORDINATEURS[(id - 1) % ORDINATEURS.length],
     modele: mission.modele || MODELLES_PAR_TYPE[mission.ordinateur] || "tour-bureau",
+    groupePc: groupeModelePc(mission.modele || MODELLES_PAR_TYPE[mission.ordinateur] || "tour-bureau"),
     mission,
     piece,
     indice: diagnosticMission(mission).indiceSupplementaire || mission.symptome,
@@ -1680,6 +1790,7 @@ function nouvellePartie(demarrerDirect = false) {
   } else {
     afficherIntro();
   }
+  journaliserJeu("partie_demarree", { jour: etat.jour, record: etat.record });
   majCarnet();
 }
 
@@ -1732,6 +1843,7 @@ function demarrerJour(jour) {
   preparerJour(jour);
   etat.mode = "jeu";
   cacherOverlay();
+  journaliserJeu("jour_demarre", { jour: etat.jour, objectifs: { ...etat.objectifs } });
   majCarnet();
 }
 
@@ -1749,6 +1861,7 @@ function finDeJour() {
   enregistrerRecord();
   jouerSon("fin");
   etat.mode = etat.jour === JOURS ? "victoire" : "finJour";
+  journaliserJeu("jour_termine", { jour: etat.jour, score: etat.score, scoreJour: etat.scoreJour, reputation: etat.reputation, comptages: { ...etat.comptages } });
 
   const interventionsFaites = etat.interventions.filter((i) => i.faite).length;
   if (etat.mode === "victoire") {
@@ -1776,6 +1889,7 @@ function finDeJour() {
 
 function echecJour() {
   etat.mode = "echec";
+  journaliserJeu("jour_echec", { jour: etat.jour, scoreJour: etat.scoreJour, reputation: etat.reputation, comptages: { ...etat.comptages } }, "warning");
   afficherOverlay(`
     <h2>⏰ 18:00 — La journée est finie</h2>
     <ul>
@@ -1812,6 +1926,7 @@ function afficherIntro() {
 function basculerPause() {
   if (etat.mode === "jeu") {
     etat.mode = "pause";
+    journaliserJeu("pause", { jour: etat.jour });
     afficherOverlay(`
       <h2>⏸️ Pause</h2>
       <p>Le temps est arrêté. Jour ${etat.jour}/7 · Score ${etat.score}.</p>
@@ -1893,12 +2008,14 @@ function majCarnet() {
   `).join("");
 
   document.getElementById("commandes-list").innerHTML = etat.commandes.length
-    ? etat.commandes.map((cmd) => `
+    ? etat.commandes.map((cmd) => {
+        const g = GROUPES_PC[groupeModelePc(cmd.modele)]?.label || "PC";
+        return `
         <li data-cmd="${cmd.id}" class="${cmd.id === etat.commandeActiveId ? "active" : ""}">
-          <strong>${cmd.nom}</strong><br>
-          ${cmd.mission.label} · ${cmd.mission.symptome || "panne à diagnostiquer"}
-        </li>
-      `).join("")
+          <strong>${cmd.nom}</strong> <span class="groupe-pc-tag">${g}</span><br>
+          ${cmd.ordinateur} · ${cmd.mission.label}
+        </li>`;
+      }).join("")
     : `<li class="vide">Aucune commande. Accueillez un client au comptoir.</li>`;
 
   document.getElementById("bonus").innerHTML = etat.interventions.length
@@ -2025,6 +2142,7 @@ function finaliserAccueil(client) {
   etat.score += 10 + bonusPatience;
   etat.scoreJour += 10 + bonusPatience;
   etat.reputation = Math.min(100, etat.reputation + 2);
+  journaliserJeu("client_accueilli", { client: client.nom, mission: client.mission?.id, piece: client.piece, modele: client.modele, bonusPatience });
   etat.clientEnAttente = etat.fileClients.shift() || null;
   message(`${client.nom} : mission ${client.mission.label} acceptée. +${10 + bonusPatience} points`);
   jouerSon("accueil");
@@ -2110,6 +2228,7 @@ function parlerDonateur() {
 function finaliserDon(donateur) {
   if (!etat.donateurEnAttente || etat.donateurEnAttente.id !== donateur.id) return;
   etat.aRanger[donateur.piece]++;
+  journaliserJeu("don_recu", { donateur: donateur.nom, piece: donateur.piece });
   etat.donateurEnAttente = null;
   etat.prochainDon = performance.now() + 1800;
   etat.score += 3;
@@ -2170,6 +2289,7 @@ function rangerPieces(type) {
   const points = 5 * quantite;
   etat.score += points;
   etat.scoreJour += points;
+  journaliserJeu("pieces_rangees", { type, quantite, stock: etat.stock[type] });
   message(`${quantite} × ${type} rangé(s) dans le stock de l'entreprise. +${points} points`);
   jouerSon("piece");
   ajouterParticules(490, 700, "#7ee787", `+${points}`, 12);
@@ -2374,6 +2494,13 @@ function preparerMiniJeu(donnees) {
     info: "Écoutez le symptôme, sécurisez le poste, ouvrez le PC, puis réparez la pièce en panne.",
   };
   etat.mode = "reparation";
+  journaliserJeu("reparation_ouverte", {
+    mission: etat.reparation.mission?.id,
+    modele: etat.reparation.modele,
+    client: etat.reparation.commande?.nom,
+    piece: etat.reparation.commande?.piece,
+    intervention: !!etat.reparation.intervention,
+  });
   rendreReparation();
 }
 
@@ -2504,235 +2631,47 @@ function aideOutil(cle) {
   return `${AIDE_OUTILS[cle] || "Cliquez sur la zone du PC correspondant à cet outil."} (Échap pour reposer l'outil.)`;
 }
 
-function svgDecorInterieur(modele, famille) {
-  const f = famille || MODELLES_PC[modele]?.famille || "tour";
-  const base = `<rect x="0" y="0" width="100" height="100" fill="#141c24"/>`;
-  const defs = `
-    <defs>
-      <pattern id="decor-vias" width="6" height="6" patternUnits="userSpaceOnUse">
-        <circle cx="1.2" cy="1.2" r="0.45" fill="#0c3a2a"/>
-        <circle cx="4.2" cy="3.7" r="0.3" fill="#0c3a2a" opacity="0.7"/>
-      </pattern>
-      <pattern id="decor-traces" width="10" height="10" patternUnits="userSpaceOnUse">
-        <path d="M0 5h10M5 0v10" stroke="#2f7a5f" stroke-width="0.3" opacity="0.55"/>
-        <path d="M2 2l3 3M8 6l-3 2" stroke="#3a8f6c" stroke-width="0.25" opacity="0.5"/>
-      </pattern>
-    </defs>`;
-  let decor = "";
+const SPRITES_INTERIEURS_PC = {
+  "tour-bureau": "assets/sprites/interieurs/tour_bureau.svg",
+  "tour-gamer": "assets/sprites/interieurs/tour_gamer.svg",
+  "station-travail": "assets/sprites/interieurs/station_travail.svg",
+  "portable-pro": "assets/sprites/interieurs/portable_pro.svg",
+  "aio-famille": "assets/sprites/interieurs/aio_famille.svg",
+  "mini-pc": "assets/sprites/interieurs/mini_pc.svg",
+};
 
-  if (f === "portable") { // Lenovo ThinkPad T480 : châssis fin, batterie, heatpipe
-    decor = `
-      <rect x="5" y="13" width="90" height="60" rx="2" fill="#161f28" stroke="#304050"/>
-      <rect x="8" y="16" width="84" height="54" rx="1" fill="#123a2c"/>
-      <rect x="8" y="16" width="84" height="54" rx="1" fill="url(#decor-vias)"/>
-      <rect x="8" y="16" width="84" height="54" rx="1" fill="url(#decor-traces)"/>
-      <!-- deux SODIMM horizontales -->
-      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
-        <rect x="11" y="23" width="21" height="3" rx="0.5"/>
-        <rect x="11" y="28" width="21" height="3" rx="0.5"/>
-      </g>
-      <g fill="#101820"><rect x="32" y="24" width="2" height="1.2"/><rect x="32" y="29" width="2" height="1.2"/></g>
-      <!-- slot M.2 -->
-      <rect x="11" y="52" width="27" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
-      <path d="M13 54.5h22" stroke="#7ee787" stroke-width="0.4" opacity="0.6"/>
-      <!-- CPU + caloduc vers le ventilateur -->
-      <rect x="37" y="24" width="14" height="13" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
-      <rect x="39" y="26" width="10" height="9" rx="0.5" fill="#34495e"/>
-      <path d="M51 28 C58 28 62 24 68 24" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M51 34 C58 35 62 30 68 30" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M52 31h15" stroke="#8a5a2b" stroke-width="0.6" opacity="0.7"/>
-      <!-- ventilateur axial -->
-      <rect x="67" y="19" width="22" height="20" rx="2" fill="#1f2933" stroke="#40546a"/>
-      <circle cx="78" cy="29" r="7.5" fill="none" stroke="#4a5563" stroke-width="0.7"/>
-      <path d="M78 22v14M71 29h14M75 25l6 8M81 25l-6 8" stroke="#40546a" stroke-width="0.4"/>
-      <!-- haut-parleurs gauche/droite -->
-      <g fill="#1a2330" stroke="#40546a" stroke-width="0.4">
-        <rect x="11" y="62" width="16" height="6" rx="1"/>
-        <rect x="73" y="62" width="16" height="6" rx="1"/>
-      </g>
-      <g stroke="#4a5563" stroke-width="0.35">
-        <path d="M13 63.5h12M13 65h12M13 66.5h12M75 63.5h12M75 65h12M75 66.5h12"/>
-      </g>
-      <!-- nappe clavier + câble trackpad + antennes -->
-      <path d="M42 16h18" stroke="#d4af37" stroke-width="1.6" opacity="0.85"/>
-      <path d="M50 70 C53 66 57 66 61 68" stroke="#c9d3df" stroke-width="0.8" fill="none"/>
-      <path d="M12 16 C34 12 58 22 88 16" stroke="#8d9bab" stroke-width="0.5" fill="none"/>
-      <path d="M12 18 C34 22 58 15 88 18" stroke="#8d9bab" stroke-width="0.4" fill="none" opacity="0.7"/>
-      <!-- batterie -->
-      <rect x="8" y="72" width="84" height="20" rx="2" fill="#202b36" stroke="#40546a"/>
-      <g fill="#263744" stroke="#40546a" stroke-width="0.4">
-        ${[11, 22, 33, 44, 55, 66, 77].map((x) => `<rect x="${x}" y="75" width="8" height="14" rx="1"/>`).join("")}
-      </g>
-      <path d="M12 79h27M12 83h27" stroke="#4a5563" stroke-width="0.5"/>
-      <!-- charnières + vis de coque -->
-      <circle cx="8" cy="13" r="3" fill="#2b3745" stroke="#5c6773" stroke-width="0.6"/>
-      <circle cx="92" cy="13" r="3" fill="#2b3745" stroke="#5c6773" stroke-width="0.6"/>
-      <g fill="#8d9bab">
-        <circle cx="10" cy="70" r="1"/><circle cx="90" cy="70" r="1"/>
-        <circle cx="10" cy="19" r="1"/><circle cx="90" cy="19" r="1"/>
-      </g>
-    `;
-  } else if (f === "aio") { // HP Pavilion 24 : dalle en haut, carte au centre, alim basse
-    decor = `
-      <rect x="3" y="3" width="94" height="18" rx="2" fill="#223041" stroke="#40546a"/>
-      <rect x="5" y="5" width="90" height="14" rx="1" fill="#0d1218"/>
-      <path d="M50 5v12" stroke="#4a5563" stroke-width="0.6"/>
-      <circle cx="50" cy="9" r="1.6" fill="#1a2330" stroke="#7f93a6" stroke-width="0.4"/>
-      <rect x="13" y="22" width="74" height="56" rx="2" fill="#161f28" stroke="#304050"/>
-      <rect x="16" y="25" width="68" height="50" rx="1" fill="#123a2c"/>
-      <rect x="16" y="25" width="68" height="50" rx="1" fill="url(#decor-vias)"/>
-      <rect x="16" y="25" width="68" height="50" rx="1" fill="url(#decor-traces)"/>
-      <!-- SODIMM verticales -->
-      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
-        <rect x="19" y="30" width="3" height="21" rx="0.5"/>
-        <rect x="23" y="30" width="3" height="21" rx="0.5"/>
-      </g>
-      <!-- M.2 -->
-      <rect x="19" y="55" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
-      <!-- CPU + caloduc -->
-      <rect x="35" y="30" width="15" height="14" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
-      <rect x="37" y="32" width="11" height="10" rx="0.5" fill="#34495e"/>
-      <path d="M50 33 C57 33 60 28 66 28" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M50 39 C57 40 60 34 66 34" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <!-- soufflante -->
-      <rect x="65" y="24" width="20" height="22" rx="2" fill="#1f2933" stroke="#40546a"/>
-      <circle cx="75" cy="35" r="7.5" fill="none" stroke="#4a5563" stroke-width="0.7"/>
-      <path d="M75 28v14M68 35h14M72 31l6 8M78 31l-6 8" stroke="#40546a" stroke-width="0.4"/>
-      <!-- bloc alimentation -->
-      <rect x="68" y="52" width="20" height="18" rx="1" fill="#202b36" stroke="#40546a"/>
-      <circle cx="78" cy="61" r="6" fill="#16202a" stroke="#40546a" stroke-width="0.5"/>
-      <path d="M78 55v12M72 61h12" stroke="#40546a" stroke-width="0.4"/>
-      <!-- barre de haut-parleurs + support -->
-      <rect x="8" y="80" width="84" height="12" rx="3" fill="#202b36" stroke="#40546a"/>
-      <path d="M12 86h72" stroke="#4a5563" stroke-width="0.8"/>
-      <circle cx="18" cy="86" r="2.2" fill="#1a2330" stroke="#40546a" stroke-width="0.4"/>
-      <circle cx="82" cy="86" r="2.2" fill="#1a2330" stroke="#40546a" stroke-width="0.4"/>
-      <path d="M40 68h20" stroke="#10151c" stroke-width="2"/>
-      <!-- câbles dalle / webcam -->
-      <path d="M20 21 C24 18 30 18 34 21" stroke="#c9d3df" stroke-width="0.7" fill="none"/>
-      <path d="M50 21v4" stroke="#c9d3df" stroke-width="0.6"/>
-      <g fill="#8d9bab">
-        <circle cx="17" cy="27" r="1"/><circle cx="83" cy="27" r="1"/>
-        <circle cx="17" cy="73" r="1"/><circle cx="83" cy="73" r="1"/>
-      </g>
-    `;
-  } else if (f === "mini") { // Intel NUC 11 Pro : carte dense, deux SODIMM, M.2
-    decor = `
-      <rect x="7" y="8" width="86" height="82" rx="3" fill="#161f28" stroke="#304050"/>
-      <rect x="10" y="11" width="80" height="76" rx="2" fill="#123a2c"/>
-      <rect x="10" y="11" width="80" height="76" rx="2" fill="url(#decor-vias)"/>
-      <rect x="10" y="11" width="80" height="76" rx="2" fill="url(#decor-traces)"/>
-      <!-- deux SODIMM -->
-      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
-        <rect x="15" y="22" width="16" height="3.5" rx="0.5"/>
-        <rect x="15" y="27" width="16" height="3.5" rx="0.5"/>
-      </g>
-      <!-- M.2 -->
-      <rect x="15" y="49" width="22" height="5" rx="0.6" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
-      <!-- CPU + caloduc court -->
-      <rect x="37" y="22" width="15" height="14" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
-      <rect x="39" y="24" width="11" height="10" rx="0.5" fill="#34495e"/>
-      <path d="M52 26 C57 26 60 24 64 24" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M52 32 C57 33 60 29 64 29" stroke="#b87333" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <!-- radiateur + soufflante -->
-      <rect x="61" y="19" width="26" height="24" rx="2" fill="#1f2933" stroke="#40546a"/>
-      <g stroke="#3a4652" stroke-width="0.5">
-        ${[63, 65.5, 68, 70.5, 73, 75.5, 78, 80.5, 83, 85.5].map((x) => `<path d="M${x} 21v8"/>`).join("")}
-      </g>
-      <circle cx="74" cy="35" r="6" fill="none" stroke="#4a5563" stroke-width="0.7"/>
-      <path d="M74 29v12M68 35h12M70 31l8 8M78 31l-8 8" stroke="#40546a" stroke-width="0.4"/>
-      <!-- bloc alimentation / jack -->
-      <rect x="61" y="52" width="26" height="18" rx="1" fill="#202b36" stroke="#40546a"/>
-      <circle cx="74" cy="61" r="6" fill="#16202a" stroke="#40546a" stroke-width="0.5"/>
-      <path d="M74 55v12M68 61h12" stroke="#40546a" stroke-width="0.4"/>
-      <!-- connecteurs avant + pile CMOS -->
-      <rect x="15" y="63" width="20" height="8" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.4"/>
-      <path d="M17 65.5h16M17 68h10" stroke="#4a5563" stroke-width="0.4"/>
-      <circle cx="46" cy="68" r="4" fill="#2b3745" stroke="#8d9bab" stroke-width="0.5"/>
-      <path d="M49 68h5" stroke="#8d9bab" stroke-width="0.5"/>
-      <!-- antennes + vis -->
-      <path d="M16 14 C40 10 62 18 86 14" stroke="#8d9bab" stroke-width="0.5" fill="none"/>
-      <path d="M16 16 C40 20 62 12 86 16" stroke="#8d9bab" stroke-width="0.4" fill="none" opacity="0.7"/>
-      <path d="M20 78h44" stroke="#10151c" stroke-width="2"/>
-      <g fill="#8d9bab">
-        <circle cx="10" cy="12" r="1"/><circle cx="90" cy="12" r="1"/>
-        <circle cx="10" cy="86" r="1"/><circle cx="90" cy="86" r="1"/>
-      </g>
-    `;
-  } else { // Tour ATX : PCB, slots PCIe, cage disques, alimentation
-    decor = `
-      <rect x="3" y="6" width="64" height="72" rx="2" fill="#161f28" stroke="#304050"/>
-      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="#123a2c"/>
-      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="url(#decor-vias)"/>
-      <rect x="6" y="9" width="58" height="66" rx="1.5" fill="url(#decor-traces)"/>
-      <!-- quatre slots DIMM -->
-      <g fill="#0d2f24" stroke="#7ee787" stroke-width="0.35">
-        <rect x="8" y="14" width="2.4" height="25" rx="0.5"/>
-        <rect x="11.6" y="14" width="2.4" height="25" rx="0.5"/>
-        <rect x="15.2" y="14" width="2.4" height="25" rx="0.5"/>
-        <rect x="18.8" y="14" width="2.4" height="25" rx="0.5"/>
-      </g>
-      <!-- connecteur 24 broches -->
-      <rect x="52" y="12" width="9" height="19" rx="1" fill="#1a2330" stroke="#5c6773" stroke-width="0.5"/>
-      <g fill="#0f151c">
-        ${[14, 16.5, 19, 21.5, 24, 26.5, 29].map((y) => `<rect x="53.5" y="${y}" width="6" height="1.4" rx="0.3"/>`).join("")}
-      </g>
-      <!-- socket CPU -->
-      <rect x="28" y="14" width="15" height="15" rx="1" fill="#0f151c" stroke="#8d9bab" stroke-width="0.6"/>
-      <rect x="30" y="16" width="11" height="11" rx="0.5" fill="#34495e"/>
-      <!-- chipset + dissipateur -->
-      <rect x="42" y="50" width="14" height="12" rx="1" fill="#1f2933" stroke="#5c6773" stroke-width="0.5"/>
-      <g stroke="#40546a" stroke-width="0.45">
-        ${[44, 46, 48, 50, 52, 54].map((x) => `<path d="M${x} 52v8"/>`).join("")}
-      </g>
-      <!-- slots PCIe -->
-      <g fill="#101820" stroke="#c9d3df" stroke-width="0.35">
-        <rect x="24" y="40" width="34" height="2.6" rx="0.4"/>
-        <rect x="24" y="45" width="26" height="2.6" rx="0.4"/>
-        <rect x="24" y="50" width="34" height="2.6" rx="0.4"/>
-      </g>
-      <!-- ports SATA + embases avant -->
-      <g fill="#1a2330" stroke="#7ee787" stroke-width="0.3">
-        <rect x="8" y="55" width="10" height="3" rx="0.5"/>
-        <rect x="8" y="60" width="10" height="3" rx="0.5"/>
-      </g>
-      <!-- câbles d'alimentation et de données -->
-      <path d="M52 31 C59 36 61 46 57 52" stroke="#d94f3d" stroke-width="1.3" fill="none"/>
-      <path d="M52 33 C61 39 63 49 59 55" stroke="#f0c04a" stroke-width="1.1" fill="none"/>
-      <path d="M52 35 C63 42 65 54 61 60" stroke="#10151c" stroke-width="1.5" fill="none"/>
-      <path d="M8 64 C17 69 25 66 31 71" stroke="#4aa3df" stroke-width="0.8" fill="none"/>
-      <g stroke="#8d9bab" stroke-width="0.5">
-        <path d="M56 45l1.2 1.2M58 51l1.2 1.2"/>
-      </g>
-      <!-- passe-câbles caoutchouc -->
-      <rect x="60" y="18" width="4" height="10" rx="2" fill="#0d1218" stroke="#40546a" stroke-width="0.5"/>
-      <rect x="60" y="38" width="4" height="8" rx="2" fill="#0d1218" stroke="#40546a" stroke-width="0.5"/>
-      <!-- ventilateur arrière haut -->
-      <rect x="69" y="8" width="29" height="26" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
-      <path d="M70 14h27M70 20h27M70 26h27" stroke="#4a5563" stroke-width="0.6"/>
-      <circle cx="83.5" cy="21" r="8" fill="none" stroke="#40546a" stroke-width="0.5"/>
-      <!-- cage à disques -->
-      <rect x="69" y="36" width="29" height="16" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
-      <path d="M70 42h27M70 48h27" stroke="#34495e" stroke-width="0.6"/>
-      <rect x="72" y="38" width="23" height="3" rx="0.5" fill="#141c24"/>
-      <!-- alimentation + grille -->
-      <rect x="68" y="56" width="30" height="40" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>
-      <circle cx="83" cy="76" r="10" fill="#16202a" stroke="#40546a" stroke-width="0.6"/>
-      <path d="M83 66v20M73 76h20M76 69l14 14M90 69l-14 14" stroke="#40546a" stroke-width="0.4"/>
-      <path d="M68 60 C62 58 60 54 57 52" stroke="#10151c" stroke-width="2" fill="none"/>
-      <path d="M68 64 C61 64 58 58 56 56" stroke="#d94f3d" stroke-width="1.2" fill="none"/>
-      <path d="M68 68 C62 70 58 72 54 70" stroke="#f0c04a" stroke-width="1.1" fill="none"/>
-      <!-- vis de châssis -->
-      <g fill="#8d9bab">
-        <circle cx="5" cy="8" r="1"/><circle cx="65" cy="8" r="1"/>
-        <circle cx="5" cy="76" r="1"/><circle cx="95" cy="8" r="1"/>
-        <circle cx="95" cy="94" r="1"/>
-      </g>
-    `;
-  }
-  return `<svg class="decor-interieur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${base}${defs}${decor}${decorSpecifique(modele)}</svg>`;
+function spriteInterieurPc(modele) {
+  const id = modele || identifiantModele({ modele: modele || "tour-bureau" });
+  return SPRITES_INTERIEURS_PC[id] || SPRITES_INTERIEURS_PC["tour-bureau"] || null;
 }
 
+function svgDecorInterieur(modele, famille) {
+  const f = famille || MODELLES_PC[modele]?.famille || "tour";
+  const src = spriteInterieurPc(modele);
+  if (src) {
+    // Sprite 2D réaliste de l'intérieur du PC (fond du châssis ouvert).
+    return `<div class="decor-interieur-wrap" style="position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:6px;overflow:hidden;">
+      <img src="${src}" data-interieur="${modele}" alt="Intérieur ${MODELLES_PC[modele]?.label || modele}" class="decor-interieur decor-interieur-photo" draggable="false" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:block;filter:contrast(1.06) saturate(1.1) brightness(0.96);">
+      <svg class="decor-interieur decor-interieur-fallback" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="display:none;position:absolute;inset:0;width:100%;height:100%"><rect width="100" height="100" fill="#16202a"/><rect x="6" y="8" width="60" height="74" rx="1" fill="#1a4d3a" stroke="#2d7a5a" stroke-width="0.6"/></svg>
+    </div>`;
+  }
+  // Fallback SVG générique
+  const base = `
+    <defs>
+      <pattern id="perf" x="0" y="0" width="3" height="3" patternUnits="userSpaceOnUse">
+        <circle cx="1.5" cy="1.5" r="0.45" fill="#0d1218"/>
+      </pattern>
+    </defs>
+    <rect width="100" height="100" fill="#16202a"/>
+    <rect x="68" y="0" width="32" height="100" fill="url(#perf)" opacity="0.35"/>
+    <rect x="6" y="8" width="60" height="74" rx="1" fill="#1a4d3a" stroke="#2d7a5a" stroke-width="0.6"/>
+    <rect x="6" y="8" width="60" height="74" rx="1" fill="none" stroke="#7ee787" stroke-width="0.25" opacity="0.35"/>
+  `;
+  const decor = f === "portable"
+    ? `<rect x="10" y="20" width="72" height="42" rx="1.5" fill="#1a4d3a" stroke="#2d7a5a" stroke-width="0.6"/>`
+    : `<rect x="69" y="56" width="30" height="40" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>`;
+  return `<svg class="decor-interieur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${base}${decor}</svg>`;
+}
 // Détails propres à chaque modèle réel : même famille, mais un intérieur qui ne
 // se confond pas avec celui d'une autre machine.
 function decorSpecifique(modele) {
@@ -2856,13 +2795,22 @@ function rendreReparation() {
   const modele = identifiantModele(r.commande);
   const famille = MODELLES_PC[modele]?.famille || "tour";
   const nomModele = MODELLES_PC[modele]?.label || modele;
+  const groupePc = GROUPES_PC[groupeModelePc(modele)]?.label || (famille === "portable" ? "PC portables" : "Tours de PC");
 
+  const visAction = r.visAction || null;
   const vis = [0, 1, 2, 3].map((i) => {
     const retiree = r.visRetirees.includes(i);
     const vissee = r.visRemises.includes(i);
     const enlevee = retiree && !vissee;
-    const titre = vissee ? "Vis revissée" : retiree ? "Trou de vis — revisser" : "Vis — dévisser";
-    return `<button type="button" class="vis ${enlevee ? "retiree" : ""} ${vissee ? "vissee" : ""}" data-action="vis" data-index="${i}" aria-label="${titre}" title="${titre}">${svgVis(enlevee)}</button>`;
+    const active = visAction && visAction.index === i;
+    const titre = active
+      ? (visAction.mode === "poser" ? "Tournez pour revisser" : "Tournez pour dévisser")
+      : (vissee ? "Vis revissée" : retiree ? "Trou de vis — revisser" : "Vis — dévisser");
+    const tournevisPose = active
+      ? `<span class="tournevis-sur-vis tournevis-dos" aria-hidden="true" style="transform:translate(-50%,-50%) rotate(${visAction.angle || 0}deg)"><img src="${SPRITES_OUTILS.tournevis_dos}" alt="" class="sprite-outil modele-2d" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;"></span>
+         <span class="jauge-vis" aria-hidden="true"><i style="width:${Math.min(100, ((visAction.progress || 0) / 540) * 100)}%"></i></span>`
+      : "";
+    return `<button type="button" class="vis ${enlevee ? "retiree" : ""} ${vissee ? "vissee" : ""} ${active ? "en-action" : ""}" data-action="vis" data-index="${i}" aria-label="${titre}" title="${titre}">${svgVis(enlevee)}${tournevisPose}</button>`;
   }).join("");
 
   const poussiere = `
@@ -2903,33 +2851,31 @@ function rendreReparation() {
   const pateStyle = `left:${cpuPos.x}%;top:${cpuPos.y + cpuPos.h + 2}%;width:${cpuPos.w}%;height:11%`;
   const boutonPower = `<button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
                 aria-label="Alimentation">${svgPower()}</button>`;
+  const srcInterieur = spriteInterieurPc(modele);
+  const styleChassis = srcInterieur
+    ? ` style="background:#141b22 url('${srcInterieur}') center/100% 100% no-repeat;"`
+    : "";
   const interieur = r.capotOuvert
     ? `<div class="interieur vue-interieur-tour">
-        <div class="chassis-interieur">${svgDecorInterieur(modele, famille)}${composants}
+        <div class="chassis-interieur ${srcInterieur ? "has-photo-interieur" : ""}"${styleChassis} data-modele="${modele}">
+          ${svgDecorInterieur(modele, famille)}${composants}
           <div class="zone-nettoyage">${poussiere}</div>
           <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}"
             data-action="composant" data-piece="CPU" style="${pateStyle}" title="Pâte thermique CPU">
             ${svgOutil("pate")}<span>${r.pateAppliquee ? "Pâte OK" : "CPU"}</span>
           </button>
         </div>
-        <button type="button" class="capot-fermer" data-action="capot" title="Remettre le panneau latéral">
-          <span class="icone-remonter">↩</span><span>Remettre le panneau</span>
+        <button type="button" class="capot-fermer" data-action="capot" title="Refermer le capot">
+          <span class="icone-remonter">↩</span><span>Refermer le capot</span>
         </button>
       </div>`
     : `<div class="capot capot-3d">
         <div class="pc3d-slot" data-pc3d-slot>
           ${svgOrdinateur(modele)}
-          <div class="pc-face panneau-lateral" aria-label="Panneau latéral du PC">
-            <div class="panneau-cadre" data-action="capot" title="Retirer le panneau latéral (après avoir retiré les 4 vis)">
-              <span class="poignee-panneau"></span>
-              <span class="texte-panneau">Côté composants</span>
-              <span class="texte-panneau-sub">${r.visRetirees.length >= 4 ? "Cliquer pour retirer le panneau" : "Dévisser les 4 vis puis retirer le panneau"}</span>
-            </div>
-            <div class="vis-groupe vis-groupe-3d">${vis}</div>
-          </div>
+          <button type="button" class="pc-click-zone" data-action="capot" aria-label="Ouvrir le PC" title="Retirer les 4 vis puis ouvrir le PC"></button>
+          <div class="vis-groupe vis-groupe-3d vis-sur-pc">${vis}</div>
           ${boutonPower}
         </div>
-        <button type="button" class="capot-ouvrir" data-action="capot">Retirer le panneau</button>
       </div>`;
 
   const pos = r.positionsOutils || positionsOutilsDefaut(r.mission);
@@ -2971,7 +2917,7 @@ function rendreReparation() {
         <div class="bureau-surface">
           <div class="poste-reparation poste-reparation-focus">
             <div class="boitier modele-${modele} ${r.capotOuvert ? "ouvert" : "boitier-3d"}">
-              <span class="modele-pc-nom">${nomModele}</span>
+              <span class="modele-pc-nom"><span class="groupe-pc-badge">${groupePc}</span>${nomModele}</span>
               ${r.capotOuvert ? `<div class="vis-groupe">${vis}</div>` : ""}
               ${interieur}
               ${r.capotOuvert ? boutonPower : ""}
@@ -2991,7 +2937,7 @@ function rendreReparation() {
       </div>
       <button type="button" class="quitter-reparation quit-discret" data-action="quitter-reparation" title="Quitter">×</button>
       <div style="position:absolute;left:10px;bottom:8px;font-size:10px;color:#7f93a6;opacity:.8;pointer-events:none">build 2026-12-07-FIX23</div>
-      ${r.outil ? `<div class="curseur-outil"${curseurStyle}>${mainTenantOutil(r.outil, r.commande, r.cause)}</div>` : ""}
+      ${(r.outil && !r.visAction) ? `<div class="curseur-outil"${curseurStyle}>${mainTenantOutil(r.outil, r.commande, r.cause)}</div>` : ""}
     </div>
   `, "carte-reparation");
   placerModelePc3D(modele);
@@ -3010,6 +2956,12 @@ function infoReparation(texte) {
   const r = etat.reparation;
   r.info = texte || "";
   r.erreur = "";
+  journaliserJeu("reparation_action", {
+    mission: r?.mission?.id,
+    modele: r?.modele,
+    message: r.info,
+    outil: r?.outil || null,
+  });
   rendreReparation();
 }
 
@@ -3021,6 +2973,12 @@ function penaliserReparation(texte) {
   r.erreur = texte || "Erreur.";
   r.info = "";
   jouerSon("erreur");
+  journaliserJeu("reparation_erreur", {
+    mission: r.mission?.id,
+    modele: r.modele,
+    message: r.erreur,
+    outil: r.outil || null,
+  }, "warning");
   ajouterParticules(490, 350, "#ff8a8a", "-15", 8);
   rendreReparation();
 }
@@ -3098,8 +3056,10 @@ function gererReparation(action, donnees = {}) {
   if (action === "outil") {
     r.outil = donnees.outil;
     r.erreur = "";
+    r.visAction = null;
     jouerSon("outil");
     r.info = `Outil en main : ${libelleOutil(r.outil, r.commande, r.cause)}.`;
+    journaliserJeu("outil_selectionne", { outil: r.outil, mission: r.mission?.id, modele: r.modele });
     rendreReparation();
     return;
   }
@@ -3124,10 +3084,20 @@ function gererReparation(action, donnees = {}) {
         infoReparation("Refermez d'abord le boîtier pour revisser les vis.");
         return;
       }
+      // Mode interactif (UI) : place le tournevis sur la vis et demande de tourner.
+      if (donnees.interactif) {
+        r.visAction = { index, mode: "poser", angle: 0, progress: 0 };
+        infoReparation("Tournevis en place : maintenez le clic et tournez la souris autour de la vis pour la revisser.");
+        rendreReparation();
+        return;
+      }
       r.visRemises.push(index);
       jouerSon("vis");
+      journaliserJeu("vis_posee", { index, total: r.visRemises.length, mission: r.mission?.id });
       if (r.visRemises.length === 4) {
-        infoReparation("Les 4 vis sont revissées. Vous pouvez refermer le boîtier.");
+        infoReparation(r.capotOuvert
+          ? "Les 4 vis sont revissées. Vous pouvez refermer le boîtier."
+          : "Les 4 vis sont revissées. Rebranchez l'alimentation et lancez le test final.");
       } else {
         infoReparation(`Vis revissée (${r.visRemises.length}/4).`);
       }
@@ -3139,12 +3109,64 @@ function gererReparation(action, donnees = {}) {
       return;
     }
     if (!exigerSecurite(r)) return;
+    if (donnees.interactif) {
+      r.visAction = { index, mode: "retirer", angle: 0, progress: 0 };
+      infoReparation("Tournevis en place : maintenez le clic et tournez la souris autour de la vis pour la dévisser.");
+      rendreReparation();
+      return;
+    }
     r.visRetirees.push(index);
     jouerSon("vis");
+    journaliserJeu("vis_retiree", { index, total: r.visRetirees.length, mission: r.mission?.id });
     if (r.visRetirees.length === 4) {
       infoReparation("Les 4 vis sont retirées. Vous pouvez ouvrir le boîtier.");
     } else {
       infoReparation(`Vis retirée (${r.visRetirees.length}/4).`);
+    }
+    rendreReparation();
+    return;
+  }
+
+  if (action === "vis_tourner") {
+    const index = Number(donnees.index);
+    const va = r.visAction;
+    if (!va || va.index !== index) return;
+    const delta = Number(donnees.delta || 0);
+    va.angle = (va.angle || 0) + delta;
+    va.progress = (va.progress || 0) + Math.abs(delta);
+    const objectif = 540; // ~1,5 tour de souris
+    if (va.progress < objectif) {
+      const btn = overlayContenu?.querySelector?.(`.vis[data-index="${index}"]`);
+      if (btn) {
+        const t = btn.querySelector(".tournevis-sur-vis");
+        if (t) {
+          const dos = t.classList.contains("tournevis-dos");
+          t.style.transform = dos
+            ? `translate(-50%, -50%) rotate(${va.angle}deg)`
+            : `translate(-50%, -72%) rotate(${va.angle}deg)`;
+        }
+        const bar = btn.querySelector(".jauge-vis > i");
+        if (bar) bar.style.width = Math.min(100, (va.progress / objectif) * 100) + "%";
+        btn.classList.add("en-action");
+      }
+      return;
+    }
+    r.visAction = null;
+    if (va.mode === "poser") {
+      r.visRemises.push(index);
+      jouerSon("vis");
+      journaliserJeu("vis_posee", { index, total: r.visRemises.length, mission: r.mission?.id });
+      const toutRevisse = r.visRemises.length === 4;
+      infoReparation(toutRevisse
+        ? (r.capotOuvert ? "Les 4 vis sont revissées. Vous pouvez refermer le boîtier." : "Les 4 vis sont revissées. Rebranchez l'alimentation et lancez le test final.")
+        : `Vis revissée (${r.visRemises.length}/4).`);
+    } else {
+      r.visRetirees.push(index);
+      jouerSon("vis");
+      journaliserJeu("vis_retiree", { index, total: r.visRetirees.length, mission: r.mission?.id });
+      infoReparation(r.visRetirees.length === 4
+        ? "Les 4 vis sont retirées. Vous pouvez ouvrir le boîtier."
+        : `Vis retirée (${r.visRetirees.length}/4).`);
     }
     rendreReparation();
     return;
@@ -3161,17 +3183,18 @@ function gererReparation(action, donnees = {}) {
       r.ouvertureFaite = true;
       r.fermetureFaite = false;
       jouerSon("capot");
-      infoReparation("Panneau latéral retiré. Cliquez sur une pièce pour l'inspecter, puis réparez la panne.");
+      journaliserJeu("capot_ouvert", { mission: r.mission?.id, modele: r.modele });
+      infoReparation("Capot ouvert. Cliquez sur une pièce pour l'inspecter, puis réparez la panne.");
     } else {
-      if (r.visRemises.length < 4) {
-        for (const i of r.visRetirees) if (!r.visRemises.includes(i)) r.visRemises.push(i);
-        infoReparation("Panneau remis et vis revissées. Rebranchez l'alimentation et lancez le test final.");
-      } else {
-        infoReparation("Panneau remis. Rebranchez l'alimentation et lancez le test final.");
-      }
       r.capotOuvert = false;
       r.fermetureFaite = true;
       jouerSon("capot");
+      journaliserJeu("capot_referme", { mission: r.mission?.id, modele: r.modele });
+      if ((r.visRemises?.length || 0) < 4) {
+        infoReparation("Capot refermé. Revissez maintenant les 4 vis avec le tournevis avant le test final.");
+      } else {
+        infoReparation("Capot refermé et vis en place. Rebranchez l'alimentation et lancez le test final.");
+      }
     }
     return;
   }
@@ -3225,6 +3248,7 @@ function gererReparation(action, donnees = {}) {
         r.ancienneRetiree = true;
         r.pieceInstallee = true;
         jouerSon("clip");
+        journaliserJeu("composant_installe", { composant: nom, mission: r.mission?.id });
         infoReparation(`${nom} neuf installé.`);
       } else {
         c.retire = false;
@@ -3245,8 +3269,10 @@ function gererReparation(action, donnees = {}) {
       c.remplace = false;
       r.ancienneRetiree = true;
       r.pieceInstallee = false;
+      journaliserJeu("composant_retire", { composant: nom, defectueux: true, mission: r.mission?.id });
       infoReparation(`${nom} retiré.`);
     } else {
+      journaliserJeu("composant_retire", { composant: nom, defectueux: false, mission: r.mission?.id });
       infoReparation(`${nom} retiré.`);
     }
     jouerSon("clip");
@@ -3268,6 +3294,18 @@ function terminerReparation() {
   const r = etat.reparation;
   const commande = r.commande;
   const bonusRapidite = Math.round((commande.patience / PATIENCE_CLIENT_MS) * 10);
+  journaliserJeu("reparation_terminee", {
+    mission: r.mission?.id,
+    modele: r.modele,
+    client: commande?.nom,
+    piece: commande?.piece,
+    intervention: !!r.intervention,
+    bonusRapidite,
+    score: etat.score,
+    reputation: etat.reputation,
+  });
+  // Ne pas laisser le modèle 3D du PC visible derrière les dialogues de fin.
+  cacherModelePc3D();
 
   if (r.intervention) {
     r.intervention.faite = true;
@@ -3876,16 +3914,21 @@ function dessinerDonateur() {
   const balancement = Math.sin(etat.tempsAnimation * 0.8) * 2;
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(x, y + 18, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#34495e";
-  ctx.fillRect(x - 8, y + 10, 6, 10);
-  ctx.fillRect(x + 2, y + 10, 6, 10);
-  ctx.fillStyle = donateur.couleur;
-  ctx.fillRect(x - 11 + balancement, y - 2, 22, 16);
-  ctx.fillStyle = "#f2c6a0";
-  ctx.beginPath(); ctx.arc(x + balancement, y - 10, 9, 0, Math.PI * 2); ctx.fill();
+  const w = 40;
+  const h = 50;
+  if (!dessinerSprite(SPRITES_PERSONNAGES.donateur, x - 20 + balancement, y - h + 18, w, h)) {
+    ctx.fillStyle = "#34495e";
+    ctx.fillRect(x - 8, y + 10, 6, 10);
+    ctx.fillRect(x + 2, y + 10, 6, 10);
+    ctx.fillStyle = donateur.couleur;
+    ctx.fillRect(x - 11 + balancement, y - 2, 22, 16);
+    ctx.fillStyle = "#f2c6a0";
+    ctx.beginPath(); ctx.arc(x + balancement, y - 10, 9, 0, Math.PI * 2); ctx.fill();
+  }
+  // pièce apportée (par-dessus le sprite)
   ctx.fillStyle = "#c9a227";
-  ctx.fillRect(x + 9, y - 6, 18, 16);
-  dessinerPieceCanvas(donateur.piece, x + 10, y - 5, 16);
+  ctx.fillRect(x + 9 + balancement, y - 6, 18, 16);
+  dessinerPieceCanvas(donateur.piece, x + 10 + balancement, y - 5, 16);
   ctx.fillStyle = "#fff";
   ctx.beginPath(); ctx.arc(x + 24 + balancement, y - 28, 12, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#10151c";
@@ -3935,10 +3978,14 @@ function dessinerMaisons() {
     }
     ctx.textAlign = "left";
     const balancement = Math.sin(etat.tempsAnimation * 0.6 + maison.x) * 2;
-    ctx.fillStyle = "#f2c6a0";
-    ctx.beginPath(); ctx.arc(maison.x + 34 + balancement, maison.y + 62, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#34495e";
-    ctx.fillRect(maison.x + 27 + balancement, maison.y + 69, 14, 18);
+    const hx = maison.x + 34 + balancement;
+    const hy = maison.y + 62;
+    if (!dessinerSprite(SPRITES_PERSONNAGES.habitant, hx - 10, hy - 24, 20, 30)) {
+      ctx.fillStyle = "#f2c6a0";
+      ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#34495e";
+      ctx.fillRect(hx - 7, hy + 7, 14, 18);
+    }
   }
 }
 
@@ -3957,22 +4004,19 @@ function dessinerClient() {
   if (!etat.clientEnAttente) return;
   const x = 210;
   const y = 270;
-  ctx.fillStyle = "#f2c6a0";
-  ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#a6538f";
-  ctx.fillRect(x - 10, y + 10, 20, 28);
-  ctx.fillStyle = "#fff";
-  ctx.beginPath(); ctx.arc(x + 18, y - 16, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#10151c";
-  ctx.font = "bold 16px sans-serif";
-  ctx.fillText("?", x + 13, y - 11);
-  dessinerOrdinateurCanvas(identifiantModele(etat.clientEnAttente), x + 22, y + 22, 26);
+  if (!dessinerSprite(SPRITES_PERSONNAGES.client, x - 17, y - 32, 34, 50)) {
+    ctx.fillStyle = "#f2c6a0";
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#a6538f";
+    ctx.fillRect(x - 10, y + 10, 20, 28);
+  }
+  dessinerOrdinateurCanvas(identifiantModele(etat.clientEnAttente), x + 24, y + 6, 26);
 
   const ratio = Math.max(0, etat.clientEnAttente.patience / PATIENCE_CLIENT_MS);
   ctx.fillStyle = "#10151c";
-  ctx.fillRect(x - 20, y - 40, 40, 6);
+  ctx.fillRect(x - 20, y - 44, 40, 6);
   ctx.fillStyle = ratio > 0.5 ? "#7ee787" : ratio > 0.25 ? "#ffd166" : "#ff8a8a";
-  ctx.fillRect(x - 19, y - 39, 38 * ratio, 4);
+  ctx.fillRect(x - 19, y - 43, 38 * ratio, 4);
 
   if (etat.fileClients.length) {
     ctx.fillStyle = "#ffd166";
@@ -3986,22 +4030,29 @@ function dessinerJoueur() {
   const bob = etat.enMouvement ? Math.sin(etat.tempsAnimation) * 2 : 0;
   const phase = etat.enMouvement ? Math.sin(etat.tempsAnimation * 1.6) : 0;
   ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.beginPath(); ctx.ellipse(x, y + 16, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#2c3e50";
-  ctx.fillRect(x - 8, y + 12 + bob, 6, 10 + phase * 3);
-  ctx.fillRect(x + 2, y + 12 + bob, 6, 10 - phase * 3);
-  ctx.fillStyle = "#4aa3df";
-  ctx.fillRect(x - 11, y - 2 + bob, 22, 22);
-  ctx.fillStyle = "#f2c6a0";
-  ctx.beginPath(); ctx.arc(x, y - 10 + bob, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y + 18, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+  const w = 34;
+  const h = 50;
+  const sx = x - w / 2;
+  const sy = y - h + 18 + bob;
+  // léger étirement jambes quand il marche (fallback visuel + sprite)
+  if (!dessinerSprite(SPRITES_PERSONNAGES.stagiaire, sx, sy, w, h)) {
+    ctx.fillStyle = "#2c3e50";
+    ctx.fillRect(x - 8, y + 12 + bob, 6, 10 + phase * 3);
+    ctx.fillRect(x + 2, y + 12 + bob, 6, 10 - phase * 3);
+    ctx.fillStyle = "#4aa3df";
+    ctx.fillRect(x - 11, y - 2 + bob, 22, 22);
+    ctx.fillStyle = "#f2c6a0";
+    ctx.beginPath(); ctx.arc(x, y - 10 + bob, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText("S", x - 3, y + 12 + bob);
+    return;
+  }
+  // indicateur de direction discret
   const oeilX = etat.face === "gauche" ? -4 : etat.face === "droite" ? 4 : 0;
-  const oeilY = etat.face === "haut" ? -13 : -11;
-  ctx.fillStyle = "#10151c";
-  ctx.fillRect(x + oeilX - 3, y + oeilY + bob, 2, 2);
-  ctx.fillRect(x + oeilX + 1, y + oeilY + bob, 2, 2);
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 10px sans-serif";
-  ctx.fillText("S", x - 3, y + 12 + bob);
+  ctx.fillStyle = "rgba(255,255,255,0.0)";
+  ctx.fillRect(x + oeilX, y, 1, 1);
 }
 
 function dessinerParticules() {
@@ -4207,6 +4258,53 @@ document.getElementById("commandes-list").addEventListener("click", (e) => {
   majCarnet();
 });
 
+// Vissage/dévissage interactif : maintenir le clic sur une vis et tourner la souris.
+let dragVis = null;
+overlay.addEventListener("pointerdown", (e) => {
+  if (etat.mode !== "reparation" || !etat.reparation) return;
+  const vis = e.target.closest?.('[data-action="vis"]');
+  if (!vis) return;
+  const r = etat.reparation;
+  if (!estTournevis(r.outil)) return; // le click affichera le message
+  const index = Number(vis.dataset.index);
+  if (r.visRetirees.includes(index) && r.visRemises.includes(index)) return;
+  if (!r.visRetirees.includes(index) && r.capotOuvert) return;
+  if (r.visRetirees.includes(index) && !r.visRemises.includes(index) && r.capotOuvert) return;
+  e.preventDefault();
+  const rect = vis.getBoundingClientRect();
+  dragVis = {
+    index,
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+    lastAngle: Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2)),
+    pointerId: e.pointerId,
+    moved: false,
+  };
+  // Place le tournevis sur la vis (sans reset si déjà en action sur cette vis)
+  if (!(r.visAction && r.visAction.index === index)) {
+    gererReparation("vis", { index: String(index), interactif: "1" });
+  }
+  overlay.setPointerCapture?.(e.pointerId);
+});
+overlay.addEventListener("pointermove", (e) => {
+  if (!dragVis || e.pointerId !== dragVis.pointerId) return;
+  if (etat.mode !== "reparation" || !etat.reparation?.visAction) return;
+  const angle = Math.atan2(e.clientY - dragVis.cy, e.clientX - dragVis.cx);
+  let delta = (angle - dragVis.lastAngle) * 180 / Math.PI;
+  if (delta > 180) delta -= 360;
+  if (delta < -180) delta += 360;
+  dragVis.lastAngle = angle;
+  if (Math.abs(delta) < 0.5) return;
+  dragVis.moved = true;
+  gererReparation("vis_tourner", { index: String(dragVis.index), delta: String(delta) });
+});
+function finirDragVis(e) {
+  if (!dragVis || (e && e.pointerId !== undefined && e.pointerId !== dragVis.pointerId)) return;
+  dragVis = null;
+}
+overlay.addEventListener("pointerup", finirDragVis);
+overlay.addEventListener("pointercancel", finirDragVis);
+
 overlay.addEventListener("click", (e) => {
   // `.bureau` sert de fond : on l'ignore pour trouver un vrai objet interactif.
   const bouton = e.target.closest?.("[data-action]:not(.bureau)");
@@ -4220,12 +4318,18 @@ overlay.addEventListener("click", (e) => {
       etat.reparation.positionsOutils = etat.reparation.positionsOutils || {};
       etat.reparation.positionsOutils[cle] = { x: Math.max(2, Math.min(94, x)), y: Math.max(2, Math.min(94, y)) };
       etat.reparation.outil = null;
+      etat.reparation.visAction = null;
       rendreReparation();
       synchroniserVue3D();
     }
     return;
   }
   const action = bouton.dataset.action;
+  // Vis gérée par pointerdown/move quand tournevis en main (rotation souris).
+  if (action === "vis" && etat.mode === "reparation" && etat.reparation && estTournevis(etat.reparation.outil)) {
+    // si pas de drag actif (simple clic), le pointerdown a déjà posé le tournevis; on ne fait rien.
+    return;
+  }
   if (action === "demarrer") {
     etat.mode = "jeu";
     cacherOverlay();
@@ -4274,14 +4378,20 @@ overlay.addEventListener("click", (e) => {
 // L'outil choisi suit la souris dans l'atelier, comme un vrai outil en main.
 overlay.addEventListener("mousemove", (e) => {
   const curseur = overlay.querySelector?.(".curseur-outil");
-  if (!curseur) return;
   const scene = overlay.querySelector?.(".scene-reparation") || overlay;
   const rect = scene.getBoundingClientRect?.() || { left: 0, top: 0 };
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
+  if (etat.reparation) etat.reparation.curseur = { x, y };
+  if (!curseur) return;
+  // Pendant le vissage, on cache le curseur "outil en main" (le tournevis est sur la vis).
+  if (etat.reparation?.visAction) {
+    curseur.classList.add("cache");
+    return;
+  }
+  curseur.classList.remove("cache");
   curseur.style.left = `${x}px`;
   curseur.style.top = `${y}px`;
-  if (etat.reparation) etat.reparation.curseur = { x, y };
 });
 
 // Au survol d'une pièce, le bandeau explique son état et l'action possible.
@@ -4331,7 +4441,12 @@ overlay.addEventListener("dragstart", (e) => {
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = "copy";
     const img = bouton.querySelector(".modele-2d");
-    if (img) e.dataTransfer.setDragImage(img, 20, 20);
+    if (img && img.getBoundingClientRect) {
+      const r = img.getBoundingClientRect();
+      e.dataTransfer.setDragImage(img, Math.max(10, r.width / 2), Math.max(10, r.height / 2));
+    } else if (img) {
+      e.dataTransfer.setDragImage(img, 20, 20);
+    }
   }
 });
 

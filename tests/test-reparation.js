@@ -129,11 +129,12 @@ doA("outil", { outil: "piece" });
 doA("composant", { piece: "RAM" });
 ok(r().pieceInstallee === true, "la RAM neuve est installée");
 
-// Fermeture, rebranchement, allumage puis test final.
+// Fermeture, puis revissage manuel des 4 vis, rebranchement, allumage et test final.
 doA("outil", { outil: "tournevis" });
-for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");
 ok(r().fermetureFaite === true, "le capot est refermé");
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
+ok(r().visRemises.length === 4, "les 4 vis sont revissées après fermeture");
 doA("geste", { geste: "cable" });
 doA("geste", { geste: "power" });
 doA("geste", { geste: "test" });
@@ -215,8 +216,8 @@ ok(api.html().includes("Pâte OK"), "l'interface confirme l'application de la p�
 doA("outil", { outil: "air" });
 doA("poussiere", { index: "0" });
 doA("outil", { outil: "tournevis" });
-for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("capot");
+for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });
 doA("geste", { geste: "cable" });
 doA("geste", { geste: "power" });
 doA("geste", { geste: "test" });

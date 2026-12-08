@@ -165,10 +165,14 @@ faire("composant", { piece: "RAM" });
 verifier(ram().remplace === true && ram().retire === false && r().pieceInstallee === true,
   "la RAM neuve est installée");
 
-// Le capot se referme et les vis restantes sont revissées automatiquement.
+// Le capot se referme ; les vis doivent être revissées manuellement avant le test.
 faire("capot");
 verifier(r().capotOuvert === false && r().fermetureFaite === true, "le capot est refermé");
-verifier(r().visRemises.length === 4, "les vis restantes sont revissées automatiquement");
+verifier(r().visRemises.length === 0, "les vis ne sont pas revissées automatiquement");
+
+faire("outil", { outil: "tournevis" });
+for (const i of [0, 1, 2, 3]) faire("vis", { index: String(i) });
+verifier(r().visRemises.length === 4, "les 4 vis sont revissées manuellement");
 
 faire("geste", { geste: "cable" });
 verifier(r().branche === true && r().rebranchementFait === true, "l'alimentation est rebranchée");

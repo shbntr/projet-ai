@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <defs>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3fbf6f"/><stop offset="100%" stop-color="#1f7a45"/>
+    </linearGradient>
+    <style>
+      .glow { animation: glow 1.2s ease-in-out infinite; }
+      .chip { animation: chip 1.2s ease-in-out infinite; }
+      @keyframes glow {
+        0%,100% { opacity: .25; filter: drop-shadow(0 0 0px #7ee787); }
+        50% { opacity: .9; filter: drop-shadow(0 0 3px #7ee787); }
+      }
+      @keyframes chip { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-1px);} }
+    </style>
+  </defs>
+  <!-- PCB -->
+  <rect x="6" y="18" width="52" height="24" rx="2.5" fill="url(#pcb)" stroke="#1a5f38" stroke-width="1.5"/>
+  <!-- contacts dorés -->
+  <g fill="#f2cf63" stroke="#c9a83a" stroke-width="0.6">
+    <rect x="10" y="38" width="2.2" height="6" rx="0.4"/><rect x="14" y="38" width="2.2" height="6" rx="0.4"/>
+    <rect x="18" y="38" width="2.2" height="6" rx="0.4"/><rect x="22" y="38" width="2.2" height="6" rx="0.4"/>
+    <rect x="26" y="38" width="2.2" height="6" rx="0.4"/><rect x="30" y="38" width="2.2" height="6" rx="0.4"/>
+    <rect x="34" y="38" width="2.2" height="6" rx="0.4"/><rect x="38" y="38" width="2.2" height="6" rx="0.4"/>
+    <rect x="42" y="38" width="2.2" height="6" rx="0.4"/><rect x="46" y="38" width="2.2" height="6" rx="0.4"/>
+    <rect x="50" y="38" width="2.2" height="6" rx="0.4"/>
+  </g>
+  <rect x="31" y="37" width="3" height="7" fill="#1f7a45"/> <!-- encoche -->
+  <!-- puces -->
+  <g class="chip">
+    <rect x="10" y="22" width="10" height="10" rx="1.2" fill="#2b3440" stroke="#111821"/>
+    <rect x="23" y="22" width="10" height="10" rx="1.2" fill="#2b3440" stroke="#111821"/>
+    <rect x="36" y="22" width="10" height="10" rx="1.2" fill="#2b3440" stroke="#111821"/>
+    <rect x="49" y="24" width="6" height="6" rx="1" fill="#2b3440" stroke="#111821"/>
+  </g>
+  <!-- LED / glow animé -->
+  <rect class="glow" x="8" y="15" width="48" height="3" rx="1.5" fill="#7ee787"/>
+  <text x="32" y="30" font-size="4.5" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#cfe8d6">DDR5</text>
+</svg>

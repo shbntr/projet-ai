@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1200" height="900">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b4755"/><stop offset="100%" stop-color="#171e27"/></linearGradient>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d6646"/><stop offset="100%" stop-color="#123b29"/></linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="0.8" stdDeviation="0.8" flood-color="#000" flood-opacity=".4"/></filter>
+  </defs>
+  <rect width="100" height="100" fill="#121820"/>
+  <rect x="4" y="6" width="92" height="88" rx="4" fill="url(#metal)" stroke="#6b7a8c" stroke-width=".8"/>
+  <rect x="7" y="10" width="86" height="72" rx="2" fill="#1a232d" stroke="#4f5d6e" stroke-width=".5"/>
+  <!-- dalle / zone ecran en haut -->
+  <rect x="9" y="12" width="82" height="18" rx="1" fill="#202a35" stroke="#556273" stroke-width=".5"/>
+  <text x="50" y="23" font-size="4" font-family="Arial" text-anchor="middle" fill="#8fa1b5">Panneau / dalle</text>
+  <!-- carte mère compacte AIO -->
+  <g filter="url(#soft)">
+    <rect x="18" y="34" width="54" height="36" rx="1.5" fill="url(#pcb)" stroke="#7ee787" stroke-width=".45"/>
+    <g fill="none" stroke="#7fd79a" stroke-width=".35" opacity=".5"><path d="M22 42c8 0 8 8 16 8s12-6 20-4"/><path d="M22 58c8 0 10 6 18 6h14"/></g>
+    <rect x="40" y="40" width="12" height="10" rx="1" fill="#9aa9ba" stroke="#c7d3df" stroke-width=".5"/>
+    <rect x="42" y="42" width="8" height="6" rx=".4" fill="#c9d5e2"/>
+    <rect x="24" y="40" width="10" height="8" rx=".7" fill="#2a3542" stroke="#8d9bab" stroke-width=".4"/>
+    <rect x="25.5" y="41.5" width="7" height="5" rx=".4" fill="#3a4654"/>
+    <rect x="24" y="54" width="16" height="6" rx=".7" fill="#2f3946" stroke="#8d9bab" stroke-width=".4"/>
+    <text x="32" y="58.2" font-size="2.5" font-family="Arial" text-anchor="middle" fill="#cfd8e3">M.2</text>
+    <circle cx="62" cy="46" r="6" fill="#151d26" stroke="#7a8797" stroke-width=".6"/>
+    <circle cx="62" cy="46" r="1.8" fill="#2f3a47"/>
+    <path d="M62 40.5v2.5M62 49v2.5M56.5 46H59M65 46h2.5" stroke="#8d9bab" stroke-width=".6" stroke-linecap="round"/>
+    <!-- alim interne -->
+    <rect x="72" y="40" width="12" height="20" rx="1" fill="#232d38" stroke="#6b7a8c" stroke-width=".5"/>
+    <circle cx="78" cy="50" r="4" fill="#151d26" stroke="#6b7a8c" stroke-width=".4"/>
+  </g>
+  <!-- haut-parleurs -->
+  <g fill="#1f2833" stroke="#556273" stroke-width=".4">
+    <rect x="10" y="74" width="20" height="8" rx="1"/><rect x="70" y="74" width="20" height="8" rx="1"/>
+  </g>
+  <g fill="#4a5868">
+    <circle cx="14" cy="78" r="1"/><circle cx="18" cy="78" r="1"/><circle cx="22" cy="78" r="1"/><circle cx="26" cy="78" r="1"/>
+    <circle cx="74" cy="78" r="1"/><circle cx="78" cy="78" r="1"/><circle cx="82" cy="78" r="1"/><circle cx="86" cy="78" r="1"/>
+  </g>
+  <g fill="#c7d3df" stroke="#7f8ea1" stroke-width=".25">
+    <circle cx="8" cy="10" r="1.2"/><circle cx="92" cy="10" r="1.2"/><circle cx="8" cy="90" r="1.2"/><circle cx="92" cy="90" r="1.2"/>
+  </g>
+</svg>
