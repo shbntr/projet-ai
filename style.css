@@ -333,39 +333,141 @@ kbd {
 }
 .carte .capot-3d .pc3d-slot .bouton-power {
   position: absolute;
-  left: 34%;
-  bottom: 18%;
+  z-index: 60;
+  pointer-events: auto !important;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #8a98a8;
+  background: linear-gradient(180deg, #d9e1ea 0%, #9aa7b5 100%);
+  box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.75);
+  color: #22303d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.carte .capot-3d .pc3d-slot .bouton-power .voyant-power {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4d5b68;
+  box-shadow: inset 0 0 2px rgba(0,0,0,.8);
+  flex: 0 0 auto;
+}
+.carte .capot-3d .pc3d-slot .bouton-power .icone-power {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #2e3a46;
+  border-top-color: transparent;
+  border-radius: 50%;
+  position: relative;
+  box-sizing: border-box;
+}
+.carte .capot-3d .pc3d-slot .bouton-power .icone-power::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 2px;
+  height: 6px;
+  background: #2e3a46;
+  transform: translateX(-50%);
+  border-radius: 2px;
+}
+.carte .capot-3d .pc3d-slot .bouton-power.allume .voyant-power {
+  background: #53f28d;
+  box-shadow: 0 0 6px rgba(83,242,141,.95), 0 0 10px rgba(83,242,141,.65);
+}
+
+/* PC fixes/tours/AIO/mini : bouton power sur la FACE AVANT. */
+.carte .capot-3d .pc3d-slot .bouton-power.power-fixe {
+  left: 50%;
+  bottom: 10%;
   top: auto;
   right: auto;
   transform: translateX(-50%);
-  width: 46px;
-  height: 46px;
-  z-index: 60;
-  pointer-events: auto !important;
-  border: 2px solid #eef4fb;
-  box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.55);
-  background: radial-gradient(circle at 35% 35%, #b7ffbf, #62d16c 70%);
+  width: 52px;
+  height: 18px;
+  border-radius: 10px;
+  padding: 0 8px;
 }
-.carte .boitier.modele-mini-pc .capot-3d .pc3d-slot .bouton-power { left: 50%; bottom: 24%; width: 40px; height: 40px; }
-.carte .boitier.modele-portable-pro .capot-3d .pc3d-slot .bouton-power { left: 50%; top: 18%; bottom: auto; width: 38px; height: 38px; }
-.carte .boitier.modele-aio-famille .capot-3d .pc3d-slot .bouton-power { left: 50%; bottom: 18%; }
-.carte .capot-3d .pc3d-slot .bouton-power svg {
-  width: 26px;
-  height: 26px;
+.carte .boitier.modele-tour-bureau .capot-3d .pc3d-slot .bouton-power.power-fixe { left: 50%; bottom: 13%; }
+.carte .boitier.modele-tour-gamer .capot-3d .pc3d-slot .bouton-power.power-fixe { left: 50%; bottom: 11%; }
+.carte .boitier.modele-station-travail .capot-3d .pc3d-slot .bouton-power.power-fixe { left: 50%; bottom: 12%; }
+.carte .boitier.modele-aio-famille .capot-3d .pc3d-slot .bouton-power.power-fixe { left: 50%; bottom: 8%; width: 48px; height: 16px; }
+.carte .boitier.modele-mini-pc .capot-3d .pc3d-slot .bouton-power.power-fixe { left: 50%; bottom: 20%; width: 40px; height: 16px; }
+
+/* Portable : bouton power sur le CÔTÉ (bord gauche). */
+.carte .capot-3d .pc3d-slot .bouton-power.power-portable {
+  left: 6%;
+  top: 46%;
+  bottom: auto;
+  right: auto;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 44px;
+  border-radius: 10px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 0;
 }
+.carte .capot-3d .pc3d-slot .bouton-power.power-portable .icone-power {
+  width: 10px;
+  height: 10px;
+}
+
 /* quand le capot est ouvert, le bouton reste accessible sur le châssis */
 .carte .boitier > .bouton-power {
   position: absolute;
-  right: -18px;
-  top: 92px;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  width: 46px;
-  height: 46px;
   z-index: 30;
   pointer-events: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #8a98a8;
+  background: linear-gradient(180deg, #d9e1ea 0%, #9aa7b5 100%);
+  box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
 }
+.carte .boitier > .bouton-power.power-fixe {
+  left: 50%;
+  bottom: -10px;
+  top: auto;
+  right: auto;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 18px;
+  border-radius: 10px;
+}
+.carte .boitier > .bouton-power.power-portable {
+  left: -12px;
+  top: 45%;
+  bottom: auto;
+  right: auto;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 44px;
+  border-radius: 10px;
+  flex-direction: column;
+  gap: 5px;
+}
+.carte .boitier > .bouton-power .voyant-power {
+  width: 7px; height: 7px; border-radius: 50%; background: #4d5b68; box-shadow: inset 0 0 2px rgba(0,0,0,.8); flex: 0 0 auto;
+}
+.carte .boitier > .bouton-power .icone-power {
+  width: 12px; height: 12px; border: 2px solid #2e3a46; border-top-color: transparent; border-radius: 50%; position: relative; box-sizing: border-box;
+}
+.carte .boitier > .bouton-power .icone-power::after {
+  content:""; position:absolute; left:50%; top:-3px; width:2px; height:6px; background:#2e3a46; transform:translateX(-50%); border-radius:2px;
+}
+.carte .boitier > .bouton-power.allume .voyant-power {
+  background: #53f28d; box-shadow: 0 0 6px rgba(83,242,141,.95), 0 0 10px rgba(83,242,141,.65);
+}
+.carte .boitier > .bouton-power.power-portable .icone-power { width:10px; height:10px; }
 
 .carte.carte-reparation {
   width: min(1120px, 100%);
@@ -734,24 +836,7 @@ kbd {
   font-weight: bold;
 }
 
-.carte .bouton-power {
-  position: absolute;
-  z-index: 4;
-  right: -16px;
-  top: 92px;
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: #7ee787;
-  color: #10151c;
-  border: 2px solid #e8eef5;
-  font-size: 1.1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+/* .bouton-power base: styles spécifiques définis plus haut */
 
 .boite-a-outils {
   flex: 1 1 200px;
@@ -1529,9 +1614,14 @@ kbd {
     repeating-linear-gradient(90deg, rgba(142, 155, 171, 0.08) 0 2px, transparent 2px 18px),
     repeating-linear-gradient(0deg, rgba(142, 155, 171, 0.08) 0 2px, transparent 2px 18px),
     #16202a;
-  border: 1px solid #40546a;
+  border: 1px solid #5a6d82;
   border-radius: 6px;
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    inset 0 0 0 1px rgba(180, 210, 235, 0.12),
+    inset 0 18px 35px rgba(255, 255, 255, 0.04),
+    inset 0 -28px 50px rgba(0, 0, 0, 0.72),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 .carte .chassis-interieur.has-photo-interieur {
@@ -1541,13 +1631,32 @@ kbd {
   background-repeat: no-repeat !important;
 }
 
+/* Éclairage / relief : lumière venant du haut-gauche, ombre en bas-droite. */
 .carte .chassis-interieur::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(45deg, transparent 0 10px, rgba(126, 231, 135, 0.03) 10px 12px);
+  background:
+    radial-gradient(ellipse 90% 55% at 18% 8%, rgba(255, 255, 255, 0.16), transparent 55%),
+    radial-gradient(ellipse 70% 60% at 85% 90%, rgba(0, 0, 0, 0.45), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 22%, transparent 70%, rgba(0,0,0,0.28) 100%),
+    repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,0.012) 14px 15px);
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
+  mix-blend-mode: screen;
+}
+/* Vignette + profondeur de boîtier. */
+.carte .chassis-interieur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 35%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0.55) 100%),
+    linear-gradient(90deg, rgba(0,0,0,0.18) 0%, transparent 8%, transparent 92%, rgba(0,0,0,0.22) 100%);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25), inset 0 0 0 1px rgba(140, 170, 200, 0.10);
+  pointer-events: none;
+  z-index: 4;
+  border-radius: 6px;
 }
 
 .carte .decor-interieur {
@@ -1565,10 +1674,30 @@ kbd {
   width: 100% !important;
   height: 100% !important;
   object-fit: fill !important;
-  opacity: 0.98;
+  opacity: 1;
+  filter: contrast(1.12) saturate(1.15) brightness(0.92) drop-shadow(0 0 1px rgba(0,0,0,0.6));
+  transform: scale(1.01);
 }
 .carte .chassis-interieur.has-photo-interieur .decor-interieur-photo {
-  opacity: 0;
+  opacity: 1;
+  filter: contrast(1.06) saturate(1.05) brightness(1.02);
+}
+.carte .chassis-interieur.has-photo-interieur::before {
+  background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.0) 30%, rgba(0,0,0,0.06) 100%);
+}
+.carte .chassis-interieur.has-photo-interieur::after {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0) 50%, rgba(0,0,0,0.18) 100%),
+    radial-gradient(ellipse at 30% 25%, rgba(120,170,220,0.04), rgba(0,0,0,0) 55%);
+}
+/* Couche de détails matériels (vis, câbles, ombres) au-dessus de la photo. */
+.carte .decor-details {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .carte .vis-groupe {
@@ -1589,12 +1718,19 @@ kbd {
   gap: 0;
   min-height: 0;
   margin: 0;
-  padding: 1px;
-  background: rgba(10, 15, 20, 0.12);
+  padding: 2px;
+  background:
+    linear-gradient(180deg, rgba(70, 88, 108, 0.28) 0%, rgba(10, 15, 20, 0.18) 100%);
   color: #e8eef5;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(170, 200, 225, 0.22);
+  border-top-color: rgba(220, 240, 255, 0.28);
+  border-bottom-color: rgba(0,0,0,0.45);
   border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  box-shadow:
+    0 2px 4px rgba(0,0,0,0.45),
+    0 6px 10px rgba(0,0,0,0.25),
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    inset 0 -6px 10px rgba(0,0,0,0.25);
   font-size: 0.52rem;
   font-weight: normal;
   line-height: 1;
@@ -1604,13 +1740,20 @@ kbd {
   backdrop-filter: blur(0.5px);
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
+.carte .composant::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 35%, transparent 70%, rgba(0,0,0,0.12) 100%);
+  pointer-events: none;
+}
 
 .carte .composant .modele-2d {
   width: 82%;
   height: 82%;
   max-width: 38px;
   max-height: 38px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 0 rgba(255,255,255,0.08));
 }
 
 .carte .composant span {
@@ -1700,26 +1843,37 @@ kbd {
 
 .carte .zone-nettoyage {
   position: absolute;
-  left: 3%;
-  right: 3%;
-  bottom: 3%;
-  z-index: 5;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  grid-column: auto;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
 .carte .poussiere {
-  width: 54px;
-  height: 34px;
+  position: absolute;
+  width: 58px;
+  height: 38px;
+  margin: 0;
   padding: 2px;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: auto;
+  background:
+    radial-gradient(ellipse 70% 60% at 40% 45%, rgba(190, 180, 160, 0.42), rgba(110, 100, 85, 0.12) 60%, transparent 75%),
+    radial-gradient(ellipse 40% 35% at 70% 65%, rgba(220, 210, 190, 0.35), transparent 70%);
+  border: 1px dashed rgba(210, 190, 150, 0.25);
+  border-radius: 10px;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+  transition: opacity 0.25s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.carte .poussiere:hover {
+  filter: brightness(1.2) drop-shadow(0 0 6px rgba(255, 230, 180, 0.35));
+  background:
+    radial-gradient(ellipse 70% 60% at 40% 45%, rgba(210, 200, 180, 0.55), rgba(130, 120, 100, 0.18) 60%, transparent 75%),
+    radial-gradient(ellipse 40% 35% at 70% 65%, rgba(235, 225, 205, 0.45), transparent 70%);
 }
 
 .carte .poussiere.nettoyee {
   opacity: 0;
-  transform: scale(0.6);
   pointer-events: none;
 }
 
@@ -1733,10 +1887,11 @@ kbd {
   gap: 1px;
   margin: 0;
   padding: 1px;
-  background: rgba(59, 46, 28, 0.94);
+  background: linear-gradient(180deg, rgba(78, 62, 36, 0.96), rgba(45, 35, 20, 0.96));
   color: #ffd166;
   border: 1px dashed #ffd166;
   border-radius: 4px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,220,150,0.15);
   font-size: 0.52rem;
   font-weight: normal;
   line-height: 1;
@@ -1838,9 +1993,50 @@ kbd {
   z-index: 100;
   width: 140px;
   height: 140px;
-  margin: -30px 0 0 -30px;
+  margin: 0;
+  transform: translate(-50%, -50%);
   pointer-events: none;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+}
+
+/* Jet d'air visible quand la bombe à air souffle (clic gauche maintenu). */
+.jet-air {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 0.06s linear;
+}
+.jet-air.visible { opacity: 1; }
+.jet-air .jet-air-cone {
+  position: absolute;
+  left: 0;
+  top: -10px;
+  width: 130px;
+  height: 28px;
+  transform-origin: 0 50%;
+  transform: rotate(-18deg);
+  background: linear-gradient(90deg, rgba(235,250,255,0.9) 0%, rgba(180,225,255,0.45) 30%, rgba(180,225,255,0.10) 70%, rgba(180,225,255,0) 100%);
+  clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%);
+  filter: blur(1px);
+}
+.jet-air .jet-air-puff {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.95), rgba(180,225,255,0.25) 60%, rgba(180,225,255,0) 70%);
+  filter: blur(0.5px);
+  animation: jet-air-puff 0.45s linear infinite;
+}
+.jet-air .jet-air-puff.p1 { left: 16px; top: -2px; animation-delay: 0s; }
+.jet-air .jet-air-puff.p2 { left: 44px; top: -8px; width: 20px; height: 20px; animation-delay: 0.12s; }
+.jet-air .jet-air-puff.p3 { left: 74px; top: -14px; width: 14px; height: 14px; animation-delay: 0.24s; }
+@keyframes jet-air-puff {
+  0%   { transform: translate(0,0) scale(0.5); opacity: 0.9; }
+  100% { transform: translate(58px,-10px) scale(1.5); opacity: 0; }
 }
 
 .carte .main-outil-wrap {
@@ -1852,32 +2048,33 @@ kbd {
 
 .carte .main-outil-wrap .main-3d {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  left: 50%;
+  top: 50%;
   width: 92px;
   height: 92px;
+  transform: translate(-18%, -10%);
   z-index: 2;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
 }
 
 .carte .main-outil-wrap .main-outil-objet {
   position: absolute;
-  top: -10px;
-  left: 32px;
-  width: 54px;
-  height: 54px;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
   z-index: 1;
-  transform: rotate(-45deg);
-  transform-origin: 15% 90%;
-  transition: transform 0.2s ease;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  transform-origin: 50% 70%;
+  transition: transform 0.1s ease;
 }
 
-/* Chaque outil se tient différemment dans la main. */
-.carte .reparation.outil-air .main-outil-objet { transform: rotate(-18deg); }
-.carte .reparation.outil-pate .main-outil-objet { transform: rotate(-68deg); }
-.carte .reparation.outil-pince .main-outil-objet { transform: rotate(-32deg); }
-.carte .reparation.outil-piece .main-outil-objet { transform: rotate(5deg); }
-.carte .reparation.outil-tournevis .main-outil-objet { transform: rotate(-52deg); }
+/* Chaque outil se tient différemment dans la main (centré sur la souris). */
+.carte .reparation.outil-air .main-outil-objet { transform: translate(-50%, -50%) rotate(-25deg); }
+.carte .reparation.outil-pate .main-outil-objet { transform: translate(-50%, -50%) rotate(-55deg); }
+.carte .reparation.outil-pince .main-outil-objet { transform: translate(-50%, -50%) rotate(-30deg); }
+.carte .reparation.outil-piece .main-outil-objet { transform: translate(-50%, -50%) rotate(5deg); }
+.carte .reparation.outil-tournevis .main-outil-objet { transform: translate(-50%, -50%) rotate(-48deg); }
 
 .carte .main-outil-wrap .main-outil-objet .modele-2d {
   width: 100%;

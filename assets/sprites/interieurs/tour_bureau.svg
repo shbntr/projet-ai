@@ -1,122 +1,165 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1200" height="900">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="800" height="800">
   <defs>
-    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3a4653"/><stop offset="100%" stop-color="#141b22"/>
+    <linearGradient id="metal" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#3a424c"/><stop offset="100%" stop-color="#141a20"/>
     </linearGradient>
-    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1e6a45"/><stop offset="100%" stop-color="#123d2a"/>
+    <linearGradient id="metal2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c343d"/><stop offset="100%" stop-color="#0f1419"/>
     </linearGradient>
-    <linearGradient id="shiny" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#d7e2ee" stop-opacity=".55"/><stop offset="100%" stop-color="#d7e2ee" stop-opacity="0"/>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#1a5a44"/><stop offset="100%" stop-color="#0f3a2b"/>
     </linearGradient>
-    <pattern id="mesh" x="0" y="0" width="2" height="2" patternUnits="userSpaceOnUse">
-      <path d="M0 2L2 0M-0.5.5L.5-.5M1.5 2.5L2.5 1.5" stroke="#4e5c6c" stroke-width="0.35"/>
+    <linearGradient id="shroud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d242c"/><stop offset="100%" stop-color="#0d1116"/>
+    </linearGradient>
+    <pattern id="mesh" x="0" y="0" width="2.2" height="2.2" patternUnits="userSpaceOnUse">
+      <circle cx="1.1" cy="1.1" r="0.45" fill="#05080c"/>
     </pattern>
-    <filter id="innerShadow" x="-5%" y="-5%" width="110%" height="120%">
-      <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#000" flood-opacity=".45"/>
-    </filter>
-    <filter id="soft" x="-10%" y="-10%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="0.8" stdDeviation="0.8" flood-color="#000" flood-opacity=".35"/>
+    <pattern id="vents" x="0" y="0" width="1.8" height="1.8" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="1.8" height="0.5" fill="#05080c"/>
+    </pattern>
+    <radialGradient id="fanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5a6672" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="innerShadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#000" flood-opacity="0.55"/>
     </filter>
   </defs>
-  <!-- châssis -->
-  <rect x="0" y="0" width="100" height="100" fill="#111820"/>
-  <rect x="2" y="2" width="96" height="96" rx="2" fill="url(#metal)" stroke="#5c6877" stroke-width="0.8"/>
-  <rect x="2" y="2" width="96" height="96" rx="2" fill="url(#mesh)" opacity=".25"/>
-  <!-- baie avant / fond -->
-  <rect x="69" y="8" width="28" height="84" rx="1.5" fill="#1a232d" stroke="#556273" stroke-width="0.7" filter="url(#innerShadow)"/>
 
-  <!-- carte mère -->
-  <g filter="url(#soft)">
-    <rect x="6" y="8" width="60" height="74" rx="1.5" fill="url(#pcb)" stroke="#7ee787" stroke-width="0.5" opacity=".95"/>
-    <path d="M8 18h56M8 34h56M8 50h56M8 66h56" stroke="#2e8a5c" stroke-width=".25" opacity=".5"/>
-    <path d="M18 10v70M30 10v70M42 10v70M54 10v70" stroke="#2e8a5c" stroke-width=".2" opacity=".35"/>
-    <!-- traces -->
-    <g fill="none" stroke="#7fd79a" stroke-width=".45" opacity=".55">
-      <path d="M20 14c6 2 8 8 14 8s10-6 16-4"/><path d="M12 44c8 0 10 10 18 10s10-8 20-6"/>
-      <path d="M10 60h10c4 0 4 6 10 6h12"/><path d="M48 24v10c0 4 8 4 8 10"/>
-    </g>
-    <!-- condensateurs -->
-    <g>
-      <g fill="#3a4553" stroke="#8fa1b5" stroke-width=".35">
-        <ellipse cx="24" cy="56" rx="2.2" ry="1.4"/><ellipse cx="30" cy="56" rx="2.2" ry="1.4"/>
-        <ellipse cx="36" cy="56" rx="2.2" ry="1.4"/><ellipse cx="24" cy="62" rx="2.2" ry="1.4"/>
-        <ellipse cx="30" cy="62" rx="2.2" ry="1.4"/><ellipse cx="36" cy="62" rx="2.2" ry="1.4"/>
-      </g>
-      <g fill="#b9c7d8" opacity=".7">
-        <ellipse cx="23.4" cy="55.6" rx=".7" ry=".35"/><ellipse cx="29.4" cy="55.6" rx=".7" ry=".35"/><ellipse cx="35.4" cy="55.6" rx=".7" ry=".35"/>
-      </g>
-    </g>
-    <!-- socket CPU -->
-    <rect x="31" y="18" width="16" height="16" rx="1" fill="#2b3642" stroke="#9aa9ba" stroke-width=".6"/>
-    <rect x="33" y="20" width="12" height="12" rx=".6" fill="#8f9ead"/>
-    <rect x="34" y="21" width="10" height="10" rx=".4" fill="#c2ccd8"/>
-    <path d="M34 21h10" stroke="url(#shiny)" stroke-width="2"/>
-    <rect x="30.2" y="20" width="1" height="12" rx=".3" fill="#6f7e90"/>
-    <!-- dissipateur VRM -->
-    <g fill="#7a8797" stroke="#5a6675" stroke-width=".35">
-      <rect x="48" y="14" width="4" height="24" rx=".5"/><rect x="53" y="14" width="9" height="10" rx=".5"/>
-    </g>
-    <g stroke="#aebccc" stroke-width=".25">
-      <path d="M48.5 16h3M48.5 18h3M48.5 20h3M48.5 22h3M48.5 24h3M48.5 26h3M48.5 28h3M48.5 30h3M48.5 32h3M48.5 34h3M48.5 36h3"/>
-    </g>
-    <!-- RAM slots -->
-    <g>
-      <rect x="10" y="16" width="3.2" height="28" rx=".5" fill="#1a2330" stroke="#8d9bab" stroke-width=".4"/>
-      <rect x="14.2" y="16" width="3.2" height="28" rx=".5" fill="#1a2330" stroke="#8d9bab" stroke-width=".4"/>
-      <rect x="18.4" y="16" width="3.2" height="28" rx=".5" fill="#1a2330" stroke="#8d9bab" stroke-width=".4"/>
-      <rect x="22.6" y="16" width="3.2" height="28" rx=".5" fill="#1a2330" stroke="#8d9bab" stroke-width=".4"/>
-      <g fill="#2a3542">
-        <rect x="10.5" y="17" width="2.2" height="26" rx=".3"/><rect x="14.7" y="17" width="2.2" height="26" rx=".3"/>
-        <rect x="18.9" y="17" width="2.2" height="26" rx=".3"/><rect x="23.1" y="17" width="2.2" height="26" rx=".3"/>
-      </g>
-      <path d="M10 30h16" stroke="#cfd8e3" stroke-width=".4"/>
-    </g>
-    <!-- PCIe -->
-    <g fill="#1a2330" stroke="#b7c4d3" stroke-width=".35">
-      <rect x="24" y="42" width="34" height="3.2" rx=".5"/><rect x="24" y="48" width="26" height="3.2" rx=".5"/><rect x="24" y="54" width="34" height="3.2" rx=".5"/>
-    </g>
-    <!-- connecteur 24 pin -->
-    <rect x="56" y="40" width="8" height="20" rx="1" fill="#202a35" stroke="#8d9bab" stroke-width=".5"/>
-    <g fill="#0f151c">
-      <rect x="57" y="42" width="2.5" height="2" rx=".3"/><rect x="60.5" y="42" width="2.5" height="2" rx=".3"/>
-      <rect x="57" y="45" width="2.5" height="2" rx=".3"/><rect x="60.5" y="45" width="2.5" height="2" rx=".3"/>
-      <rect x="57" y="48" width="2.5" height="2" rx=".3"/><rect x="60.5" y="48" width="2.5" height="2" rx=".3"/>
-      <rect x="57" y="51" width="2.5" height="2" rx=".3"/><rect x="60.5" y="51" width="2.5" height="2" rx=".3"/>
-      <rect x="57" y="54" width="2.5" height="2" rx=".3"/><rect x="60.5" y="54" width="2.5" height="2" rx=".3"/>
-      <rect x="57" y="57" width="2.5" height="2" rx=".3"/><rect x="60.5" y="57" width="2.5" height="2" rx=".3"/>
-    </g>
-    <!-- chipset -->
-    <rect x="36" y="64" width="12" height="10" rx="1" fill="#3a4553" stroke="#8fa1b5" stroke-width=".5"/>
-    <path d="M36 64h12" stroke="url(#shiny)" stroke-width="1.5"/>
-    <!-- CMOS battery -->
-    <circle cx="18" cy="70" r="3.2" fill="#c7d3df" stroke="#8fa1b5" stroke-width=".5"/>
-    <circle cx="18" cy="70" r="1.2" fill="#9aa9ba"/>
+  <!-- Fond châssis -->
+  <rect width="100" height="100" fill="#151b22"/>
+  <rect x="0" y="0" width="100" height="100" fill="url(#metal)" opacity="0.55"/>
+
+  <!-- Paroi arrière / plateau carte mère -->
+  <rect x="4" y="6" width="63" height="72" rx="1.5" fill="#1a2028" stroke="#4a5663" stroke-width="0.6"/>
+  <rect x="5.5" y="7.5" width="60" height="69" rx="1" fill="url(#pcb)" stroke="#2f7a5a" stroke-width="0.5"/>
+  <!-- texture PCB -->
+  <g stroke="#7ee787" stroke-width="0.18" opacity="0.25" fill="none">
+    <path d="M8 20H30M8 24H26M8 28H34M8 50H24M8 54H28M8 58H20"/>
+    <path d="M40 10V30M44 10V26M48 10V34M52 10V28M56 10V32"/>
+    <path d="M20 62H55M24 66H50M30 70H58"/>
+    <path d="M12 14H12V40M18 14V44M24 14V36"/>
+  </g>
+  <g fill="#0b2a1f" opacity="0.35">
+    <circle cx="12" cy="16" r="2.5"/><circle cx="36" cy="16" r="2.5"/><circle cx="58" cy="16" r="2.5"/>
+    <circle cx="12" cy="52" r="2.5"/><circle cx="36" cy="52" r="2.5"/><circle cx="58" cy="52" r="2.5"/>
   </g>
 
-  <!-- câbles / relief -->
-  <path d="M62 46c8 4 8 10 10 16" fill="none" stroke="#d94f3d" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M62 49c8 4 8 10 10 16" fill="none" stroke="#f0c04a" stroke-width="1.4" stroke-linecap="round"/>
-  <path d="M62 52c8 4 8 10 10 16" fill="none" stroke="#1a1f26" stroke-width="1.8" stroke-linecap="round"/>
-
-  <!-- baie disques / ventilateur -->
-  <g filter="url(#soft)">
-    <rect x="71" y="12" width="24" height="20" rx="1" fill="#232d38" stroke="#6b7a8c" stroke-width=".6"/>
-    <circle cx="83" cy="22" r="7" fill="#121920" stroke="#6b7a8c" stroke-width=".6"/>
-    <circle cx="83" cy="22" r="2.2" fill="#2f3a47"/>
-    <g stroke="#5f6e80" stroke-width=".7" stroke-linecap="round">
-      <path d="M83 15.5v2.5"/><path d="M83 26v2.5"/><path d="M76.5 22h2.5"/><path d="M87 22h2.5"/>
-      <path d="M78.5 17.5l1.8 1.8"/><path d="M85.7 24.7l1.8 1.8"/><path d="M87.5 17.5l-1.8 1.8"/><path d="M80.3 24.7l-1.8 1.8"/>
+  <!-- Standoffs / vis plateau -->
+  <g>
+    <g fill="#8d99a6" stroke="#4a5562" stroke-width="0.4">
+      <circle cx="8.5" cy="10.5" r="1.6"/><circle cx="35" cy="10.5" r="1.6"/><circle cx="62" cy="10.5" r="1.6"/>
+      <circle cx="8.5" cy="42" r="1.6"/><circle cx="35" cy="42" r="1.6"/><circle cx="62" cy="42" r="1.6"/>
+      <circle cx="8.5" cy="73.5" r="1.6"/><circle cx="35" cy="73.5" r="1.6"/><circle cx="62" cy="73.5" r="1.6"/>
     </g>
-    <rect x="71" y="36" width="24" height="18" rx="1" fill="#232d38" stroke="#6b7a8c" stroke-width=".6"/>
-    <rect x="73" y="39" width="20" height="3" rx=".4" fill="#151d26"/><rect x="73" y="44" width="20" height="3" rx=".4" fill="#151d26"/><rect x="73" y="49" width="20" height="2.5" rx=".4" fill="#151d26"/>
-    <rect x="71" y="58" width="24" height="30" rx="1" fill="#232d38" stroke="#6b7a8c" stroke-width=".6"/>
-    <circle cx="83" cy="74" r="9" fill="#151d26" stroke="#6b7a8c" stroke-width=".6"/>
-    <path d="M83 65v18M74 74h18M76.5 67.5l13 13M89.5 67.5l-13 13" stroke="#556273" stroke-width=".5"/>
+    <g stroke="#5a6672" stroke-width="0.45" stroke-linecap="round">
+      <path d="M7.8 10.5h1.4M8.5 9.8v1.4M34.3 10.5h1.4M35 9.8v1.4M61.3 10.5h1.4M62 9.8v1.4"/>
+      <path d="M7.8 42h1.4M8.5 41.3v1.4M34.3 42h1.4M35 41.3v1.4M61.3 42h1.4M62 41.3v1.4"/>
+      <path d="M7.8 73.5h1.4M8.5 72.8v1.4M34.3 73.5h1.4M35 72.8v1.4M61.3 73.5h1.4M62 72.8v1.4"/>
+    </g>
   </g>
 
-  <!-- vis châssis -->
-  <g fill="#c7d3df" stroke="#7f8ea1" stroke-width=".25">
-    <circle cx="4.5" cy="4.5" r="1.2"/><circle cx="95.5" cy="4.5" r="1.2"/><circle cx="4.5" cy="95.5" r="1.2"/><circle cx="95.5" cy="95.5" r="1.2"/>
+  <!-- Zone I/O arrière (haut gauche) -->
+  <rect x="5.5" y="3.5" width="18" height="4" rx="0.5" fill="#0f1419" stroke="#5c6773" stroke-width="0.4"/>
+  <g fill="#7f8c99">
+    <rect x="6.5" y="4.5" width="2.2" height="2" rx="0.2"/><rect x="9.5" y="4.5" width="3.5" height="2" rx="0.2"/>
+    <rect x="13.8" y="4.5" width="2.2" height="2" rx="0.2"/><rect x="16.8" y="4.5" width="2.2" height="2" rx="0.2"/>
+    <rect x="19.8" y="4.5" width="2.5" height="2" rx="0.2"/>
   </g>
+
+  <!-- Socket CPU / zone ventirad -->
+  <rect x="24" y="14" width="18" height="18" rx="1" fill="#11171d" stroke="#6b7785" stroke-width="0.5"/>
+  <rect x="26" y="16" width="14" height="14" rx="0.8" fill="#2a3440" stroke="#8d99a6" stroke-width="0.4"/>
+  <circle cx="33" cy="23" r="6.2" fill="#1b232c" stroke="#6f7c89" stroke-width="0.5"/>
+  <circle cx="33" cy="23" r="4.8" fill="url(#fanGlow)"/>
+  <g stroke="#aeb8c4" stroke-width="0.45" opacity="0.9">
+    <path d="M33 18.5v9M28.5 23h9M29.8 19.8l6.4 6.4M36.2 19.8l-6.4 6.4"/>
+  </g>
+  <circle cx="33" cy="23" r="1.5" fill="#8ea0b2" stroke="#c9d3de" stroke-width="0.3"/>
+  <!-- fixation ventirad -->
+  <g fill="#9aa7b4" stroke="#5c6773" stroke-width="0.3">
+    <circle cx="25.2" cy="15.2" r="0.9"/><circle cx="40.8" cy="15.2" r="0.9"/>
+    <circle cx="25.2" cy="30.8" r="0.9"/><circle cx="40.8" cy="30.8" r="0.9"/>
+  </g>
+
+  <!-- Slots RAM -->
+  <g>
+    <rect x="12" y="14" width="3.2" height="22" rx="0.4" fill="#1a222b" stroke="#6a7683" stroke-width="0.35"/>
+    <rect x="16" y="14" width="3.2" height="22" rx="0.4" fill="#1a222b" stroke="#6a7683" stroke-width="0.35"/>
+    <rect x="12.4" y="15.2" width="2.4" height="19" rx="0.2" fill="#26313d"/>
+    <rect x="16.4" y="15.2" width="2.4" height="19" rx="0.2" fill="#26313d"/>
+    <g fill="#3a4653">
+      <rect x="12.6" y="17" width="2" height="1.2"/><rect x="12.6" y="20" width="2" height="1.2"/>
+      <rect x="12.6" y="23" width="2" height="1.2"/><rect x="12.6" y="26" width="2" height="1.2"/>
+      <rect x="16.6" y="17" width="2" height="1.2"/><rect x="16.6" y="20" width="2" height="1.2"/>
+      <rect x="16.6" y="23" width="2" height="1.2"/><rect x="16.6" y="26" width="2" height="1.2"/>
+    </g>
+    <path d="M12 15h3.2M12 35h3.2M16 15h3.2M16 35h3.2" stroke="#8d99a6" stroke-width="0.35"/>
+  </g>
+
+  <!-- Zone PCIe / GPU -->
+  <rect x="10" y="44" width="52" height="14" rx="1" fill="#0f1419" stroke="#4d5966" stroke-width="0.5"/>
+  <rect x="12" y="46" width="48" height="3.2" rx="0.4" fill="#202830" stroke="#6a7683" stroke-width="0.35"/>
+  <rect x="12" y="50.5" width="48" height="2.2" rx="0.3" fill="#1a222b" stroke="#5a6672" stroke-width="0.3"/>
+  <rect x="12" y="54" width="40" height="2" rx="0.3" fill="#1a222b" stroke="#5a6672" stroke-width="0.3"/>
+  <!-- support GPU / carte graphique -->
+  <rect x="24" y="42.5" width="34" height="12" rx="1" fill="#1f2731" stroke="#6b7785" stroke-width="0.5" filter="url(#innerShadow)"/>
+  <rect x="25.5" y="44" width="31" height="9" rx="0.7" fill="#2a333d"/>
+  <circle cx="33" cy="48.5" r="3.8" fill="#171d24" stroke="#7a8693" stroke-width="0.4"/>
+  <circle cx="49" cy="48.5" r="3.8" fill="#171d24" stroke="#7a8693" stroke-width="0.4"/>
+  <g stroke="#aeb8c4" stroke-width="0.35">
+    <path d="M33 45.5v6M30 48.5h6M49 45.5v6M46 48.5h6"/>
+  </g>
+  <circle cx="33" cy="48.5" r="1.1" fill="#7f8c99"/><circle cx="49" cy="48.5" r="1.1" fill="#7f8c99"/>
+  <text x="38" y="50" font-size="2.4" fill="#9fb0c2" font-family="Arial,sans-serif" opacity="0.8">GPU</text>
+
+  <!-- PSU shroud / bas -->
+  <rect x="5" y="78" width="63" height="18" rx="1.2" fill="url(#shroud)" stroke="#4d5966" stroke-width="0.6"/>
+  <rect x="6.5" y="79.5" width="60" height="15" rx="0.8" fill="#141a20"/>
+  <rect x="45" y="80.5" width="20" height="13" rx="0.8" fill="#1a2028" stroke="#5a6672" stroke-width="0.4"/>
+  <text x="50.5" y="88.8" font-size="3.2" fill="#d7dde5" font-family="Arial,sans-serif" font-weight="700" opacity="0.75">PSU</text>
+  <g fill="#0a0e12" stroke="#5c6773" stroke-width="0.25">
+    <rect x="8" y="82" width="6" height="4" rx="0.4"/><rect x="15.5" y="82" width="8" height="4" rx="0.4"/>
+  </g>
+  <rect x="8" y="90" width="20" height="3.5" rx="0.4" fill="#202830" stroke="#4a5562" stroke-width="0.3"/>
+  <path d="M10 91.8h16" stroke="#6a7683" stroke-width="0.35"/>
+
+  <!-- Zone droite : baie disques / façade avant ventilée -->
+  <rect x="69" y="6" width="27" height="72" rx="1.2" fill="#1a2028" stroke="#4d5966" stroke-width="0.6"/>
+  <!-- grille ventilée avant -->
+  <rect x="71" y="8" width="23" height="34" rx="1" fill="#11161c"/>
+  <rect x="72" y="9" width="21" height="32" rx="0.8" fill="url(#mesh)" opacity="0.95"/>
+  <circle cx="82.5" cy="25" r="11" fill="none" stroke="#3a4552" stroke-width="0.7"/>
+  <circle cx="82.5" cy="25" r="8.5" fill="none" stroke="#2f3945" stroke-width="0.5"/>
+  <circle cx="82.5" cy="25" r="2.2" fill="#2b3440" stroke="#6f7c89" stroke-width="0.4"/>
+  <g stroke="#6a7683" stroke-width="0.7" opacity="0.8">
+    <path d="M82.5 14.5v21M72 25h21M75 17.5l15 15M90 17.5l-15 15"/>
+  </g>
+  <!-- baie SSD/HDD -->
+  <rect x="71" y="46" width="23" height="14" rx="1" fill="#151b21" stroke="#5a6672" stroke-width="0.5"/>
+  <rect x="72.5" y="48" width="20" height="4" rx="0.5" fill="#222b35" stroke="#6a7683" stroke-width="0.35"/>
+  <rect x="72.5" y="53.5" width="20" height="4" rx="0.5" fill="#1e2730" stroke="#5a6672" stroke-width="0.35"/>
+  <circle cx="89.5" cy="50" r="0.7" fill="#7ee787" opacity="0.8"/>
+  <text x="74" y="51.2" font-size="2.1" fill="#b9c6d4" font-family="Arial,sans-serif">SSD</text>
+  <text x="74" y="56.7" font-size="2.1" fill="#9aa8b6" font-family="Arial,sans-serif">HDD</text>
+  <!-- passe-câbles -->
+  <rect x="71" y="64" width="23" height="12" rx="1" fill="#12181e" stroke="#4d5966" stroke-width="0.45"/>
+  <rect x="73" y="66" width="8" height="8" rx="1.2" fill="#0b1015" stroke="#3f4b58" stroke-width="0.4"/>
+  <rect x="83" y="66" width="8" height="8" rx="1.2" fill="#0b1015" stroke="#3f4b58" stroke-width="0.4"/>
+  <path d="M75 70c2-2 4-2 6 0M85 70c2-2 4-2 4 0" stroke="#556270" stroke-width="0.5" fill="none"/>
+
+  <!-- Câbles visibles -->
+  <path d="M58 30 C66 32 68 40 74 46" fill="none" stroke="#1a1f25" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M58 30 C66 32 68 40 74 46" fill="none" stroke="#cc3f3f" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M58 33 C64 36 66 44 72 50" fill="none" stroke="#1a1f25" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M58 33 C64 36 66 44 72 50" fill="none" stroke="#2f2f35" stroke-width="1" stroke-linecap="round"/>
+  <path d="M44 58 C50 64 56 68 58 78" fill="none" stroke="#1a1f25" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M44 58 C50 64 56 68 58 78" fill="none" stroke="#3a3f46" stroke-width="1" stroke-linecap="round"/>
+
+  <!-- Ombres de profondeur -->
+  <rect x="0" y="0" width="100" height="100" fill="url(#metal2)" opacity="0.08"/>
+  <path d="M0 0H100V10C70 14 30 14 0 10Z" fill="#fff" opacity="0.03"/>
+  <path d="M0 100H100V88C70 84 30 84 0 88Z" fill="#000" opacity="0.28"/>
+  <rect x="1" y="1" width="98" height="98" rx="2" fill="none" stroke="#000" stroke-width="2" opacity="0.35"/>
 </svg>

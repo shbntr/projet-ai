@@ -121,14 +121,11 @@ faire("outil", { outil: "pince" });
 verifier(html().includes("outil-pince"), "la mise en évidence suit l'outil en main");
 faire("outil", { outil: "tournevis" });
 
-// Avant d'ouvrir, le PC doit être éteint et débranché.
+// Le PC démarre déjà éteint et débranché (on le rebranchera seulement avant le test).
+verifier(r().allume === false && r().branche === false, "le PC démarre éteint et débranché");
 faire("capot");
-verifier(r().capotOuvert === false && r().erreur.includes("Éteignez"),
-  "le capot reste fermé tant que le PC est sous tension");
-
-faire("geste", { geste: "power" });
-faire("geste", { geste: "cable" });
-verifier(r().allume === false && r().branche === false, "le PC est éteint et débranché");
+verifier(r().capotOuvert === false && (r().info.includes("Retirez d'abord les 4 vis") || r().erreur.includes("vis")),
+  "le capot reste fermé tant que les vis ne sont pas retirées");
 
 faire("vis", { index: "0" });
 verifier(r().visRetirees.length === 1, "la première vis est retirée");
@@ -164,6 +161,17 @@ faire("outil", { outil: "piece" });
 faire("composant", { piece: "RAM" });
 verifier(ram().remplace === true && ram().retire === false && r().pieceInstallee === true,
   "la RAM neuve est installée");
+
+// Dépoussiérage : plusieurs dépôts aléatoires à nettoyer avec la bombe à air.
+faire("outil", { outil: "air" });
+const zonesPoussiere = () => (r().poussiereZones || []).filter((z) => !z.nettoyee);
+verifier(zonesPoussiere().length >= 3, "des dépôts de poussière aléatoires sont présents dans le PC");
+let garde = 30;
+while (zonesPoussiere().length > 0 && garde-- > 0) {
+  const idx = (r().poussiereZones || []).findIndex((z) => !z.nettoyee);
+  faire("poussiere", { index: String(idx) });
+}
+verifier(r().poussiere === 0, "tous les dépôts de poussière sont nettoyés");
 
 // Le capot se referme ; les vis doivent être revissées manuellement avant le test.
 faire("capot");

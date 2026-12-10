@@ -89,16 +89,14 @@ ok(r().composants.length > 0, "le boîtier contient des composants interactifs")
 ok(api.html().includes("boitier"), "la vue PC est affichée");
 ok(api.html().includes("poste-reparation"), "le poste de réparation est affiché");
 
-// Le test final refuse de démarrer tant que la réparation est incomplète.
+// Le test final refuse de démarrer tant que la réparation est incomplète / pas rebranchée.
 doA("geste", { geste: "test" });
-ok(r() !== null && r().info.includes("Il manque"), "le test signale les opérations manquantes");
+ok(r() !== null && (r().info.includes("Rebranchez") || r().info.includes("Il manque")), "le test refuse tant que le PC n'est pas prêt");
 
-// Sécurité électrique : actions directes.
+// Sécurité électrique : le PC démarre déjà éteint et débranché.
+ok(r().allume === false && r().branche === false, "le PC démarre éteint et débranché");
+ok(r().arretFait === true && r().debranchementFait === true, "l'état de sécurité initial est cohérent");
 doA("outil", { outil: "tournevis" });
-doA("geste", { geste: "power" });
-ok(r().arretFait === true, "le PC peut être éteint");
-doA("geste", { geste: "cable" });
-ok(r().debranchementFait === true, "le câble secteur est retiré");
 
 // Vis apparentes : on les dévisse puis on ouvre le capot.
 doA("outil", { outil: "tournevis" });
@@ -120,8 +118,12 @@ ok(r().diagnosticFait === true, "l'inspection révèle la pièce défectueuse");
 
 // Nettoyage, retrait à la pince et installation de la pièce neuve.
 doA("outil", { outil: "air" });
-doA("poussiere", { index: "0" });
-ok(r().poussiere === 0, "l'intérieur est dépoussiéré en un clic");
+const zonesPoussiere = () => (r().poussiereZones || []).filter((z) => !z.nettoyee);
+ok(zonesPoussiere().length >= 1, "de la poussière est placée aléatoirement dans le PC");
+let garde = 20;
+while (zonesPoussiere().length > 0 && garde-- > 0) doA("poussiere", { index: String((r().poussiereZones || []).findIndex((z) => !z.nettoyee)) });
+ok(r().poussiere === 0, "l'intérieur est dépoussiéré après nettoyage de tous les dépôts");
+ok((r().poussiereZones || []).length >= 3, "plusieurs dépôts de poussière sont générés");
 doA("outil", { outil: "pince" });
 doA("composant", { piece: "RAM" });
 ok(r().ancienneRetiree === true, "l'ancienne RAM est retirée à la pince");
@@ -214,7 +216,8 @@ doA("composant", { piece: "CPU" });
 ok(r().pateAppliquee === true, "la pâte thermique est appliquée sur le CPU");
 ok(api.html().includes("Pâte OK"), "l'interface confirme l'application de la pâte");
 doA("outil", { outil: "air" });
-doA("poussiere", { index: "0" });
+let g=30; while ((r().poussiereZones||[]).some(z=>!z.nettoyee) && g-- > 0) doA("poussiere", { index: String((r().poussiereZones||[]).findIndex(z=>!z.nettoyee)) });
+ok(r().poussiere === 0, "poussière nettoyée avant remontage");
 doA("outil", { outil: "tournevis" });
 doA("capot");
 for (const i of [0, 1, 2, 3]) doA("vis", { index: String(i) });

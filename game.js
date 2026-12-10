@@ -711,6 +711,7 @@ function reparationsEssentiellesManquantes(r) {
   if (!r.ouvertureFaite) manquants.push("ouvrir");
   if (r.cause !== "Pâte thermique" && !(r.ancienneRetiree && r.pieceInstallee)) manquants.push("remplacer");
   if (["ventilateur", "pate"].includes(r.mission?.id) && !r.pateAppliquee) manquants.push("pâte thermique");
+  if ((r.poussiereZones || []).some((z) => !z.nettoyee)) manquants.push("dépoussiérer");
   if (!r.fermetureFaite) manquants.push("refermer");
   if ((r.visRemises?.length || 0) < 4) manquants.push("revisser");
   if (!r.rebranchementFait) manquants.push("rebrancher");
@@ -1501,13 +1502,18 @@ function svgVis(enlevee) {
 
 function svgPoussiere() {
   return modele2d(`
-    <path d="M6 36 C10 22 16 34 22 20 C27 9 34 16 42 8" stroke="#d94f3d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-    <path d="M6 40 C13 26 21 40 28 26 C33 16 38 22 43 18" stroke="#111922" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M5 31 C12 21 20 35 28 24 C33 17 37 20 42 27" stroke="#f0c04a" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <rect x="38" y="4" width="8" height="9" rx="1.5" fill="#dfe8f1" stroke="#8d9bab"/>
-    <rect x="39.5" y="2" width="1.6" height="3" fill="#8d9bab"/><rect x="43" y="2" width="1.6" height="3" fill="#8d9bab"/>
-    <circle cx="14" cy="29" r="5" fill="#a89880" opacity="0.55"/>
-    <circle cx="25" cy="22" r="7" fill="#c4b49b" opacity="0.5"/>
+    <g opacity="0.95">
+      <ellipse cx="16" cy="30" rx="9" ry="5.5" fill="#bfb7a6"/>
+      <ellipse cx="28" cy="26" rx="10" ry="6.5" fill="#d6ccba"/>
+      <ellipse cx="36" cy="32" rx="7.5" ry="4.8" fill="#c9c0ae"/>
+      <ellipse cx="22" cy="35" rx="8" ry="4.5" fill="#a79f90" opacity="0.75"/>
+      <circle cx="12" cy="24" r="2.2" fill="#d8d0c0"/>
+      <circle cx="38" cy="24" r="1.8" fill="#d8d0c0"/>
+      <circle cx="24" cy="20" r="1.5" fill="#e3dbcb"/>
+      <circle cx="31" cy="36" r="1.3" fill="#cfc6b5"/>
+      <circle cx="9" cy="33" r="1.1" fill="#cfc6b5"/>
+      <path d="M10 28c3-4 8-5 13-3M22 22c4-3 10-2 14 1M14 36c5 2 12 2 18-1" stroke="#8f8779" stroke-width="0.8" fill="none" stroke-linecap="round" opacity="0.7"/>
+    </g>
   `, "poussiere-modele");
 }
 
@@ -2432,6 +2438,45 @@ function ouvrirIntervention(maison) {
   });
 }
 
+function genererPoussiereZones(modele, mission) {
+  const famille = MODELLES_PC[modele]?.famille || "tour";
+  const base = {
+    tour:    { minX: 18, maxX: 82, minY: 20, maxY: 78, count: 4 },
+    portable:{ minX: 18, maxX: 82, minY: 22, maxY: 76, count: 4 },
+    aio:     { minX: 20, maxX: 80, minY: 22, maxY: 76, count: 4 },
+    mini:    { minX: 20, maxX: 80, minY: 24, maxY: 74, count: 3 },
+  }[famille] || { minX: 20, maxX: 80, minY: 22, maxY: 76, count: 4 };
+  let count = base.count + Math.floor(Math.random() * 2); // +0..1
+  if (mission?.id === "ventilateur") count += 1;
+  const zones = [];
+  const minDist = 12;
+  for (let i = 0; i < count; i++) {
+    let place = null;
+    for (let essai = 0; essai < 30; essai++) {
+      const x = base.minX + Math.random() * (base.maxX - base.minX);
+      const y = base.minY + Math.random() * (base.maxY - base.minY);
+      const tropPres = zones.some((z) => Math.hypot(z.x - x, z.y - y) < minDist);
+      if (!tropPres) {
+        place = { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), rot: Number((Math.random() * 24 - 12).toFixed(1)), scale: Number((0.8 + Math.random() * 0.45).toFixed(2)), nettoyee: false };
+        break;
+      }
+    }
+    if (!place) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      place = {
+        x: base.minX + 12 + col * ((base.maxX - base.minX - 24) / 2),
+        y: base.minY + 12 + row * 18,
+        rot: Number((Math.random() * 24 - 12).toFixed(1)),
+        scale: Number((0.85 + Math.random() * 0.3).toFixed(2)),
+        nettoyee: false,
+      };
+    }
+    zones.push(place);
+  }
+  return zones;
+}
+
 // Outils posés autour du PC, comme sur un vrai bureau : colonnes à gauche et à
 // droite, petits gestes alignés devant. `a` donne l'angle de pose (degrés).
 function positionsOutilsDefaut(mission) {
@@ -2461,6 +2506,7 @@ function positionsOutilsDefaut(mission) {
 function preparerMiniJeu(donnees) {
   const modele = identifiantModele(donnees.commande);
   const diagnostic = diagnosticMission(donnees.mission);
+  const poussiereZones = genererPoussiereZones(modele, donnees.mission);
   etat.reparation = {
     ...donnees,
     modele,
@@ -2471,10 +2517,10 @@ function preparerMiniJeu(donnees) {
     outil: null,
     curseur: null,
     positionsOutils: positionsOutilsDefaut(donnees.mission),
-    allume: true,
-    branche: true,
-    arretFait: false,
-    debranchementFait: false,
+    allume: false,
+    branche: false,
+    arretFait: true,
+    debranchementFait: true,
     rebranchementFait: false,
     diagnosticFait: false,
     sauvegardeFaite: false,
@@ -2484,14 +2530,15 @@ function preparerMiniJeu(donnees) {
     ouvertureFaite: false,
     fermetureFaite: false,
     capotOuvert: false,
-    poussiere: 1,
+    poussiereZones,
+    poussiere: poussiereZones.length,
     pateAppliquee: false,
     ancienneRetiree: false,
     pieceInstallee: false,
     verifFaite: false,
     journal: [],
     erreur: "",
-    info: "Écoutez le symptôme, sécurisez le poste, ouvrez le PC, puis réparez la pièce en panne.",
+    info: "Le PC est déjà éteint et débranché. Écoutez le symptôme, ouvrez le PC, réparez, puis rebranchez-le uniquement avant le test final.",
   };
   etat.mode = "reparation";
   journaliserJeu("reparation_ouverte", {
@@ -2650,8 +2697,9 @@ function svgDecorInterieur(modele, famille) {
   const src = spriteInterieurPc(modele);
   if (src) {
     // Sprite 2D réaliste de l'intérieur du PC (fond du châssis ouvert).
+    const srcV = src + "?v=6";
     return `<div class="decor-interieur-wrap" style="position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:6px;overflow:hidden;">
-      <img src="${src}" data-interieur="${modele}" alt="Intérieur ${MODELLES_PC[modele]?.label || modele}" class="decor-interieur decor-interieur-photo" draggable="false" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:block;filter:contrast(1.06) saturate(1.1) brightness(0.96);">
+      <img src="${srcV}" data-interieur="${modele}" alt="Intérieur ${MODELLES_PC[modele]?.label || modele}" class="decor-interieur decor-interieur-photo" draggable="false" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;display:block;filter:contrast(1.08) saturate(1.05) brightness(0.98);">
       <svg class="decor-interieur decor-interieur-fallback" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="display:none;position:absolute;inset:0;width:100%;height:100%"><rect width="100" height="100" fill="#16202a"/><rect x="6" y="8" width="60" height="74" rx="1" fill="#1a4d3a" stroke="#2d7a5a" stroke-width="0.6"/></svg>
     </div>`;
   }
@@ -2672,6 +2720,60 @@ function svgDecorInterieur(modele, famille) {
     : `<rect x="69" y="56" width="30" height="40" rx="1" fill="#202b36" stroke="#40546a" stroke-width="0.7"/>`;
   return `<svg class="decor-interieur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${base}${decor}</svg>`;
 }
+// Couche 2D de détails réalistes (ombres, vis, câbles, nappes) au-dessus de l'intérieur.
+function svgDetailsInterieur(modele, famille) {
+  const f = famille || MODELLES_PC[modele]?.famille || "tour";
+  // Quand un sprite réaliste est utilisé comme fond, on évite d'ajouter des câbles
+  // qui masquent le dessin. On garde seulement une légère profondeur/vignette.
+  const hasSprite = !!spriteInterieurPc(modele);
+  const vis = hasSprite ? "" : [[8,10],[92,10],[8,90],[92,90],[50,90],[8,50],[92,50]].map(([x,y]) =>
+    `<g transform="translate(${x} ${y})">
+      <circle r="2.2" fill="#6f7f90" stroke="#2a3440" stroke-width="0.5"/>
+      <circle r="1.4" fill="#9aa8b6"/>
+      <path d="M-0.8 0h1.6M0-0.8v1.6" stroke="#5a6672" stroke-width="0.55" stroke-linecap="round"/>
+    </g>`).join("");
+  const nappes = hasSprite ? "" : (f === "portable" ? `
+      <path d="M18 72 C28 70 40 74 55 68 C66 64 74 66 82 62" fill="none" stroke="#2a2f35" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M18 72 C28 70 40 74 55 68 C66 64 74 66 82 62" fill="none" stroke="#5a6570" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.2 1.2"/>
+      <path d="M22 30 C30 34 38 30 46 36" fill="none" stroke="#1f6fb2" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+    ` : f === "mini" ? `
+      <path d="M20 70 C34 64 48 72 64 62 C72 58 78 60 84 56" fill="none" stroke="#2a2f35" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 70 C34 64 48 72 64 62 C72 58 78 60 84 56" fill="none" stroke="#6a7682" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="1 1.2"/>
+    ` : `
+      <path d="M52 34 C60 38 66 36 74 42 C80 46 84 52 88 62" fill="none" stroke="#1a1f25" stroke-width="3.8" stroke-linecap="round"/>
+      <path d="M52 34 C60 38 66 36 74 42 C80 46 84 52 88 62" fill="none" stroke="#11151a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M50 36 C58 40 64 40 72 46 C78 50 82 56 86 64" fill="none" stroke="#c43b3b" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+      <path d="M48 38 C56 44 62 44 70 50 C76 56 80 60 84 68" fill="none" stroke="#2d8bd6" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+      <path d="M54 32 C62 35 68 34 76 40" fill="none" stroke="#f0c04a" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
+      <path d="M14 86 H40" fill="none" stroke="#7ee787" stroke-width="0.8" opacity="0.35"/>
+      <path d="M72 78 V92" fill="none" stroke="#7ee787" stroke-width="0.8" opacity="0.25"/>
+    `);
+  const ombres = `
+      <radialGradient id="ombre-cpu" cx="35%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.35)"/>
+      </radialGradient>
+      <ellipse cx="34" cy="28" rx="10" ry="7" fill="url(#ombre-cpu)" opacity="0.35"/>
+      <ellipse cx="78" cy="72" rx="12" ry="10" fill="rgba(0,0,0,0.25)"/>
+      <rect x="0" y="0" width="100" height="100" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
+    `;
+  const perces = (hasSprite || f === "portable") ? "" : `
+      <g opacity="0.35">
+        ${[74,78,82,86,90,94].map(x=>[62,66,70,74,78,82,86].map(y=>`<circle cx="${x}" cy="${y}" r="0.55" fill="#05080c"/>`).join("")).join("")}
+      </g>`;
+  const nappesLayer = hasSprite ? "" : nappes;
+  const visLayer = hasSprite ? "" : `<g opacity="0.9">${vis}</g>`;
+  const cadre = hasSprite ? `<rect x="1.5" y="1.5" width="97" height="97" rx="2" fill="none" stroke="rgba(159,178,200,0.18)" stroke-width="0.5"/>` : `<g fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.4"><rect x="5" y="7" width="62" height="78" rx="1.2"/></g>`;
+  return `<svg class="decor-details" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>${ombres.match(/<radialGradient[\s\S]*?<\/radialGradient>/)?.[0] || ""}</defs>
+    ${ombres.replace(/<radialGradient[\s\S]*?<\/radialGradient>/,"")}
+    ${perces}
+    ${nappesLayer}
+    ${visLayer}
+    ${cadre}
+  </svg>`;
+}
+
 // Détails propres à chaque modèle réel : même famille, mais un intérieur qui ne
 // se confond pas avec celui d'une autre machine.
 function decorSpecifique(modele) {
@@ -2813,10 +2915,20 @@ function rendreReparation() {
     return `<button type="button" class="vis ${enlevee ? "retiree" : ""} ${vissee ? "vissee" : ""} ${active ? "en-action" : ""}" data-action="vis" data-index="${i}" aria-label="${titre}" title="${titre}">${svgVis(enlevee)}${tournevisPose}</button>`;
   }).join("");
 
-  const poussiere = `
-    <button type="button" class="poussiere ${r.poussiere === 0 ? "nettoyee" : ""}"
-      data-action="poussiere" data-index="0" aria-label="Nettoyer">${svgPoussiere()}</button>
-  `;
+  const poussiereZones = Array.isArray(r.poussiereZones) ? r.poussiereZones : [];
+  const poussiere = poussiereZones.map((z, i) => {
+    const nettoyee = !!z.nettoyee;
+    const x = Number.isFinite(z.x) ? z.x : 20 + i * 12;
+    const y = Number.isFinite(z.y) ? z.y : 20 + (i % 2) * 12;
+    const rot = Number.isFinite(z.rot) ? z.rot : 0;
+    const scale = Number.isFinite(z.scale) ? z.scale : 1;
+    return `
+    <button type="button" class="poussiere ${nettoyee ? "nettoyee" : ""}"
+      data-action="poussiere" data-index="${i}" aria-label="Nettoyer la poussière ${i + 1}"
+      style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${rot}deg) scale(${scale});">
+      ${svgPoussiere()}
+    </button>`;
+  }).join("");
 
   const composants = r.composants.map((c) => {
     const estPanne = !!c.defectueux;
@@ -2849,8 +2961,12 @@ function rendreReparation() {
 
   const cpuPos = emplacementComposant("CPU", famille, modele);
   const pateStyle = `left:${cpuPos.x}%;top:${cpuPos.y + cpuPos.h + 2}%;width:${cpuPos.w}%;height:11%`;
-  const boutonPower = `<button type="button" class="bouton-power ${r.allume ? "allume" : ""}" data-action="geste" data-geste="power"
-                aria-label="Alimentation">${svgPower()}</button>`;
+  const classePower = `bouton-power ${r.allume ? "allume" : ""} ${famille === "portable" ? "power-portable" : "power-fixe"}`;
+  const boutonPower = `<button type="button" class="${classePower}" data-action="geste" data-geste="power"
+                aria-label="Bouton d'alimentation" title="Bouton d'alimentation">
+      <span class="voyant-power" aria-hidden="true"></span>
+      <span class="icone-power" aria-hidden="true"></span>
+    </button>`;
   const srcInterieur = spriteInterieurPc(modele);
   const styleChassis = srcInterieur
     ? ` style="background:#141b22 url('${srcInterieur}') center/100% 100% no-repeat;"`
@@ -2858,7 +2974,9 @@ function rendreReparation() {
   const interieur = r.capotOuvert
     ? `<div class="interieur vue-interieur-tour">
         <div class="chassis-interieur ${srcInterieur ? "has-photo-interieur" : ""}"${styleChassis} data-modele="${modele}">
-          ${svgDecorInterieur(modele, famille)}${composants}
+          ${svgDecorInterieur(modele, famille)}
+          ${svgDetailsInterieur(modele, famille)}
+          ${composants}
           <div class="zone-nettoyage">${poussiere}</div>
           <button type="button" class="zone-pate ${r.pateAppliquee ? "faite" : ""}"
             data-action="composant" data-piece="CPU" style="${pateStyle}" title="Pâte thermique CPU">
@@ -2997,15 +3115,25 @@ function exigerSecurite(r) {
   return true;
 }
 
+function pretPourRebranchement(r) {
+  if (!r.fermetureFaite) return "Refermez le boîtier avant de rebrancher le PC.";
+  if ((r.visRemises?.length || 0) < 4) return "Revissez les 4 vis avant de rebrancher le PC.";
+  const manquants = reparationsEssentiellesManquantes({ ...r, rebranchementFait: true, branche: true });
+  if (manquants.length) return `Terminez d'abord la réparation (${manquants.join(", ")}) avant de rebrancher le PC.`;
+  return "";
+}
+
 function gererGeste(r, geste) {
   if (geste === "power") {
     if (r.allume) {
       r.allume = false;
       r.arretFait = true;
       jouerSon("power");
-      infoReparation("PC éteint proprement. Vous pouvez maintenant retirer le câble secteur.");
+      infoReparation("PC éteint.");
     } else if (r.capotOuvert) {
       penaliserReparation("Refermez le boîtier avant de rallumer le PC.");
+    } else if (!r.branche) {
+      infoReparation("Rebranchez d'abord le câble d'alimentation avant d'allumer le PC.");
     } else {
       r.allume = true;
       jouerSon("power");
@@ -3025,16 +3153,26 @@ function gererGeste(r, geste) {
     if (r.branche) {
       r.branche = false;
       r.debranchementFait = true;
-      infoReparation("Câble d'alimentation retiré et rangé sur le plan de travail.");
+      infoReparation("Câble d'alimentation retiré.");
     } else {
+      const bloque = pretPourRebranchement(r);
+      if (bloque) {
+        infoReparation(bloque);
+        return;
+      }
       r.branche = true;
       r.rebranchementFait = true;
-      infoReparation("Câble d'alimentation rebranché.");
+      jouerSon("clip");
+      infoReparation("Câble d'alimentation rebranché. Allumez le PC puis lancez le test final.");
     }
   } else if (geste === "sauvegarde") {
     r.sauvegardeFaite = true;
     infoReparation("Sauvegarde des données terminée sur la clé USB.");
   } else if (geste === "test") {
+    if (!r.branche || !r.rebranchementFait) {
+      infoReparation("Rebranchez le PC avant de lancer le test final.");
+      return;
+    }
     if (!r.allume) {
       infoReparation("Allumez le PC avec le bouton marche / arrêt avant de lancer le test.");
       return;
@@ -3191,9 +3329,9 @@ function gererReparation(action, donnees = {}) {
       jouerSon("capot");
       journaliserJeu("capot_referme", { mission: r.mission?.id, modele: r.modele });
       if ((r.visRemises?.length || 0) < 4) {
-        infoReparation("Capot refermé. Revissez maintenant les 4 vis avec le tournevis avant le test final.");
+        infoReparation("Capot refermé. Revissez maintenant les 4 vis avec le tournevis.");
       } else {
-        infoReparation("Capot refermé et vis en place. Rebranchez l'alimentation et lancez le test final.");
+        infoReparation("Capot refermé et vis en place. Rebranchez le PC puis allumez-le pour le test final.");
       }
     }
     return;
@@ -3201,17 +3339,33 @@ function gererReparation(action, donnees = {}) {
 
   if (action === "poussiere") {
     if (!exigerOuvert(r)) return;
-    if (r.poussiere === 0) {
+    const zones = Array.isArray(r.poussiereZones) ? r.poussiereZones : [];
+    const index = Number(donnees.index);
+    const cible = Number.isFinite(index) ? zones[index] : zones.find((z) => !z.nettoyee);
+    if (!zones.length || zones.every((z) => z.nettoyee)) {
+      r.poussiere = 0;
       infoReparation("L'intérieur est déjà propre.");
       return;
     }
     if (r.outil !== "air") {
-      infoReparation("Prenez la bombe à air pour dépoussiérer l'intérieur.");
+      infoReparation("Prenez la bombe à air pour dépoussiérer les dépôts de poussière.");
       return;
     }
-    r.poussiere = 0;
+    if (!cible || cible.nettoyee) {
+      // en mode soufflage continu, on ignore silencieusement les zones déjà propres
+      if (donnees.silencieux) return;
+      infoReparation("Ce dépôt est déjà nettoyé. Visez une autre zone poussiéreuse.");
+      return;
+    }
+    cible.nettoyee = true;
+    const restantes = zones.filter((z) => !z.nettoyee).length;
+    r.poussiere = restantes;
     jouerSon("air");
-    infoReparation("Intérieur dépoussiéré. Vous pouvez continuer la réparation.");
+    if (restantes === 0) {
+      infoReparation("Intérieur dépoussiéré. Tous les dépôts ont été nettoyés.");
+    } else {
+      infoReparation(`Dépôt nettoyé. Il reste ${restantes} dépôt${restantes > 1 ? "s" : ""} de poussière.`);
+    }
     return;
   }
 
@@ -4260,11 +4414,117 @@ document.getElementById("commandes-list").addEventListener("click", (e) => {
 
 // Vissage/dévissage interactif : maintenir le clic sur une vis et tourner la souris.
 let dragVis = null;
+// Bombe à air : maintenir clic gauche pour souffler et nettoyer la poussière au passage.
+let dragAir = null;
+
+function pointDansInterieurPc(clientX, clientY) {
+  const interieur = overlay.querySelector?.(".chassis-interieur");
+  if (!interieur) return false;
+  const r = interieur.getBoundingClientRect();
+  return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+}
+
+function pointEmboutAir(clientX, clientY) {
+  // Embout de la bombe à air (buse visible du sprite), outil centré sur la souris.
+  return { x: clientX + 12, y: clientY - 30 };
+}
+
+function afficherJetAir(clientX, clientY, visible) {
+  const scene = overlay.querySelector?.(".scene-reparation") || overlay;
+  if (!scene) return;
+  let jet = scene.querySelector?.(".jet-air");
+  if (!jet) {
+    jet = document.createElement("div");
+    jet.className = "jet-air";
+    jet.innerHTML = `
+      <span class="jet-air-cone"></span>
+      <span class="jet-air-puff p1"></span>
+      <span class="jet-air-puff p2"></span>
+      <span class="jet-air-puff p3"></span>`;
+    scene.appendChild(jet);
+  }
+  const rect = scene.getBoundingClientRect?.() || { left: 0, top: 0 };
+  const p = pointEmboutAir(clientX, clientY);
+  jet.style.left = (p.x - rect.left) + "px";
+  jet.style.top = (p.y - rect.top) + "px";
+  jet.classList.toggle("visible", !!visible);
+}
+
+function nettoyerPoussiereAuJet(clientX, clientY) {
+  if (etat.mode !== "reparation" || !etat.reparation) return;
+  const r = etat.reparation;
+  if (r.outil !== "air" || !r.capotOuvert) return;
+  const p = pointEmboutAir(clientX, clientY);
+  // Tester plusieurs points le long du jet (pas seulement sous la souris).
+  const points = [
+    [0, 0], [14, -6], [30, -12], [48, -18], [68, -24], [90, -30],
+    [10, 4], [28, -4], [46, -10], [66, -18]
+  ];
+  const zones = Array.isArray(r.poussiereZones) ? r.poussiereZones : [];
+  let nettoye = 0;
+  for (const [dx, dy] of points) {
+    const el = document.elementFromPoint(p.x + dx, p.y + dy);
+    const btn = el?.closest?.('[data-action="poussiere"]');
+    if (!btn) continue;
+    const idx = Number(btn.dataset.index);
+    const cible = zones[idx];
+    if (!cible || cible.nettoyee) continue;
+    cible.nettoyee = true;
+    btn.classList.add("nettoyee");
+    nettoye++;
+  }
+  if (!nettoye) return;
+  r.poussiere = zones.filter((z) => !z.nettoyee).length;
+  jouerSon("air");
+  const info = overlay.querySelector?.(".bandeau-atelier .msg-info, .bandeau-atelier .msg-erreur");
+  if (r.poussiere === 0) {
+    infoReparation("Intérieur dépoussiéré. Tous les dépôts ont été nettoyés.");
+    if (info) { info.textContent = r.erreur || r.info; info.className = r.erreur ? "msg-erreur" : "msg-info"; }
+  } else {
+    r.info = `Soufflage en cours... il reste ${r.poussiere} dépôt${r.poussiere > 1 ? "s" : ""} de poussière.`;
+    r.erreur = "";
+    if (info) { info.textContent = r.info; info.className = "msg-info"; }
+  }
+}
 overlay.addEventListener("pointerdown", (e) => {
   if (etat.mode !== "reparation" || !etat.reparation) return;
+  const r = etat.reparation;
+
+  // Bombe à air : clic gauche maintenu = souffler en continu (seulement à l'intérieur du PC ouvert).
+  if (r.outil === "air" && e.button === 0) {
+    const dansPc = r.capotOuvert && pointDansInterieurPc(e.clientX, e.clientY);
+    const embout = pointEmboutAir(e.clientX, e.clientY);
+    const emboutDansPc = r.capotOuvert && pointDansInterieurPc(embout.x, embout.y);
+    if (dansPc || emboutDansPc) {
+      e.preventDefault();
+      dragAir = { pointerId: e.pointerId, actif: true };
+      overlay.setPointerCapture?.(e.pointerId);
+      afficherJetAir(e.clientX, e.clientY, true);
+      nettoyerPoussiereAuJet(e.clientX, e.clientY);
+      return;
+    }
+    // Hors du PC : clic gauche = poser la bombe sur le bureau.
+    if (!e.target.closest?.('[data-action]:not(.bureau)')) {
+      const bureau = e.target.closest?.(".bureau-surface");
+      if (bureau) {
+        e.preventDefault();
+        const rect = bureau.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        r.positionsOutils = r.positionsOutils || {};
+        r.positionsOutils.air = { x: Math.max(2, Math.min(94, x)), y: Math.max(2, Math.min(94, y)) };
+        r.outil = null;
+        r.visAction = null;
+        r.info = "Bombe à air posée sur le bureau.";
+        rendreReparation();
+        synchroniserVue3D();
+        return;
+      }
+    }
+  }
+
   const vis = e.target.closest?.('[data-action="vis"]');
   if (!vis) return;
-  const r = etat.reparation;
   if (!estTournevis(r.outil)) return; // le click affichera le message
   const index = Number(vis.dataset.index);
   if (r.visRetirees.includes(index) && r.visRemises.includes(index)) return;
@@ -4287,6 +4547,23 @@ overlay.addEventListener("pointerdown", (e) => {
   overlay.setPointerCapture?.(e.pointerId);
 });
 overlay.addEventListener("pointermove", (e) => {
+  if (dragAir && e.pointerId === dragAir.pointerId) {
+    const embout = pointEmboutAir(e.clientX, e.clientY);
+    const emboutDansPc = etat.reparation?.capotOuvert && pointDansInterieurPc(embout.x, embout.y);
+    afficherJetAir(e.clientX, e.clientY, !!emboutDansPc);
+    if (emboutDansPc) nettoyerPoussiereAuJet(e.clientX, e.clientY);
+    // garder le curseur outil synchronisé
+    const scene = overlay.querySelector?.(".scene-reparation") || overlay;
+    const rect = scene.getBoundingClientRect?.() || { left: 0, top: 0 };
+    if (etat.reparation) etat.reparation.curseur = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const curseur = overlay.querySelector?.(".curseur-outil");
+    if (curseur && !etat.reparation?.visAction) {
+      curseur.classList.remove("cache");
+      curseur.style.left = `${e.clientX - rect.left}px`;
+      curseur.style.top = `${e.clientY - rect.top}px`;
+    }
+    return;
+  }
   if (!dragVis || e.pointerId !== dragVis.pointerId) return;
   if (etat.mode !== "reparation" || !etat.reparation?.visAction) return;
   const angle = Math.atan2(e.clientY - dragVis.cy, e.clientX - dragVis.cx);
@@ -4302,8 +4579,14 @@ function finirDragVis(e) {
   if (!dragVis || (e && e.pointerId !== undefined && e.pointerId !== dragVis.pointerId)) return;
   dragVis = null;
 }
-overlay.addEventListener("pointerup", finirDragVis);
-overlay.addEventListener("pointercancel", finirDragVis);
+function finirDragAir(e) {
+  if (!dragAir || (e && e.pointerId !== undefined && e.pointerId !== dragAir.pointerId)) return;
+  dragAir = null;
+  const jet = overlay.querySelector?.(".jet-air");
+  if (jet) jet.classList.remove("visible");
+}
+overlay.addEventListener("pointerup", (e) => { finirDragAir(e); finirDragVis(e); });
+overlay.addEventListener("pointercancel", (e) => { finirDragAir(e); finirDragVis(e); });
 
 overlay.addEventListener("click", (e) => {
   // `.bureau` sert de fond : on l'ignore pour trouver un vrai objet interactif.
@@ -4328,6 +4611,10 @@ overlay.addEventListener("click", (e) => {
   // Vis gérée par pointerdown/move quand tournevis en main (rotation souris).
   if (action === "vis" && etat.mode === "reparation" && etat.reparation && estTournevis(etat.reparation.outil)) {
     // si pas de drag actif (simple clic), le pointerdown a déjà posé le tournevis; on ne fait rien.
+    return;
+  }
+  // Poussière gérée en continu au pointerdown/move quand la bombe à air est en main.
+  if (action === "poussiere" && etat.mode === "reparation" && etat.reparation?.outil === "air") {
     return;
   }
   if (action === "demarrer") {
